@@ -1,0 +1,681 @@
+<!doctype html><html data-theme="light"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>运算图的画法</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局：单列长文，图在自己的横向滚动框里；一层运算图旁边挂一个跟随的盒子面板 */
+:root {
+  --bg: #f4f6f9; --panel: #ffffff; --panel2: #eef1f6; --fg: #1c2433; --sub: #5a6577; --line: #d9dee7;
+  --w: #2f6fd0; --wt: #cfe0fa; --s: #d9822b; --st: #f8dcbe; --a: #8792a6; --at: #e4e8ef;
+  --bs: #c2365a; --be: #0f7f7a; --bm: #9fb3cf; --bi: #8a5cc9;
+  --edge: #33405a; --accent: #c2365a;
+  --j4: #b9d3ee; --j8: #79a6d6; --j16: #3f74b5; --j32: #1d3f73; --ji: #a7a2b8;
+  --sans: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151c; --panel: #181d26; --panel2: #212834; --fg: #e5e9f0; --sub: #a1aaba; --line: #2d3441;
+  --w: #5c97ee; --wt: #1f3354; --s: #eea25a; --st: #4a3218; --a: #98a2b5; --at: #2a313d;
+  --bs: #f07399; --be: #4fc7bf; --bm: #5b6e8a; --bi: #b28ce8; --edge: #c9d2e3; --accent: #f07399;
+  --j4: #2a4766; --j8: #3f6fa3; --j16: #6b9cd6; --j32: #b4d0f2; --ji: #6f6a82;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11151c; --panel: #181d26; --panel2: #212834; --fg: #e5e9f0; --sub: #a1aaba; --line: #2d3441;
+  --w: #5c97ee; --wt: #1f3354; --s: #eea25a; --st: #4a3218; --a: #98a2b5; --at: #2a313d;
+  --bs: #f07399; --be: #4fc7bf; --bm: #5b6e8a; --bi: #b28ce8; --edge: #c9d2e3; --accent: #f07399;
+  --j4: #2a4766; --j8: #3f6fa3; --j16: #6b9cd6; --j32: #b4d0f2; --ji: #6f6a82;
+  color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 15px; line-height: 1.7; }
+main { max-width: 1260px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 1.8rem; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 1.2rem; margin: 40px 0 8px; text-wrap: balance; }
+p, li { max-width: 72ch; }
+.lede { color: var(--sub); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+table.t { border-collapse: collapse; font-size: .9rem; margin: 10px 0; }
+table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+table.t th { font-weight: 600; white-space: nowrap; }
+table.t thead th { color: var(--sub); font-weight: 500; font-size: .82rem; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 14px 0; }
+.rules div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+.rules > div > b { display: block; margin-bottom: 2px; }
+.rules span { color: var(--sub); font-size: .9rem; }
+figure.bx { margin: 14px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+figure.bx figcaption { font-size: .9rem; color: var(--sub); margin-bottom: 4px; }
+figure.bx figcaption b { color: var(--fg); }
+svg text { fill: var(--fg); font-family: var(--sans); }
+.dim { font-size: 11px; fill: var(--sub); font-family: var(--mono); }
+.ft { font-size: 12px; } .fs2 { font-size: 11px; fill: var(--sub); }
+.fw { fill: var(--wt); stroke: var(--w); stroke-width: 1; }
+.fs { fill: var(--st); stroke: var(--s); stroke-width: 1; }
+.fa { fill: var(--at); stroke: var(--a); stroke-width: 1; }
+.top { filter: brightness(1.05); } .side { filter: brightness(.9); }
+.ghost { opacity: .45; }
+.cut { fill: var(--panel); stroke: none; }
+.bs { fill: var(--bs); } .be { fill: var(--be); } .bm { fill: var(--bm); } .bi { fill: var(--bi); }
+.gl { vertical-align: middle; }
+.lay { display: block; }
+.gwrap { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; padding: 8px; }
+:root { --pw: min(760px, 50vw); }
+.side-p { position: fixed; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,.25);
+  top: 0; right: 0; bottom: 0; width: var(--pw); border-width: 0 0 0 1px; transform: translateX(102%); visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+.side-p.open { transform: none; visibility: visible; transition: transform .2s ease, visibility 0s; }
+.side-p .ph { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 12px 12px 8px 18px; border-bottom: 1px solid var(--line); }
+.side-p .ph .tt { flex: 1; min-width: 0; }
+.side-p h3 { margin: 0; font-size: 1.05rem; outline: none; }
+.side-p .sh { font-size: .85rem; color: var(--sub); }
+.side-p .nav { display: flex; gap: 4px; flex: none; }
+.side-p .nav button { font: inherit; font-size: .85rem; background: var(--panel2); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; cursor: pointer; min-height: 30px; }
+.side-p .nav button:disabled { opacity: .4; cursor: default; }
+.side-p .nav .x { font-size: 1.1rem; padding: 0 10px; }
+.side-p .pbody { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 18px 28px; }
+body.pan main { margin-right: var(--pw); }
+@media (max-width: 999px) {
+  .side-p { top: auto; left: 0; width: auto; max-height: 64vh; border-width: 1px 0 0; border-radius: 12px 12px 0 0; transform: translateY(102%); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body.pan main { margin-right: auto; padding-bottom: 66vh; }
+}
+@media (prefers-reduced-motion: reduce) { .side-p, .side-p.open { transition: none; } }
+.stp { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.stp h4 { margin: 0; font-size: .95rem; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.stp .m { font-weight: 400; font-size: .82rem; color: var(--sub); }
+.stp .fl { margin: 2px 0 4px; font-size: .85rem; color: var(--sub); }
+.scroll svg { max-width: none; }
+.graph .spine { fill: none; stroke: var(--edge); stroke-width: 4.8; opacity: .35; }
+.graph .sl { font-size: 12px; font-weight: 600; fill: var(--sub); }
+.graph .e { fill: none; stroke: var(--edge); opacity: .6; stroke-linejoin: round; }
+.graph .eI { stroke-dasharray: 4 3; }
+.graph .eM { stroke-dasharray: 8 3; }
+.graph .arh { fill: var(--edge); opacity: .8; }
+.graph .el { font-size: 11px; fill: var(--sub); }
+.graph .nl { font-size: 13px; font-weight: 600; }
+.graph .nm { font-size: 11px; fill: var(--sub); }
+.graph .cd { cursor: pointer; }
+.graph .card { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+.graph .cd:hover .card, .graph .cd.on .card, .graph .cd:focus-visible .card { stroke: var(--accent); stroke-width: 2.5; }
+.graph .cd:focus-visible { outline: none; }
+.graph .st { fill: var(--st); stroke: var(--s); stroke-width: 1.2; }
+.jkey .jsw { width: 22px; height: 8px; border-radius: 1px; }
+.j4 { fill: var(--j4); background: var(--j4); } .j8 { fill: var(--j8); background: var(--j8); } .j16 { fill: var(--j16); background: var(--j16); } .j32 { fill: var(--j32); background: var(--j32); } .ji { fill: var(--ji); background: var(--ji); }
+.jr { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; max-width: 900px; }
+.js { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 4px 18px; align-items: center; padding: 6px 0; }
+.js .jpw { order: -1; }
+.js .jt { min-width: 0; }
+.js b { font-size: 1rem; }
+.jsh { font-family: var(--mono); font-size: .85rem; color: var(--fg); margin-left: 6px; }
+.jc { font-size: .8rem; color: var(--sub); margin-left: 8px; }
+.jn { font-size: .82rem; color: var(--sub); }
+.jp { display: block; max-width: 100%; height: auto; }
+.jm { font-size: 11px; fill: var(--sub); }
+.jo { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 2px 0 2px 0; margin-left: 398px; position: relative; }
+.jo::before { content: ""; position: absolute; left: -388px; top: 0; bottom: 0; width: 0; }
+.ja { position: relative; min-height: 34px; }
+.ja::before { content: ""; position: absolute; left: 10px; top: 2px; bottom: 8px; border-left: 2px solid var(--sub); opacity: .5; }
+.ja::after { content: ""; position: absolute; left: 6px; bottom: 2px; border: 5px solid transparent; border-top: 7px solid var(--sub); opacity: .6; }
+.jot { font-size: .9rem; color: var(--sub); }
+.chip { display: inline-block; font-size: .78rem; border: 1.5px solid; border-radius: 5px; padding: 0 6px; margin: 2px 8px 2px 0; }
+.chip.cw { border-color: var(--w); color: var(--w); } .chip.cs { border-color: var(--s); color: var(--s); }
+.jmc { font-size: .78rem; color: var(--sub); font-family: var(--mono); }
+.jg { margin: 14px 0 4px; padding: 4px 10px; font-size: .85rem; font-weight: 600; background: var(--panel2); border-radius: 6px; }
+.stp .say { margin: 2px 0 0; font-size: .9rem; }
+.side-p .how { margin: 4px 0 0; font-size: .85rem; }
+.side-p .src { margin: 6px 0 0; font-size: .78rem; color: var(--sub); border-left: 2px solid var(--line); padding-left: 8px; }
+@media (max-width: 760px) { .js { grid-template-columns: 1fr; } .js .jpw { order: 1; } .jo { margin-left: 0; } }
+.fwrap { padding: 16px 12px 16px 8px; }
+.flow { position: relative; display: grid; grid-template-columns: repeat(5, 200px); column-gap: 26px; row-gap: 34px; padding-left: 44px; width: max-content; align-items: start; }
+.wires { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.wires path { fill: none; stroke: var(--sub); stroke-width: 1.6; opacity: .75; }
+.wires .ah { fill: var(--sub); opacity: .75; }
+.wires text { font-family: var(--mono); font-size: 11px; fill: var(--sub); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.wires text.ec { fill: var(--accent); }
+.wires text.cx { pointer-events: auto; cursor: help; }
+.wires text.cx:hover { fill: var(--accent); }
+.side-p .lead { font-size: .95rem; margin: 2px 0 6px; }
+.need { background: var(--panel2); border-radius: 8px; padding: 8px 12px; margin: 6px 0 10px; }
+.need h4 { margin: 0 0 2px; font-size: .9rem; }
+.need table { border-collapse: collapse; font-size: .82rem; width: 100%; }
+.need th, .need td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.need td { font-family: var(--mono); font-size: .8rem; } .need td:last-child { font-family: var(--sans); white-space: normal; color: var(--sub); }
+.need .spl { font-size: .78rem; color: var(--sub); margin: 2px 0; }
+.need .spark .sp { fill: none; stroke: var(--w); stroke-width: 2; }
+.place .pit { margin: 8px 0 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.place .pt { font-weight: 600; font-size: .86rem; margin: 0; } .place .pc { font-weight: 400; color: var(--sub); margin-left: 8px; font-size: .8rem; }
+.place .pl { font-size: .82rem; margin: 1px 0; }
+.p7 { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 6px; }
+.p7 > h4 { margin: 0 0 4px; font-size: .95rem; display: flex; align-items: center; gap: 8px; }
+.p7 .no { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--panel2); color: var(--sub); font-size: .75rem; font-weight: 600; }
+.p7 h5 { margin: 10px 0 0; font-size: .85rem; color: var(--sub); font-weight: 600; }
+.p7 p { font-size: .9rem; margin: 4px 0; }
+.p7 .spl { font-size: .78rem; color: var(--sub); }
+table.t7 { border-collapse: collapse; font-size: .8rem; margin: 4px 0; }
+table.t7 th, table.t7 td { text-align: left; vertical-align: top; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); }
+table.t7 thead th { color: var(--sub); font-weight: 500; white-space: nowrap; }
+table.t7 td:first-child { font-weight: 600; white-space: nowrap; }
+table.t7 td { min-width: 4.5em; }
+table.nd7 td:not(:first-child):not(:last-child) { font-family: var(--mono); white-space: nowrap; font-variant-numeric: tabular-nums; }
+table.nd7 th:not(:first-child):not(:last-child) { white-space: nowrap; }
+table.nd7 td:last-child { color: var(--sub); min-width: 14em; }
+.pax .cx { cursor: help; }
+.cx { border-bottom: 1px dotted currentColor; cursor: help; }
+.cx:hover, .cx:focus { color: var(--accent); outline: none; }
+#cxt { position: fixed; z-index: 1000; box-sizing: border-box; max-width: min(560px, calc(100vw - 24px)); background: var(--bg); color: var(--fg); border: 1px solid var(--sub);
+  border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 8px 12px; font-size: .8rem; line-height: 1.55; white-space: pre-line; pointer-events: none; display: none; }
+.pax { display: block; margin: 2px 0; max-width: 100%; height: auto; }
+.pax .ax { stroke: var(--sub); stroke-width: 1; } .pax .dv { fill: var(--sub); opacity: .55; } .pax .mk { fill: var(--accent); stroke: var(--bg); stroke-width: 1.5; }
+.pax text { font-family: var(--sans); font-size: 11px; fill: var(--sub); } .pax .dl { fill: var(--fg); } .pax .ddl { fill: var(--accent); }
+.dg { display: block; margin: 6px 0 2px; }
+.dg .ar { stroke: var(--sub); stroke-width: 1.3; fill: none; } .dg .ar2 { stroke: var(--sub); stroke-width: 1; fill: none; opacity: .7; } .dg .arh2 { fill: var(--sub); }
+.dg .hl, .dg .rd { fill: var(--accent); } .dg .hlo { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.dg .base { stroke: var(--line); stroke-width: 1; } .dg .fa0 { fill: var(--panel2); stroke: var(--line); stroke-width: .6; }
+.dg .ring { fill: none; stroke: var(--line); } .dg .rt { stroke: var(--s); stroke-width: 1.6; } .dg .rt0 { stroke: var(--line); } .dg .rh { stroke: var(--accent); stroke-width: 3.5; }
+.dg .thr { stroke: var(--accent); stroke-dasharray: 4 3; } .dg .curve { fill: none; stroke: var(--j32); stroke-width: 2; } .dg .col { stroke: var(--accent); stroke-width: 1; opacity: .6; }
+.stp p { margin: 3px 0; font-size: .9rem; }
+.lframe { grid-column: 1 / -1; align-self: stretch; margin: -8px -10px -8px -36px; border: 1.5px dashed var(--line); border-radius: 12px; z-index: 0; }
+.fcap { font-size: .85rem; font-weight: 600; color: var(--sub); align-self: end; z-index: 1; max-width: 900px; }
+.nd { position: relative; z-index: 1; border-radius: 8px; padding: 7px 10px; font-size: .82rem; line-height: 1.4; min-width: 0; cursor: pointer; }
+.nd.clk:hover, .nd.clk:focus-visible, .nd.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bw { display: flex; align-items: flex-start; gap: 6px; margin-top: 3px; } .bb { font-size: .74rem; color: var(--sub); line-height: 1; white-space: nowrap; }
+.nd .t { font-weight: 700; font-size: .92rem; }
+.nd .ds { color: var(--sub); margin: 1px 0 0; font-size: .8rem; }
+.nd .nt { color: var(--sub); font-size: .78rem; margin-top: 2px; }
+.dd { justify-self: center; width: max-content; max-width: 100%; border: 1.2px solid var(--a); border-radius: 999px; padding: 3px 14px; background: var(--bg); }
+.dd .t { font-weight: 500; font-size: .84rem; }
+.fp { display: block; margin-top: 2px; }
+.ss { background: var(--st); border: 1.5px solid var(--s); border-radius: 50% / 10px; padding-top: 22px; }
+.ss::before { content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -1.5px; height: 20px; border: 1.5px solid var(--s); border-radius: 50%; }
+.pp { background: var(--at); border: 2px solid var(--a); border-radius: 3px; }
+.pp.ow { background: var(--wt); border-color: var(--w); } .pp.os { background: var(--panel); border-color: var(--s); }
+.gkey { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; margin: 10px 0 12px; font-size: .85rem; color: var(--sub); }
+.gkey .nd { cursor: default; display: inline-block; font-size: .8rem; }
+.gkey .ss { padding-top: 21px; padding-bottom: 5px; min-width: 64px; text-align: center; }
+.side-p .ch { font-size: .85rem; border-radius: 5px; padding: 2px 8px; margin: 4px 0; border: 1px solid; }
+.side-p .ch.cw { color: var(--w); border-color: var(--w); } .side-p .ch.cs { color: var(--s); border-color: var(--s); }
+.side-p h4.sub { margin: 12px 0 0; font-size: .85rem; color: var(--sub); }
+.pp .mm { display: flex; align-items: center; gap: 6px; margin-top: 3px; color: var(--sub); font-size: .78rem; font-family: var(--mono); }
+.msq { display: inline-block; border: 1px solid; flex: none; }
+.msq.fw { background: var(--wt); border-color: var(--w); } .msq.fs { background: var(--st); border-color: var(--s); }
+.spec td:nth-child(3) { font-family: var(--mono); font-size: .85rem; white-space: nowrap; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--sub); margin: 8px 0; align-items: center; }
+.key i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.sw { width: 12px; height: 12px; border: 1px solid; }
+.ln { width: 34px; background: var(--edge); opacity: .6; }
+.bars { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.br { display: grid; grid-template-columns: 11em minmax(0, 1fr) 6.5em; gap: 8px; align-items: center; font-size: .85rem; }
+.bt { height: 10px; background: var(--panel2); border-radius: 2px; overflow: hidden; }
+.bt i { display: block; height: 100%; border-radius: 0 2px 2px 0; }
+.bt i.fw { background: var(--w); } .bt i.fs { background: var(--s); } .bt i.fa { background: var(--a); }
+.bv { text-align: right; color: var(--sub); }
+.q { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 18px; }
+.refs { font-size: .85rem; color: var(--sub); }
+a { color: var(--w); }
+</style>
+<main>
+<h1>Kimi K3.1 Pro 生成一个 token 的运算图</h1>
+<p class="lede">本页给出前文 1M（1,048,576 个 token）时 Kimi K3.1 Pro 生成一个 token 的运算图，包括每一步的运算、矩阵尺寸、数据格式与读取量。维度、层数、专家数与量化配置取自官方 config.json 与模型卡；形状与格式按官方推理口径推算。</p>
+<h2>1. 一张图</h2>
+<p><b>先看清模型</b>：下表是画这张图用到的官方参数，点开图里每个框还能看到更细的推导。</p>
+<div class="scroll"><table class="t"><thead><tr><th>项目</th><th>数值</th><th>出处 / 说明</th></tr></thead><tbody>
+<tr><th>总参数 / 激活参数</th><td>2.8T / 104B</td><td>模型卡；本页按形状推算得 103.96B，与官方一致</td></tr>
+<tr><th>层数</th><td>93 层（1 层 dense FFN + 92 层 MoE FFN）</td><td>num_hidden_layers = 93；first_k_dense_replace = 1</td></tr>
+<tr><th>注意力层构成</th><td>69 层 KDA + 24 层 Gated DSA</td><td>linear_attn_config.kda_layers / dsa_config.dsa_layers</td></tr>
+<tr><th>隐状态 / 头数</th><td>7,168 维；96 个头</td><td>hidden_size = 7168；num_attention_heads = 96</td></tr>
+<tr><th>KDA</th><td>head_dim = 128；short_conv_kernel_size = 4</td><td>每头 128 × 128 递推状态</td></tr>
+<tr><th>Gated DSA / MLA</th><td>q_lora_rank = 1,536；kv_lora_rank = 512；rope = 64</td><td>v_head_dim = 128；mla_use_output_gate = true</td></tr>
+<tr><th>DSA 索引器</th><td>32 头 × 128 维；top-k = 2,048；无 RoPE</td><td>index_num_heads / index_head_dim / index_topk</td></tr>
+<tr><th>Stable LatentMoE</th><td>潜空间 3,584；专家中间维 3,072</td><td>routed_expert_hidden_size / moe_intermediate_size</td></tr>
+<tr><th>专家</th><td>896 个路由专家选 16 + 2 个共享专家</td><td>num_experts / num_experts_per_token / num_shared_experts</td></tr>
+<tr><th>AttnRes</th><td>block_size = 12（约 8 个块表示）</td><td>attn_res_block_size</td></tr>
+<tr><th>词表 / 上下文</th><td>163,840 / 1,048,576 token</td><td>vocab_size / max_position_embeddings</td></tr>
+<tr><th>量化</th><td>MXFP4 权重 / MXFP8 激活（QAT），每 32 个一组</td><td>quantization_config：mxfp4-pack-quantized、group_size = 32</td></tr>
+<tr><th>视觉</th><td>MoonViT-V2，27 层 / 1,024 维 / 4.01 亿参数</td><td>vision_config；只在预填充时运行</td></tr>
+</tbody></table></div>
+<p>图自上而下表示计算顺序。方块为运算，胶囊为数据（张量），圆柱为缓存。箭头上标注张量的尺寸和格式，例如 <code>96 × 512 · BF16</code> 表示 96 行、每行 512 个元素、每个元素 16 位。每个张量的尺寸只在产生它的箭头上标注一次；使用时如转换格式，在对应箭头上标注新格式，例如 <code>→ MXFP8</code>。点击方块、胶囊或圆柱可查看说明；在说明面板中按 ← → 切换，按 Esc 关闭；带虚线下划线的数字可悬停查看计算过程。</p>
+<div class="gkey"><span class="nd pp ow"><b>运算</b></span><span>乘权重（蓝）</span><span class="nd pp os"><b>运算</b></span><span>读缓存（橙边）</span><span class="nd pp"><b>运算</b></span><span>不乘权重</span><span class="nd dd"><span class="t">数据</span></span><span>张量</span><span class="nd ss"><b>缓存</b></span><span>前文</span></div>
+<p>出处中的简称：config 指 <code>config.json</code>（moonshotai/Kimi-K3.1-Pro）；模型卡指同仓库 README.md；技术报告指 Kimi K3 技术报告 arXiv:2607.24653；DSA 指 DeepSeek-V3.2 的 lightning indexer 通行实现（推算）。MXFP4 / MXFP8 / E8M0 的位宽出自 OCP Microscaling Formats (MX) v1.0。标「推算」「估」的数值由我们按这些资料计算。</p>
+<div class="gwrap fwrap"><div class="flow" id="flow">
+<div class="lframe" style="grid-row:6 / 44"></div>
+<div class="fcap" style="grid-row:6;grid-column:1 / span 5">一层（虚线框里这一段，93 层依次各做一遍：24 层 Gated DSA + 69 层 KDA，共用同一个 MoE 子层）</div>
+<div class="fcap" style="grid-row:29;grid-column:1 / span 5">下面这半段是每个注意力层后面的 Stable LatentMoE 子层（92 层；第 0 层为 dense MLP）</div>
+<div class="fcap" style="grid-row:44;grid-column:1 / span 5">93 层做完之后</div>
+<div class="nd dd clk" id="d_text" style="grid-row:1;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_text"><div class="t">输入文本</div></div>
+<div class="nd pp clk" id="p_tok" style="grid-row:2;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_tok"><div class="t">分词（BPE）</div></div>
+<div class="nd dd clk" id="d_id" style="grid-row:3;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_id"><div class="t">token ID</div></div>
+<div class="nd pp ow clk" id="p_emb" style="grid-row:4;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_emb"><div class="t">嵌入查表（embed）</div></div>
+<div class="nd dd clk" id="d_h0" style="grid-row:5;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_h0"><div class="t">初始隐状态 h0</div></div>
+<div class="nd dd clk" id="d_img" style="grid-row:1;grid-column:5 / span 1" tabindex="0" role="button" data-k="d_img"><div class="t">图像 / 视频（可选）</div></div>
+<div class="nd pp clk" id="p_vit" style="grid-row:2;grid-column:5 / span 1" tabindex="0" role="button" data-k="p_vit"><div class="t">MoonViT-V2 + 投影</div></div>
+<div class="nd dd clk" id="d_vtok" style="grid-row:3;grid-column:5 / span 1" tabindex="0" role="button" data-k="d_vtok"><div class="t">视觉 token</div></div>
+<div class="nd pp clk" id="p_norm1" style="grid-row:7;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_norm1"><div class="t">RMSNorm + AttnRes 读出</div></div>
+<div class="nd dd clk" id="d_x" style="grid-row:8;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_x"><div class="t">隐状态 x</div></div>
+<div class="nd pp ow clk" id="p_qa" style="grid-row:9;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_qa"><div class="t">查询降维（wq_a）</div></div>
+<div class="nd pp ow clk" id="p_iq" style="grid-row:11;grid-column:2 / span 1" tabindex="0" role="button" data-k="p_iq"><div class="t">索引器查询（wq_b、weights_proj）</div></div>
+<div class="nd pp ow clk" id="p_kv" style="grid-row:9;grid-column:4 / span 1" tabindex="0" role="button" data-k="p_kv"><div class="t">KV 压缩 + RoPE 键（wkv）</div></div>
+<div class="nd pp ow clk" id="p_ik" style="grid-row:9;grid-column:5 / span 1" tabindex="0" role="button" data-k="p_ik"><div class="t">索引键投影（wk）</div></div>
+<div class="nd dd clk" id="d_qr" style="grid-row:10;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_qr"><div class="t">查询潜向量 qr</div></div>
+<div class="nd dd clk" id="d_iq" style="grid-row:12;grid-column:2 / span 1" tabindex="0" role="button" data-k="d_iq"><div class="t">索引器查询（32 头）+ 头权重</div></div>
+<div class="nd dd clk" id="d_kv" style="grid-row:10;grid-column:4 / span 1" tabindex="0" role="button" data-k="d_kv"><div class="t">KV 条目（512 + 64）</div></div>
+<div class="nd dd clk" id="d_ik" style="grid-row:10;grid-column:5 / span 1" tabindex="0" role="button" data-k="d_ik"><div class="t">索引键（128）</div></div>
+<div class="nd pp ow clk" id="p_qb" style="grid-row:11;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_qb"><div class="t">查询升维 wq_b + 吸收 + RoPE</div></div>
+<div class="nd ss clk" id="s_ik" style="grid-row:11;grid-column:5 / span 1" tabindex="0" role="button" data-k="s_ik"><div class="t">索引键缓存（1M 条）</div></div>
+<div class="nd ss clk" id="s_kv" style="grid-row:11;grid-column:4 / span 1" tabindex="0" role="button" data-k="s_kv"><div class="t">KV 潜向量缓存（1M 条）</div></div>
+<div class="nd dd clk" id="d_q" style="grid-row:12;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_q"><div class="t">查询 q（96 头）</div></div>
+<div class="nd pp os clk" id="p_idx" style="grid-row:13;grid-column:2 / span 2" tabindex="0" role="button" data-k="p_idx"><div class="t">Gated DSA 索引器打分</div></div>
+<div class="nd dd clk" id="d_sc" style="grid-row:14;grid-column:2 / span 2" tabindex="0" role="button" data-k="d_sc"><div class="t">索引分数（1M 条）</div></div>
+<div class="nd pp clk" id="p_top" style="grid-row:15;grid-column:2 / span 1" tabindex="0" role="button" data-k="p_top"><div class="t">Top-K 选择（k = 2,048）</div></div>
+<div class="nd dd clk" id="d_sel" style="grid-row:16;grid-column:2 / span 1" tabindex="0" role="button" data-k="d_sel"><div class="t">top-k 位置编号</div></div>
+<div class="nd pp os clk" id="p_gat" style="grid-row:17;grid-column:4 / span 2" tabindex="0" role="button" data-k="p_gat"><div class="t">KV 收集（gather）</div></div>
+<div class="nd dd clk" id="d_kvs" style="grid-row:18;grid-column:4 / span 2" tabindex="0" role="button" data-k="d_kvs"><div class="t">选中的 KV 条目</div></div>
+<div class="nd pp os clk" id="p_qk" style="grid-row:19;grid-column:1 / span 2" tabindex="0" role="button" data-k="p_qk"><div class="t">注意力打分 q·k（含 RoPE）</div></div>
+<div class="nd dd clk" id="d_a" style="grid-row:20;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_a"><div class="t">注意力 logits</div></div>
+<div class="nd pp clk" id="p_sm" style="grid-row:21;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_sm"><div class="t">softmax + 输出门控</div></div>
+<div class="nd dd clk" id="d_p" style="grid-row:22;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_p"><div class="t">注意力权重</div></div>
+<div class="nd pp os clk" id="p_av" style="grid-row:23;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_av"><div class="t">加权求和（A × KV 潜向量）</div></div>
+<div class="nd dd clk" id="d_o" style="grid-row:24;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_o"><div class="t">注意力输出 o</div></div>
+<div class="nd pp ow clk" id="p_wo" style="grid-row:25;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_wo"><div class="t">输出投影 wo（吸收 w_uv）</div></div>
+<div class="nd dd clk" id="d_y" style="grid-row:26;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_y"><div class="t">注意力子层输出</div></div>
+<div class="nd pp clk" id="p_ar1" style="grid-row:27;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_ar1"><div class="t">AttnRes 写回 + 残差</div></div>
+<div class="nd dd clk" id="d_h1" style="grid-row:28;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_h1"><div class="t">层内隐状态 h</div></div>
+<div class="nd pp clk" id="p_norm2" style="grid-row:30;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_norm2"><div class="t">RMSNorm（MoE 前）</div></div>
+<div class="nd dd clk" id="d_x2" style="grid-row:31;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_x2"><div class="t">隐状态 x′</div></div>
+<div class="nd pp ow clk" id="p_router" style="grid-row:32;grid-column:2 / span 1" tabindex="0" role="button" data-k="p_router"><div class="t">MoE 路由（sigmoid，top-16 / 896）</div></div>
+<div class="nd dd clk" id="d_sel2" style="grid-row:33;grid-column:2 / span 1" tabindex="0" role="button" data-k="d_sel2"><div class="t">16 个专家编号与权重</div></div>
+<div class="nd pp ow clk" id="p_lat" style="grid-row:32;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_lat"><div class="t">潜空间下投影（7,168 → 3,584）</div></div>
+<div class="nd pp ow clk" id="p_sh" style="grid-row:34;grid-column:3 / span 1" tabindex="0" role="button" data-k="p_sh"><div class="t">共享专家 ×2</div></div>
+<div class="nd pp ow clk" id="p_e1" style="grid-row:34;grid-column:4 / span 1" tabindex="0" role="button" data-k="p_e1"><div class="t">路由专家 up/gate（×16）</div></div>
+<div class="nd dd clk" id="d_z" style="grid-row:33;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_z"><div class="t">潜向量 z</div></div>
+<div class="nd dd clk" id="d_ys" style="grid-row:35;grid-column:3 / span 1" tabindex="0" role="button" data-k="d_ys"><div class="t">共享专家输出</div></div>
+<div class="nd dd clk" id="d_gu" style="grid-row:35;grid-column:4 / span 1" tabindex="0" role="button" data-k="d_gu"><div class="t">gate、up（16 个专家）</div></div>
+<div class="nd pp clk" id="p_sw" style="grid-row:36;grid-column:4 / span 1" tabindex="0" role="button" data-k="p_sw"><div class="t">SiTU-GLU</div></div>
+<div class="nd dd clk" id="d_v" style="grid-row:37;grid-column:4 / span 1" tabindex="0" role="button" data-k="d_v"><div class="t">激活输出</div></div>
+<div class="nd pp ow clk" id="p_e2" style="grid-row:38;grid-column:4 / span 1" tabindex="0" role="button" data-k="p_e2"><div class="t">路由专家 down（×16）</div></div>
+<div class="nd dd clk" id="d_ye" style="grid-row:39;grid-column:4 / span 1" tabindex="0" role="button" data-k="d_ye"><div class="t">路由专家输出</div></div>
+<div class="nd pp ow clk" id="p_lup" style="grid-row:40;grid-column:1 / span 5" tabindex="0" role="button" data-k="p_lup"><div class="t">加权求和 + 潜空间上投影（3,584 → 7,168）</div></div>
+<div class="nd dd clk" id="d_h2" style="grid-row:41;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_h2"><div class="t">MoE 子层输出</div></div>
+<div class="nd pp clk" id="p_ar2" style="grid-row:42;grid-column:1 / span 1" tabindex="0" role="button" data-k="p_ar2"><div class="t">AttnRes 写回 + 残差</div></div>
+<div class="nd dd clk" id="d_h3" style="grid-row:43;grid-column:1 / span 1" tabindex="0" role="button" data-k="d_h3"><div class="t">本层输出</div></div>
+<div class="nd pp clk" id="e1" style="grid-row:45;grid-column:1 / span 1" tabindex="0" role="button" data-k="e1"><div class="t">最终 RMSNorm + AttnRes 汇总</div></div>
+<div class="nd dd clk" id="e2" style="grid-row:46;grid-column:1 / span 1" tabindex="0" role="button" data-k="e2"><div class="t">最终隐状态</div></div>
+<div class="nd pp ow clk" id="e3" style="grid-row:47;grid-column:1 / span 1" tabindex="0" role="button" data-k="e3"><div class="t">输出头（LM head）</div></div>
+<div class="nd dd clk" id="e4" style="grid-row:48;grid-column:1 / span 1" tabindex="0" role="button" data-k="e4"><div class="t">logits</div></div>
+<div class="nd pp clk" id="e5" style="grid-row:49;grid-column:1 / span 1" tabindex="0" role="button" data-k="e5"><div class="t">采样（sampling）</div></div>
+<div class="nd dd clk" id="e6" style="grid-row:50;grid-column:1 / span 1" tabindex="0" role="button" data-k="e6"><div class="t">token ID</div></div>
+<div class="nd pp clk" id="e7" style="grid-row:51;grid-column:1 / span 1" tabindex="0" role="button" data-k="e7"><div class="t">反分词（detokenize）</div></div>
+<div class="nd dd clk" id="e8" style="grid-row:52;grid-column:1 / span 1" tabindex="0" role="button" data-k="e8"><div class="t">输出文本</div></div>
+<svg class="wires" id="wires"></svg></div></div>
+<aside class="side-p" id="panel" role="dialog" aria-modal="false" aria-labelledby="pt" aria-hidden="true"><div class="ph"><div class="tt"><h3 id="pt" tabindex="-1"></h3><div class="sh" id="ps"></div></div><div class="nav"><button id="pprev" aria-label="上一个框" title="上一个（←）">‹</button><button id="pnext" aria-label="下一个框" title="下一个（→）">›</button><button class="x" id="px" aria-label="关闭" title="关闭（Esc）">×</button></div></div><div class="pbody" id="pb"></div></aside>
+<p class="refs">虚线框表示一层。图中画的是 24 个 Gated DSA 层之一（第 4、8、12 … 92、93 层，见 config.json 的 dsa_layers）；其余 69 层是 KDA 线性注意力层，没有索引器也没有 KV 缓存，只有一个 96 × 128 × 128 的递推状态。两类层后面的 Stable LatentMoE 子层结构相同；第 0 层的 FFN 是 dense MLP（intermediate_size = 33,792）。详见第 2 节。</p>
+<h3>从图中可以读出三点</h3><ul><li>解码的中间张量都不大：残差流只有 7,168 个数；最大的中间结果本来是索引器的 32 × 1,048,576 个逐头分数（67.11 MB），融合内核里只需保留 1,048,576 个分数（约 2 MB）。</li><li>计算量高度集中在 DSA 索引器：24 层各对 1,048,576 条索引键打 32 × 128 = 4,096 维的分，合计 1030.79 亿 次乘加，占全模型每 token 212,258,553,856 次乘加的 48.6%。KDA 层没有这项开销。</li><li>读取量集中在专家权重与缓存：每个 token 触碰约 1040 亿个激活参数，其中 16 × 92 个路由专家约 25.83 GB（MXFP4 估）；1M 前文时 KV 缓存 28.99 GB、索引键缓存 3.32 GB，KDA 状态反而固定只有 0.43 GB。</li></ul>
+<p class="refs">全模型每 token 合计约 2122.59 亿 次乘加（约 0.42 TFLOPs，按 1 乘加 = 2 FLOPs）：24 ×（DSA 注意力 46.94 亿 + MoE 7.18 亿）+ 69 ×（KDA 注意力 4.48 亿 + MoE 7.18 亿）+ 第 0 层 dense MLP + 输出头 11.74 亿。按上述形状推算的激活参数为 103,959,658,496 个，与官方 104B 一致。</p>
+<h3 style="margin-top:22px">Gated DSA 层（24 层）：注意力子层，同一比例</h3><div class="bars">
+<div class="br"><span class="bn">索引器打分（32 头 × 128 维 × 1M 条）</span><span class="bt"><i class="fs" style="width:100.00%"></i></span><span class="bv num">42.95 亿</span></div>
+<div class="br"><span class="bn">逐头分数加权合成</span><span class="bt"><i class="fs" style="width:0.78%"></i></span><span class="bv num">3,355 万</span></div>
+<div class="br"><span class="bn">注意力打分 Q·K（含 RoPE）</span><span class="bt"><i class="fs" style="width:2.64%"></i></span><span class="bv num">1.13 亿</span></div>
+<div class="br"><span class="bn">加权求和 A·KV</span><span class="bt"><i class="fs" style="width:2.34%"></i></span><span class="bv num">1.01 亿</span></div>
+<div class="br"><span class="bn">输出投影 wo（含 w_uv）</span><span class="bt"><i class="fw" style="width:2.20%"></i></span><span class="bv num">9,437 万</span></div>
+<div class="br"><span class="bn">查询升维 + 吸收 wq_b / w_uk</span><span class="bt"><i class="fw" style="width:0.81%"></i></span><span class="bv num">3,460 万</span></div>
+<div class="br"><span class="bn">索引器查询 + 头权重 + 索引键投影</span><span class="bt"><i class="fw" style="width:0.17%"></i></span><span class="bv num">744 万</span></div>
+<div class="br"><span class="bn">查询降维 wq_a</span><span class="bt"><i class="fw" style="width:0.26%"></i></span><span class="bv num">1,101 万</span></div>
+<div class="br"><span class="bn">KV 压缩 wkv</span><span class="bt"><i class="fw" style="width:0.10%"></i></span><span class="bv num">413 万</span></div>
+<div class="br"><span class="bn">AttnRes 读出（8 个块）</span><span class="bt"><i class="fa" style="width:0.00%"></i></span><span class="bv num">11 万</span></div>
+</div>
+<h3 style="margin-top:22px">KDA 层（69 层）：线性注意力子层，同一比例</h3><div class="bars">
+<div class="br"><span class="bn">QKV 投影（3 × 96 × 128）</span><span class="bt"><i class="fw" style="width:100.00%"></i></span><span class="bv num">2.64 亿</span></div>
+<div class="br"><span class="bn">门控 α / β 投影</span><span class="bt"><i class="fw" style="width:33.59%"></i></span><span class="bv num">8,877 万</span></div>
+<div class="br"><span class="bn">输出投影 wo</span><span class="bt"><i class="fw" style="width:33.33%"></i></span><span class="bv num">8,808 万</span></div>
+<div class="br"><span class="bn">递推状态读写与更新（96 × 128 × 128）</span><span class="bt"><i class="fs" style="width:2.38%"></i></span><span class="bv num">629 万</span></div>
+<div class="br"><span class="bn">AttnRes 读出</span><span class="bt"><i class="fa" style="width:0.04%"></i></span><span class="bv num">11 万</span></div>
+<div class="br"><span class="bn">ShortConv（k = 4）</span><span class="bt"><i class="fa" style="width:0.06%"></i></span><span class="bv num">15 万</span></div>
+</div>
+<h3 style="margin-top:22px">两类层共用的 Stable LatentMoE 子层（92 层），同一比例</h3><div class="bars">
+<div class="br"><span class="bn">路由专家 up / gate（16 个专家）</span><span class="bt"><i class="fw" style="width:100.00%"></i></span><span class="bv num">3.52 亿</span></div>
+<div class="br"><span class="bn">路由专家 down（16 个专家）</span><span class="bt"><i class="fw" style="width:50.00%"></i></span><span class="bv num">1.76 亿</span></div>
+<div class="br"><span class="bn">共享专家 ×2</span><span class="bt"><i class="fw" style="width:37.50%"></i></span><span class="bv num">1.32 亿</span></div>
+<div class="br"><span class="bn">潜空间下投影 7,168 → 3,584</span><span class="bt"><i class="fw" style="width:7.29%"></i></span><span class="bv num">2,569 万</span></div>
+<div class="br"><span class="bn">潜空间上投影 3,584 → 7,168</span><span class="bt"><i class="fw" style="width:7.29%"></i></span><span class="bv num">2,569 万</span></div>
+<div class="br"><span class="bn">路由器（896 个专家打分）</span><span class="bt"><i class="fw" style="width:1.82%"></i></span><span class="bv num">642 万</span></div>
+</div>
+<h2>2. 另一类层：KDA 线性注意力（69 层）</h2>
+<p>KDA 把「看全部前文」换成一个固定大小的递推状态：每头一个 128 × 128 的矩阵 S，每来一个 token 用 Δ-rule 更新，再用 o = Sᵀq 读出。它不需要 KV 缓存，状态大小与前文长度无关，这是 1M 上下文里 69 层仍能便宜运行的原因；代价是长程信息被压进 434 MB 的状态里，所以每 4 层插一个 Gated DSA 层做全局检索。</p>
+<div class="gwrap"><svg viewBox="0 0 1080 360" width="1080" height="360" class="box" role="img">
+<defs><marker id="kda_ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--sub)"/></marker></defs>
+<text x="20" y="28" class="ft" style="font-weight:600">KDA 层（69 层）：线性注意力，状态大小固定，不随前文长度增长</text>
+<rect x="20" y="52" width="150" height="64" rx="7" class="fa"/>
+<text x="95.0" y="79" text-anchor="middle" class="ft" style="font-weight:600">隐状态 x</text>
+<text x="95.0" y="99" text-anchor="middle" class="dim">7,168 · MXFP8</text>
+<rect x="200" y="52" width="170" height="64" rx="7" class="fw"/>
+<text x="285.0" y="79" text-anchor="middle" class="ft" style="font-weight:600">QKV + α/β 投影</text>
+<text x="285.0" y="99" text-anchor="middle" class="dim">3×12,288×7,168 权重</text>
+<rect x="400" y="52" width="170" height="64" rx="7" class="fa"/>
+<text x="485.0" y="79" text-anchor="middle" class="ft" style="font-weight:600">q、k、v、α、β</text>
+<text x="485.0" y="99" text-anchor="middle" class="dim">96×128；β 96</text>
+<rect x="600" y="52" width="170" height="64" rx="7" class="fa"/>
+<text x="685.0" y="79" text-anchor="middle" class="ft" style="font-weight:600">ShortConv + L2Norm</text>
+<text x="685.0" y="99" text-anchor="middle" class="dim">核 4，逐通道</text>
+<rect x="800" y="52" width="260" height="64" rx="7" class="fs"/>
+<text x="930.0" y="79" text-anchor="middle" class="ft" style="font-weight:600">递推状态 S（缓存）</text>
+<text x="930.0" y="99" text-anchor="middle" class="dim">96×128×128 · FP32 · 6.29 MB</text>
+<rect x="800" y="236" width="260" height="64" rx="7" class="fs"/>
+<text x="930.0" y="263" text-anchor="middle" class="ft" style="font-weight:600">Δ-rule 状态更新 / 读状态</text>
+<text x="930.0" y="283" text-anchor="middle" class="dim">S ← (I−βkkᵀ)Diag(α)S + βkvᵀ</text>
+<rect x="560" y="236" width="210" height="64" rx="7" class="fs"/>
+<text x="665.0" y="263" text-anchor="middle" class="ft" style="font-weight:600">输出 o = Sᵀq</text>
+<text x="665.0" y="283" text-anchor="middle" class="dim">96×128 · BF16</text>
+<rect x="330" y="236" width="200" height="64" rx="7" class="fw"/>
+<text x="430.0" y="263" text-anchor="middle" class="ft" style="font-weight:600">输出门 + wo</text>
+<text x="430.0" y="283" text-anchor="middle" class="dim">12,288 → 7,168</text>
+<rect x="100" y="236" width="200" height="64" rx="7" class="fa"/>
+<text x="200.0" y="263" text-anchor="middle" class="ft" style="font-weight:600">注意力输出 + AttnRes</text>
+<text x="200.0" y="283" text-anchor="middle" class="dim">7,168 · BF16</text>
+<path d="M175,84 L195,84" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<text x="185.0" y="77" text-anchor="middle" class="dim">7,168 维</text>
+<path d="M375,84 L395,84" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<text x="385.0" y="77" text-anchor="middle" class="dim">96×128</text>
+<path d="M575,84 L595,84" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<text x="585.0" y="77" text-anchor="middle" class="dim">96×128</text>
+<path d="M775,84 L795,84" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<text x="785.0" y="77" text-anchor="middle" class="dim">写状态</text>
+<path d="M930,120 L930,230" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<text x="930.0" y="113" text-anchor="middle" class="dim">读写 6.29 MB</text>
+<path d="M795,268 L775,268" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<path d="M555,268 L535,268" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<text x="545.0" y="261" text-anchor="middle" class="dim">96×128</text>
+<path d="M325,268 L305,268" fill="none" stroke="var(--sub)" stroke-width="1.6" marker-end="url(#kda_ar)" opacity=".8"/>
+<text x="315.0" y="261" text-anchor="middle" class="dim">7,168</text>
+<text x="100" y="330" class="fs2">上排：投影 → 短卷积 → 写入状态；下排：Δ-rule 更新 → 输出 o = Sᵀq → 输出投影 → 送往同一层的 MoE 子层。</text>
+<text x="100" y="348" class="fs2">每层 629 万 次递推乘加（96×128×128×4），2.64 亿 次 QKV 投影；状态 6.29 MB/层，69 层合计 434 MB，与 1M 前文无关。</text>
+</svg></div>
+<p class="refs">KDA 一层约 4.48 亿 次乘加，其中 QKV / 门控 / 输出投影合计 4.41 亿 次，递推状态只有 629 万 次；也就是说线性注意力省的是「随上下文增长的那部分」，投影权重仍然每层都要读。公式与结构见技术报告 §2.1.1；head_dim = 128、num_heads = 96、short_conv_kernel_size = 4 取自 config.json。</p>
+<h2>3. 一次矩阵乘法的形状</h2>
+<p>每次矩阵乘法画成三块：左 × 上 → 右下。左块的列数等于上块的行数；右下块的每个元素是左块一行与上块一列的点积，乘加次数因此等于左块行数 × 公共维 × 上块列数。权重按存储形状（行 × 列）绘制，输入和输出为列向量。注意力和索引器中的键需要转置。同一张图内三块比例相同，过长的边用折断号表示并注明倍数。</p>
+<figure class="bx"><figcaption><b>查询降维（wq_a）</b>　每个 token 都要乘的权重：输入只有 1 列，权重的每个元素使用一次</figcaption>
+<div class="scroll"><svg viewBox="0 0 910 420" width="910" class="box">
+<rect x="78" y="304.0" width="260.0" height="55.7" class="fw"/>
+<rect x="352.0" y="30" width="4.0" height="260.0" class="fa"/>
+<rect x="352.0" y="304.0" width="4.0" height="55.7" class="fa"/>
+<text x="72" y="335.9" class="dim cx" data-c="1536 行：查询降维（wq_a）" text-anchor="end">1,536 行</text>
+<text x="208.0" y="298.0" class="dim cx" data-c="7168 列：公共维" text-anchor="middle">7,168 列</text>
+<text x="354.0" y="24" class="dim cx" data-c="1 列：右块列数" text-anchor="middle">1 列</text>
+<text x="364.0" y="160.0" class="dim cx" data-c="7168 行：公共维">7,168 行</text>
+<text x="354.0" y="381.7" class="dim" text-anchor="middle">= 1,536 × 1</text>
+<rect x="440.0" y="13" width="10" height="10" class="fw"/>
+<text x="456.0" y="22" class="ft">左　权重 1,536 × 7,168 · MXFP8</text>
+<rect x="654.0" y="14" width="2.4" height="9" class="bs"/><rect x="657.0" y="14" width="2.4" height="9" class="be"/><rect x="660.0" y="14" width="2.4" height="9" class="be"/><rect x="663.0" y="14" width="2.4" height="9" class="be"/><rect x="666.0" y="14" width="2.4" height="9" class="be"/><rect x="669.0" y="14" width="2.4" height="9" class="bm"/><rect x="672.0" y="14" width="2.4" height="9" class="bm"/><rect x="675.0" y="14" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="37" width="10" height="10" class="fa"/>
+<text x="456.0" y="46" class="ft">上　隐状态 x 7,168 × 1 · MXFP8</text>
+<rect x="654.0" y="38" width="2.4" height="9" class="bs"/><rect x="657.0" y="38" width="2.4" height="9" class="be"/><rect x="660.0" y="38" width="2.4" height="9" class="be"/><rect x="663.0" y="38" width="2.4" height="9" class="be"/><rect x="666.0" y="38" width="2.4" height="9" class="be"/><rect x="669.0" y="38" width="2.4" height="9" class="bm"/><rect x="672.0" y="38" width="2.4" height="9" class="bm"/><rect x="675.0" y="38" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="61" width="10" height="10" class="fa"/>
+<text x="456.0" y="70" class="ft">右下（结果）　查询潜向量 qr 1,536 × 1 · BF16</text>
+<rect x="654.0" y="62" width="2.4" height="9" class="bs"/><rect x="657.0" y="62" width="2.4" height="9" class="be"/><rect x="660.0" y="62" width="2.4" height="9" class="be"/><rect x="663.0" y="62" width="2.4" height="9" class="be"/><rect x="666.0" y="62" width="2.4" height="9" class="be"/><rect x="669.0" y="62" width="2.4" height="9" class="be"/><rect x="672.0" y="62" width="2.4" height="9" class="be"/><rect x="675.0" y="62" width="2.4" height="9" class="be"/><rect x="678.0" y="62" width="2.4" height="9" class="be"/><rect x="681.0" y="62" width="2.4" height="9" class="bm"/><rect x="684.0" y="62" width="2.4" height="9" class="bm"/><rect x="687.0" y="62" width="2.4" height="9" class="bm"/><rect x="690.0" y="62" width="2.4" height="9" class="bm"/><rect x="693.0" y="62" width="2.4" height="9" class="bm"/><rect x="696.0" y="62" width="2.4" height="9" class="bm"/><rect x="699.0" y="62" width="2.4" height="9" class="bm"/>
+<text x="440.0" y="98" class="ft"><tspan font-weight="600" class="cx" data-c="权重：1,536 × 7,168（BF16）
+隐状态 x：7,168 个数（MXFP8）
+查询潜向量 qr：1,536 个数（BF16）
+
+每个结果 = 7,168 对数逐个相乘再相加，要 7,168 次乘加
+结果共 1,536 个
+乘加次数 = 1,536 × 7,168 = 11,010,048">1,101 万 次乘加</tspan>（1,536 × 7,168 × 1）</text>
+<text x="440.0" y="118" class="fs2">config：q_lora_rank = 1536、hidden_size = 7168</text>
+</svg></div></figure>
+<figure class="bx"><figcaption><b>查询升维 + 吸收（wq_b、w_uk）</b>　96 个头，每头 512 维吸收查询；QK 打分时不再展开键</figcaption>
+<div class="scroll"><svg viewBox="0 0 910 624" width="910" class="box">
+<rect x="78" y="304.0" width="260.0" height="260.0" class="fw"/>
+<rect x="352.0" y="30" width="4.0" height="260.0" class="fa"/>
+<rect x="352.0" y="304.0" width="4.0" height="260.0" class="fa"/>
+<text x="72" y="438.0" class="dim cx" data-c="49152 行：查询升维 + 吸收（wq_b、w_uk）" text-anchor="end">49,152 行</text>
+<text x="208.0" y="298.0" class="dim cx" data-c="1536 列：公共维" text-anchor="middle">1,536 列</text>
+<text x="354.0" y="24" class="dim cx" data-c="1 列：右块列数" text-anchor="middle">1 列</text>
+<text x="364.0" y="160.0" class="dim cx" data-c="1536 行：公共维">1,536 行</text>
+<text x="354.0" y="586.0" class="dim" text-anchor="middle">= 49,152 × 1</text>
+<polygon points="74,491.2 82,487.2 338.0,487.2 330.0,495.2 82,495.2" class="cut"/>
+<text x="78" y="604.0" class="fs2">49,152 行被折断：真实长度是画出来的 32 倍</text>
+<rect x="440.0" y="13" width="10" height="10" class="fw"/>
+<text x="456.0" y="22" class="ft">左　权重 wq_b·w_uk 49,152 × 1,536 · BF16</text>
+<rect x="654.0" y="14" width="2.4" height="9" class="bs"/><rect x="657.0" y="14" width="2.4" height="9" class="be"/><rect x="660.0" y="14" width="2.4" height="9" class="be"/><rect x="663.0" y="14" width="2.4" height="9" class="be"/><rect x="666.0" y="14" width="2.4" height="9" class="be"/><rect x="669.0" y="14" width="2.4" height="9" class="be"/><rect x="672.0" y="14" width="2.4" height="9" class="be"/><rect x="675.0" y="14" width="2.4" height="9" class="be"/><rect x="678.0" y="14" width="2.4" height="9" class="be"/><rect x="681.0" y="14" width="2.4" height="9" class="bm"/><rect x="684.0" y="14" width="2.4" height="9" class="bm"/><rect x="687.0" y="14" width="2.4" height="9" class="bm"/><rect x="690.0" y="14" width="2.4" height="9" class="bm"/><rect x="693.0" y="14" width="2.4" height="9" class="bm"/><rect x="696.0" y="14" width="2.4" height="9" class="bm"/><rect x="699.0" y="14" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="37" width="10" height="10" class="fa"/>
+<text x="456.0" y="46" class="ft">上　查询潜向量 qr 1,536 × 1 · MXFP8</text>
+<rect x="654.0" y="38" width="2.4" height="9" class="bs"/><rect x="657.0" y="38" width="2.4" height="9" class="be"/><rect x="660.0" y="38" width="2.4" height="9" class="be"/><rect x="663.0" y="38" width="2.4" height="9" class="be"/><rect x="666.0" y="38" width="2.4" height="9" class="be"/><rect x="669.0" y="38" width="2.4" height="9" class="bm"/><rect x="672.0" y="38" width="2.4" height="9" class="bm"/><rect x="675.0" y="38" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="61" width="10" height="10" class="fa"/>
+<text x="456.0" y="70" class="ft">右下（结果）　查询 q 96 × 512 · BF16</text>
+<rect x="654.0" y="62" width="2.4" height="9" class="bs"/><rect x="657.0" y="62" width="2.4" height="9" class="be"/><rect x="660.0" y="62" width="2.4" height="9" class="be"/><rect x="663.0" y="62" width="2.4" height="9" class="be"/><rect x="666.0" y="62" width="2.4" height="9" class="be"/><rect x="669.0" y="62" width="2.4" height="9" class="be"/><rect x="672.0" y="62" width="2.4" height="9" class="be"/><rect x="675.0" y="62" width="2.4" height="9" class="be"/><rect x="678.0" y="62" width="2.4" height="9" class="be"/><rect x="681.0" y="62" width="2.4" height="9" class="bm"/><rect x="684.0" y="62" width="2.4" height="9" class="bm"/><rect x="687.0" y="62" width="2.4" height="9" class="bm"/><rect x="690.0" y="62" width="2.4" height="9" class="bm"/><rect x="693.0" y="62" width="2.4" height="9" class="bm"/><rect x="696.0" y="62" width="2.4" height="9" class="bm"/><rect x="699.0" y="62" width="2.4" height="9" class="bm"/>
+<text x="440.0" y="98" class="ft"><tspan font-weight="600" class="cx" data-c="等效权重：49,152 × 1,536
+分两步实现：wq_b 18,432 × 1,536 = 28,311,552；w_uk 吸收 96 × 128 × 512 = 6,291,456
+合计 = 34,603,008">3,460 万 次乘加</tspan>（49,152 × 1,536 × 1）</text>
+<text x="440.0" y="118" class="fs2">config：num_attention_heads = 96、qk_nope_head_dim = 128、kv_lora_rank = 512（推算）</text>
+</svg></div></figure>
+<figure class="bx"><figcaption><b>路由专家 up / gate（16 个专家）</b>　一个专家的两张 MXFP4 表；图中画一个，实际算 16 个</figcaption>
+<div class="scroll"><svg viewBox="0 0 910 624" width="910" class="box">
+<rect x="78" y="304.0" width="260.0" height="260.0" class="fw"/>
+<rect x="352.0" y="30" width="4.0" height="260.0" class="fa"/>
+<rect x="352.0" y="304.0" width="4.0" height="260.0" class="fa"/>
+<text x="72" y="438.0" class="dim cx" data-c="6144 行：路由专家 up / gate（16 个专家）" text-anchor="end">6,144 行</text>
+<text x="208.0" y="298.0" class="dim cx" data-c="3584 列：公共维" text-anchor="middle">3,584 列</text>
+<text x="354.0" y="24" class="dim cx" data-c="1 列：右块列数" text-anchor="middle">1 列</text>
+<text x="364.0" y="160.0" class="dim cx" data-c="3584 行：公共维">3,584 行</text>
+<text x="354.0" y="586.0" class="dim" text-anchor="middle">= 6,144 × 1</text>
+<polygon points="74,491.2 82,487.2 338.0,487.2 330.0,495.2 82,495.2" class="cut"/>
+<text x="78" y="604.0" class="fs2">6,144 行被折断：真实长度是画出来的 2 倍</text>
+<rect x="440.0" y="13" width="10" height="10" class="fw"/>
+<text x="456.0" y="22" class="ft">左　专家权重 w1、w3 6,144 × 3,584 · MXFP4</text>
+<rect x="654.0" y="14" width="2.4" height="9" class="bs"/><rect x="657.0" y="14" width="2.4" height="9" class="be"/><rect x="660.0" y="14" width="2.4" height="9" class="be"/><rect x="663.0" y="14" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="37" width="10" height="10" class="fa"/>
+<text x="456.0" y="46" class="ft">上　潜向量 z 3,584 × 1 · MXFP8</text>
+<rect x="654.0" y="38" width="2.4" height="9" class="bs"/><rect x="657.0" y="38" width="2.4" height="9" class="be"/><rect x="660.0" y="38" width="2.4" height="9" class="be"/><rect x="663.0" y="38" width="2.4" height="9" class="be"/><rect x="666.0" y="38" width="2.4" height="9" class="be"/><rect x="669.0" y="38" width="2.4" height="9" class="bm"/><rect x="672.0" y="38" width="2.4" height="9" class="bm"/><rect x="675.0" y="38" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="61" width="10" height="10" class="fa"/>
+<text x="456.0" y="70" class="ft">右下（结果）　gate、up 6,144 × 1 · MXFP8</text>
+<rect x="654.0" y="62" width="2.4" height="9" class="bs"/><rect x="657.0" y="62" width="2.4" height="9" class="be"/><rect x="660.0" y="62" width="2.4" height="9" class="be"/><rect x="663.0" y="62" width="2.4" height="9" class="be"/><rect x="666.0" y="62" width="2.4" height="9" class="be"/><rect x="669.0" y="62" width="2.4" height="9" class="bm"/><rect x="672.0" y="62" width="2.4" height="9" class="bm"/><rect x="675.0" y="62" width="2.4" height="9" class="bm"/>
+<text x="440.0" y="98" class="ft"><tspan font-weight="600" class="cx" data-c="一个专家：6,144 × 3,584 = 22,020,096 次乘加
+× 16（896 个专家里选 16 个，各用自己的权重）= 352,321,536
+896 × 92 层共 2,722,740,830,208 个专家参数（MXFP4）">3.52 亿 次乘加</tspan>（6,144 × 3,584 × 1 × 16）</text>
+<text x="440.0" y="118" class="fs2">config：routed_expert_hidden_size = 3584、moe_intermediate_size = 3072（推算）</text>
+</svg></div></figure>
+<figure class="bx"><figcaption><b>DSA 索引器打分</b>　前文 1M 时，32 个头对 1,048,576 条索引键各做一次 128 维点积</figcaption>
+<div class="scroll"><svg viewBox="0 0 950 170" width="950" class="box">
+<rect x="78" y="88.0" width="44.0" height="11.0" class="fw"/>
+<rect x="136.0" y="30" width="260.0" height="44.0" class="fa"/>
+<rect x="136.0" y="88.0" width="260.0" height="11.0" class="fa"/>
+<text x="72" y="97.5" class="dim cx" data-c="32 行：DSA 索引器打分" text-anchor="end">32 行</text>
+<text x="100.0" y="82.0" class="dim cx" data-c="128 列：公共维" text-anchor="middle">128 列</text>
+<text x="266.0" y="24" class="dim cx" data-c="1048576 列：右块列数" text-anchor="middle">1,048,576 列</text>
+<text x="404.0" y="52.0" class="dim cx" data-c="128 行：公共维">128 行</text>
+<text x="266.0" y="121.0" class="dim" text-anchor="middle">= 32 × 1,048,576</text>
+<polygon points="319.2,26 327.2,26 327.2,74.0 319.2,74.0" class="cut"/>
+<text x="136.0" y="92.0" class="fs2">1,048,576 列被折断：真实长度是画出来的 1,386 倍</text>
+<rect x="480.0" y="13" width="10" height="10" class="fw"/>
+<text x="496.0" y="22" class="ft">左　索引器查询 32 × 128 · MXFP8</text>
+<rect x="694.0" y="14" width="2.4" height="9" class="bs"/><rect x="697.0" y="14" width="2.4" height="9" class="be"/><rect x="700.0" y="14" width="2.4" height="9" class="be"/><rect x="703.0" y="14" width="2.4" height="9" class="be"/><rect x="706.0" y="14" width="2.4" height="9" class="be"/><rect x="709.0" y="14" width="2.4" height="9" class="bm"/><rect x="712.0" y="14" width="2.4" height="9" class="bm"/><rect x="715.0" y="14" width="2.4" height="9" class="bm"/>
+<rect x="480.0" y="37" width="10" height="10" class="fa"/>
+<text x="496.0" y="46" class="ft">上　索引键（转置） 128 × 1,048,576 · MXFP8</text>
+<rect x="694.0" y="38" width="2.4" height="9" class="bs"/><rect x="697.0" y="38" width="2.4" height="9" class="be"/><rect x="700.0" y="38" width="2.4" height="9" class="be"/><rect x="703.0" y="38" width="2.4" height="9" class="be"/><rect x="706.0" y="38" width="2.4" height="9" class="be"/><rect x="709.0" y="38" width="2.4" height="9" class="bm"/><rect x="712.0" y="38" width="2.4" height="9" class="bm"/><rect x="715.0" y="38" width="2.4" height="9" class="bm"/>
+<rect x="480.0" y="61" width="10" height="10" class="fa"/>
+<text x="496.0" y="70" class="ft">右下（结果）　逐头索引分数 32 × 1,048,576 · BF16</text>
+<rect x="694.0" y="62" width="2.4" height="9" class="bs"/><rect x="697.0" y="62" width="2.4" height="9" class="be"/><rect x="700.0" y="62" width="2.4" height="9" class="be"/><rect x="703.0" y="62" width="2.4" height="9" class="be"/><rect x="706.0" y="62" width="2.4" height="9" class="be"/><rect x="709.0" y="62" width="2.4" height="9" class="be"/><rect x="712.0" y="62" width="2.4" height="9" class="be"/><rect x="715.0" y="62" width="2.4" height="9" class="be"/><rect x="718.0" y="62" width="2.4" height="9" class="be"/><rect x="721.0" y="62" width="2.4" height="9" class="bm"/><rect x="724.0" y="62" width="2.4" height="9" class="bm"/><rect x="727.0" y="62" width="2.4" height="9" class="bm"/><rect x="730.0" y="62" width="2.4" height="9" class="bm"/><rect x="733.0" y="62" width="2.4" height="9" class="bm"/><rect x="736.0" y="62" width="2.4" height="9" class="bm"/><rect x="739.0" y="62" width="2.4" height="9" class="bm"/>
+<text x="480.0" y="98" class="ft"><tspan font-weight="600" class="cx" data-c="查询：32 份，每份 128 个数
+索引键：1,048,576 条，每条 128 个数（MXFP8，估）
+结果共 33,554,432 个：32 份，每份 1,048,576 个结果，共用同一份索引键
+乘加次数 = 32 × 128 × 1,048,576 = 4,294,967,296">42.95 亿 次乘加</tspan>（32 × 128 × 1,048,576）</text>
+<text x="480.0" y="118" class="fs2">config：index_num_heads = 32、index_head_dim = 128、index_topk = 2048；DSA 惯例（推算）</text>
+</svg></div></figure>
+<figure class="bx"><figcaption><b>注意力打分 Q·K</b>　96 个头共用同一份选中的 2,048 条 KV 潜向量</figcaption>
+<div class="scroll"><svg viewBox="0 0 971 181" width="971" class="box">
+<rect x="78" y="109.0" width="65.0" height="12.2" class="fw"/>
+<rect x="157.0" y="30" width="260.0" height="65.0" class="fa"/>
+<rect x="157.0" y="109.0" width="260.0" height="12.2" class="fa"/>
+<text x="72" y="119.1" class="dim cx" data-c="96 行：注意力打分 Q·K" text-anchor="end">96 行</text>
+<text x="110.5" y="103.0" class="dim cx" data-c="512 列：公共维" text-anchor="middle">512 列</text>
+<text x="287.0" y="24" class="dim cx" data-c="2048 列：右块列数" text-anchor="middle">2,048 列</text>
+<text x="425.0" y="62.5" class="dim cx" data-c="512 行：公共维">512 行</text>
+<text x="287.0" y="143.2" class="dim" text-anchor="middle">= 96 × 2,048</text>
+<rect x="501.0" y="13" width="10" height="10" class="fw"/>
+<text x="517.0" y="22" class="ft">左　查询 q（吸收） 96 × 512 · BF16</text>
+<rect x="715.0" y="14" width="2.4" height="9" class="bs"/><rect x="718.0" y="14" width="2.4" height="9" class="be"/><rect x="721.0" y="14" width="2.4" height="9" class="be"/><rect x="724.0" y="14" width="2.4" height="9" class="be"/><rect x="727.0" y="14" width="2.4" height="9" class="be"/><rect x="730.0" y="14" width="2.4" height="9" class="be"/><rect x="733.0" y="14" width="2.4" height="9" class="be"/><rect x="736.0" y="14" width="2.4" height="9" class="be"/><rect x="739.0" y="14" width="2.4" height="9" class="be"/><rect x="742.0" y="14" width="2.4" height="9" class="bm"/><rect x="745.0" y="14" width="2.4" height="9" class="bm"/><rect x="748.0" y="14" width="2.4" height="9" class="bm"/><rect x="751.0" y="14" width="2.4" height="9" class="bm"/><rect x="754.0" y="14" width="2.4" height="9" class="bm"/><rect x="757.0" y="14" width="2.4" height="9" class="bm"/><rect x="760.0" y="14" width="2.4" height="9" class="bm"/>
+<rect x="501.0" y="37" width="10" height="10" class="fa"/>
+<text x="517.0" y="46" class="ft">上　KV 潜向量（转置） 512 × 2,048 · BF16</text>
+<rect x="715.0" y="38" width="2.4" height="9" class="bs"/><rect x="718.0" y="38" width="2.4" height="9" class="be"/><rect x="721.0" y="38" width="2.4" height="9" class="be"/><rect x="724.0" y="38" width="2.4" height="9" class="be"/><rect x="727.0" y="38" width="2.4" height="9" class="be"/><rect x="730.0" y="38" width="2.4" height="9" class="be"/><rect x="733.0" y="38" width="2.4" height="9" class="be"/><rect x="736.0" y="38" width="2.4" height="9" class="be"/><rect x="739.0" y="38" width="2.4" height="9" class="be"/><rect x="742.0" y="38" width="2.4" height="9" class="bm"/><rect x="745.0" y="38" width="2.4" height="9" class="bm"/><rect x="748.0" y="38" width="2.4" height="9" class="bm"/><rect x="751.0" y="38" width="2.4" height="9" class="bm"/><rect x="754.0" y="38" width="2.4" height="9" class="bm"/><rect x="757.0" y="38" width="2.4" height="9" class="bm"/><rect x="760.0" y="38" width="2.4" height="9" class="bm"/>
+<rect x="501.0" y="61" width="10" height="10" class="fa"/>
+<text x="517.0" y="70" class="ft">右下（结果）　注意力 logits 96 × 2,048 · FP32</text>
+<rect x="715.0" y="62" width="2.4" height="9" class="bs"/><rect x="718.0" y="62" width="2.4" height="9" class="be"/><rect x="721.0" y="62" width="2.4" height="9" class="be"/><rect x="724.0" y="62" width="2.4" height="9" class="be"/><rect x="727.0" y="62" width="2.4" height="9" class="be"/><rect x="730.0" y="62" width="2.4" height="9" class="be"/><rect x="733.0" y="62" width="2.4" height="9" class="be"/><rect x="736.0" y="62" width="2.4" height="9" class="be"/><rect x="739.0" y="62" width="2.4" height="9" class="be"/><rect x="742.0" y="62" width="2.4" height="9" class="bm"/><rect x="745.0" y="62" width="2.4" height="9" class="bm"/><rect x="748.0" y="62" width="2.4" height="9" class="bm"/><rect x="751.0" y="62" width="2.4" height="9" class="bm"/><rect x="754.0" y="62" width="2.4" height="9" class="bm"/><rect x="757.0" y="62" width="2.4" height="9" class="bm"/><rect x="760.0" y="62" width="2.4" height="9" class="bm"/><rect x="763.0" y="62" width="2.4" height="9" class="bm"/><rect x="766.0" y="62" width="2.4" height="9" class="bm"/><rect x="769.0" y="62" width="2.4" height="9" class="bm"/><rect x="772.0" y="62" width="2.4" height="9" class="bm"/><rect x="775.0" y="62" width="2.4" height="9" class="bm"/><rect x="778.0" y="62" width="2.4" height="9" class="bm"/><rect x="781.0" y="62" width="2.4" height="9" class="bm"/><rect x="784.0" y="62" width="2.4" height="9" class="bm"/><rect x="787.0" y="62" width="2.4" height="9" class="bm"/><rect x="790.0" y="62" width="2.4" height="9" class="bm"/><rect x="793.0" y="62" width="2.4" height="9" class="bm"/><rect x="796.0" y="62" width="2.4" height="9" class="bm"/><rect x="799.0" y="62" width="2.4" height="9" class="bm"/><rect x="802.0" y="62" width="2.4" height="9" class="bm"/><rect x="805.0" y="62" width="2.4" height="9" class="bm"/><rect x="808.0" y="62" width="2.4" height="9" class="bm"/>
+<text x="501.0" y="98" class="ft"><tspan font-weight="600" class="cx" data-c="每个结果 = 512 对数逐个相乘再相加，要 512 次乘加
+结果共 196,608 个：96 份查询，每份 2,048 个结果
+乘加次数 = 96 × 512 × 2,048 = 100,663,296
+另有 RoPE 打分 96 × 64 × 2,048 = 12,582,912">1.13 亿 次乘加</tspan>（96 × 512 × 2,048）</text>
+<text x="501.0" y="118" class="fs2">config：kv_lora_rank = 512、qk_rope_head_dim = 64、index_topk = 2048（推算）</text>
+</svg></div></figure>
+<figure class="bx"><figcaption><b>输出头（LM head）</b>　全模型最大的稠密矩阵，每个 token 计算一次</figcaption>
+<div class="scroll"><svg viewBox="0 0 910 624" width="910" class="box">
+<rect x="78" y="304.0" width="260.0" height="260.0" class="fw"/>
+<rect x="352.0" y="30" width="4.0" height="260.0" class="fa"/>
+<rect x="352.0" y="304.0" width="4.0" height="260.0" class="fa"/>
+<text x="72" y="438.0" class="dim cx" data-c="163840 行：输出头（LM head）" text-anchor="end">163,840 行</text>
+<text x="208.0" y="298.0" class="dim cx" data-c="7168 列：公共维" text-anchor="middle">7,168 列</text>
+<text x="354.0" y="24" class="dim cx" data-c="1 列：右块列数" text-anchor="middle">1 列</text>
+<text x="364.0" y="160.0" class="dim cx" data-c="7168 行：公共维">7,168 行</text>
+<text x="354.0" y="586.0" class="dim" text-anchor="middle">= 163,840 × 1</text>
+<polygon points="74,491.2 82,487.2 338.0,487.2 330.0,495.2 82,495.2" class="cut"/>
+<text x="78" y="604.0" class="fs2">163,840 行被折断：真实长度是画出来的 23 倍</text>
+<rect x="440.0" y="13" width="10" height="10" class="fw"/>
+<text x="456.0" y="22" class="ft">左　权重 163,840 × 7,168 · BF16</text>
+<rect x="654.0" y="14" width="2.4" height="9" class="bs"/><rect x="657.0" y="14" width="2.4" height="9" class="be"/><rect x="660.0" y="14" width="2.4" height="9" class="be"/><rect x="663.0" y="14" width="2.4" height="9" class="be"/><rect x="666.0" y="14" width="2.4" height="9" class="be"/><rect x="669.0" y="14" width="2.4" height="9" class="be"/><rect x="672.0" y="14" width="2.4" height="9" class="be"/><rect x="675.0" y="14" width="2.4" height="9" class="be"/><rect x="678.0" y="14" width="2.4" height="9" class="be"/><rect x="681.0" y="14" width="2.4" height="9" class="bm"/><rect x="684.0" y="14" width="2.4" height="9" class="bm"/><rect x="687.0" y="14" width="2.4" height="9" class="bm"/><rect x="690.0" y="14" width="2.4" height="9" class="bm"/><rect x="693.0" y="14" width="2.4" height="9" class="bm"/><rect x="696.0" y="14" width="2.4" height="9" class="bm"/><rect x="699.0" y="14" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="37" width="10" height="10" class="fa"/>
+<text x="456.0" y="46" class="ft">上　最终隐状态 7,168 × 1 · FP32</text>
+<rect x="654.0" y="38" width="2.4" height="9" class="bs"/><rect x="657.0" y="38" width="2.4" height="9" class="be"/><rect x="660.0" y="38" width="2.4" height="9" class="be"/><rect x="663.0" y="38" width="2.4" height="9" class="be"/><rect x="666.0" y="38" width="2.4" height="9" class="be"/><rect x="669.0" y="38" width="2.4" height="9" class="be"/><rect x="672.0" y="38" width="2.4" height="9" class="be"/><rect x="675.0" y="38" width="2.4" height="9" class="be"/><rect x="678.0" y="38" width="2.4" height="9" class="be"/><rect x="681.0" y="38" width="2.4" height="9" class="bm"/><rect x="684.0" y="38" width="2.4" height="9" class="bm"/><rect x="687.0" y="38" width="2.4" height="9" class="bm"/><rect x="690.0" y="38" width="2.4" height="9" class="bm"/><rect x="693.0" y="38" width="2.4" height="9" class="bm"/><rect x="696.0" y="38" width="2.4" height="9" class="bm"/><rect x="699.0" y="38" width="2.4" height="9" class="bm"/><rect x="702.0" y="38" width="2.4" height="9" class="bm"/><rect x="705.0" y="38" width="2.4" height="9" class="bm"/><rect x="708.0" y="38" width="2.4" height="9" class="bm"/><rect x="711.0" y="38" width="2.4" height="9" class="bm"/><rect x="714.0" y="38" width="2.4" height="9" class="bm"/><rect x="717.0" y="38" width="2.4" height="9" class="bm"/><rect x="720.0" y="38" width="2.4" height="9" class="bm"/><rect x="723.0" y="38" width="2.4" height="9" class="bm"/><rect x="726.0" y="38" width="2.4" height="9" class="bm"/><rect x="729.0" y="38" width="2.4" height="9" class="bm"/><rect x="732.0" y="38" width="2.4" height="9" class="bm"/><rect x="735.0" y="38" width="2.4" height="9" class="bm"/><rect x="738.0" y="38" width="2.4" height="9" class="bm"/><rect x="741.0" y="38" width="2.4" height="9" class="bm"/><rect x="744.0" y="38" width="2.4" height="9" class="bm"/><rect x="747.0" y="38" width="2.4" height="9" class="bm"/>
+<rect x="440.0" y="61" width="10" height="10" class="fa"/>
+<text x="456.0" y="70" class="ft">右下（结果）　logits 163,840 × 1 · FP32</text>
+<rect x="654.0" y="62" width="2.4" height="9" class="bs"/><rect x="657.0" y="62" width="2.4" height="9" class="be"/><rect x="660.0" y="62" width="2.4" height="9" class="be"/><rect x="663.0" y="62" width="2.4" height="9" class="be"/><rect x="666.0" y="62" width="2.4" height="9" class="be"/><rect x="669.0" y="62" width="2.4" height="9" class="be"/><rect x="672.0" y="62" width="2.4" height="9" class="be"/><rect x="675.0" y="62" width="2.4" height="9" class="be"/><rect x="678.0" y="62" width="2.4" height="9" class="be"/><rect x="681.0" y="62" width="2.4" height="9" class="bm"/><rect x="684.0" y="62" width="2.4" height="9" class="bm"/><rect x="687.0" y="62" width="2.4" height="9" class="bm"/><rect x="690.0" y="62" width="2.4" height="9" class="bm"/><rect x="693.0" y="62" width="2.4" height="9" class="bm"/><rect x="696.0" y="62" width="2.4" height="9" class="bm"/><rect x="699.0" y="62" width="2.4" height="9" class="bm"/><rect x="702.0" y="62" width="2.4" height="9" class="bm"/><rect x="705.0" y="62" width="2.4" height="9" class="bm"/><rect x="708.0" y="62" width="2.4" height="9" class="bm"/><rect x="711.0" y="62" width="2.4" height="9" class="bm"/><rect x="714.0" y="62" width="2.4" height="9" class="bm"/><rect x="717.0" y="62" width="2.4" height="9" class="bm"/><rect x="720.0" y="62" width="2.4" height="9" class="bm"/><rect x="723.0" y="62" width="2.4" height="9" class="bm"/><rect x="726.0" y="62" width="2.4" height="9" class="bm"/><rect x="729.0" y="62" width="2.4" height="9" class="bm"/><rect x="732.0" y="62" width="2.4" height="9" class="bm"/><rect x="735.0" y="62" width="2.4" height="9" class="bm"/><rect x="738.0" y="62" width="2.4" height="9" class="bm"/><rect x="741.0" y="62" width="2.4" height="9" class="bm"/><rect x="744.0" y="62" width="2.4" height="9" class="bm"/><rect x="747.0" y="62" width="2.4" height="9" class="bm"/>
+<text x="440.0" y="98" class="ft"><tspan font-weight="600" class="cx" data-c="每个结果 = 7,168 对数逐个相乘再相加，要 7,168 次乘加
+结果共 163,840 个
+乘加次数 = 163,840 × 7,168 = 1,174,405,120">11.74 亿 次乘加</tspan>（163,840 × 7,168 × 1）</text>
+<text x="440.0" y="118" class="fs2">config：vocab_size = 163840；lm_head 在量化 ignore 名单里（推算）</text>
+</svg></div></figure>
+<h2>4. 缓存与每 token 要读的字节（前文 1M）</h2>
+<p>解码是「读多算少」：权重和缓存的字节数与地址模式往往比乘加次数更决定硬件。下表按 1 个用户、批大小 1、前文 1,048,576 个 token 计算。KV 缓存按 config 的 BF16（kv_cache_scheme 未指定）估；若部署时用 FP8 KV 量化，容量约减半。</p>
+<div class="scroll"><table class="t"><thead><tr><th>项目</th><th>每层 / 每 token</th><th>1M 前文时</th><th>说明</th></tr></thead><tbody>
+<tr><th>KV 潜向量缓存（24 个 DSA 层）</th><td>写 1 条 · 1,152 B</td><td>28.99 GB</td><td>每 token gather 2,048 条：2.36 MB/层，24 层 56.62 MB</td></tr>
+<tr><th>索引键缓存（24 个 DSA 层）</th><td>写 1 条 · 132 B（估）</td><td>3.32 GB</td><td>打分必须全读：138.41 MB/层，24 层 3.32 GB</td></tr>
+<tr><th>KDA 递推状态（69 层）</th><td>读写 6.29 MB/层</td><td>0.43 GB</td><td>与前文长度无关；每层 96 头 × 128 × 128 个 FP32 数</td></tr>
+<tr><th>AttnRes 块表示</th><td>写 7,168 · BF16</td><td>约 115 KB</td><td>8 个块表示，每层回看 8 次 × 14.3 KB</td></tr>
+<tr><th>路由专家权重（16 / 896，MXFP4）</th><td>读 280.76 MB/层</td><td>全模型约 1.44 TB</td><td>每 token 92 层合计 25.83 GB；地址由路由器最后确定</td></tr>
+<tr><th>索引分数（中间张量）</th><td>32 × 1M · BF16 = 67 MB/层（若落盘）</td><td>每层 2 MB（融合后）</td><td>内核边算边加权，只保留每位置 1 个分数</td></tr>
+<tr><th>输出头 logits</th><td>163,840 · FP32</td><td>655 KB / token</td><td>每个 token 都要算一次</td></tr>
+</tbody></table></div>
+<p class="refs">要点：Gated DSA 层每 token 要全读 138.41 MB 索引键打分，却只用 2.36 MB 做注意力；KDA 层的状态固定 6.29 MB/层，但每层仍要读约 0.44 GB 的投影权重（BF16，估）。因此 1M 上下文的瓶颈是「专家权重的随机读取 + 索引键的顺序扫描」，而不是中间张量的容量。这些数字均按单用户 decode 计算，batch 变大时权重只读一次、缓存按用户数线性增长。</p>
+<h2>5. 一个数有几位</h2>
+<p>MXFP4 与 MXFP8 的每 32 个元素共用一个 8 位 E8M0 缩放因子。最后一列为把缩放因子平摊后，每个元素占用的位数。</p>
+<div class="scroll"><table class="t"><thead><tr><th>格式</th><th>位的排布</th><th>位数</th><th>含缩放，每个数几位</th><th>说明</th></tr></thead><tbody>
+<tr><th>MXFP4</th><td><svg width="38" height="16" class="gl"><rect x="1.0" y="2" width="2.4" height="9" class="bs"/><rect x="4.0" y="2" width="2.4" height="9" class="be"/><rect x="7.0" y="2" width="2.4" height="9" class="be"/><rect x="10.0" y="2" width="2.4" height="9" class="bm"/></svg> E2M1：1 位符号、2 位指数、1 位尾数；每 32 个数共用一个 8 位 E8M0 缩放</td><td>4</td><td>4.25</td><td>896 个路由专家的权重；4 + 8 ÷ 32 = 4.25 位/数</td></tr>
+<tr><th>MXFP8</th><td><svg width="38" height="16" class="gl"><rect x="1.0" y="2" width="2.4" height="9" class="bs"/><rect x="4.0" y="2" width="2.4" height="9" class="be"/><rect x="7.0" y="2" width="2.4" height="9" class="be"/><rect x="10.0" y="2" width="2.4" height="9" class="be"/><rect x="13.0" y="2" width="2.4" height="9" class="be"/><rect x="16.0" y="2" width="2.4" height="9" class="bm"/><rect x="19.0" y="2" width="2.4" height="9" class="bm"/><rect x="22.0" y="2" width="2.4" height="9" class="bm"/></svg> E4M3：1 + 4 + 3；每 32 个数共用一个 E8M0 缩放</td><td>8</td><td>8.25</td><td>激活（QAT）；部分内核中的索引键按此格式估算</td></tr>
+<tr><th>BF16</th><td><svg width="57" height="16" class="gl"><rect x="1.0" y="2" width="2.4" height="9" class="bs"/><rect x="4.0" y="2" width="2.4" height="9" class="be"/><rect x="7.0" y="2" width="2.4" height="9" class="be"/><rect x="10.0" y="2" width="2.4" height="9" class="be"/><rect x="13.0" y="2" width="2.4" height="9" class="be"/><rect x="16.0" y="2" width="2.4" height="9" class="be"/><rect x="19.0" y="2" width="2.4" height="9" class="be"/><rect x="22.0" y="2" width="2.4" height="9" class="be"/><rect x="25.0" y="2" width="2.4" height="9" class="be"/><rect x="28.0" y="2" width="2.4" height="9" class="bm"/><rect x="31.0" y="2" width="2.4" height="9" class="bm"/><rect x="34.0" y="2" width="2.4" height="9" class="bm"/><rect x="37.0" y="2" width="2.4" height="9" class="bm"/><rect x="40.0" y="2" width="2.4" height="9" class="bm"/><rect x="43.0" y="2" width="2.4" height="9" class="bm"/><rect x="46.0" y="2" width="2.4" height="9" class="bm"/></svg> FP32 的前 16 位：1 + 8 + 7</td><td>16</td><td>16</td><td>注意力投影、共享专家、潜空间投影、lm_head、隐状态与 KV 缓存</td></tr>
+<tr><th>FP32</th><td><svg width="105" height="16" class="gl"><rect x="1.0" y="2" width="2.4" height="9" class="bs"/><rect x="4.0" y="2" width="2.4" height="9" class="be"/><rect x="7.0" y="2" width="2.4" height="9" class="be"/><rect x="10.0" y="2" width="2.4" height="9" class="be"/><rect x="13.0" y="2" width="2.4" height="9" class="be"/><rect x="16.0" y="2" width="2.4" height="9" class="be"/><rect x="19.0" y="2" width="2.4" height="9" class="be"/><rect x="22.0" y="2" width="2.4" height="9" class="be"/><rect x="25.0" y="2" width="2.4" height="9" class="be"/><rect x="28.0" y="2" width="2.4" height="9" class="bm"/><rect x="31.0" y="2" width="2.4" height="9" class="bm"/><rect x="34.0" y="2" width="2.4" height="9" class="bm"/><rect x="37.0" y="2" width="2.4" height="9" class="bm"/><rect x="40.0" y="2" width="2.4" height="9" class="bm"/><rect x="43.0" y="2" width="2.4" height="9" class="bm"/><rect x="46.0" y="2" width="2.4" height="9" class="bm"/><rect x="49.0" y="2" width="2.4" height="9" class="bm"/><rect x="52.0" y="2" width="2.4" height="9" class="bm"/><rect x="55.0" y="2" width="2.4" height="9" class="bm"/><rect x="58.0" y="2" width="2.4" height="9" class="bm"/><rect x="61.0" y="2" width="2.4" height="9" class="bm"/><rect x="64.0" y="2" width="2.4" height="9" class="bm"/><rect x="67.0" y="2" width="2.4" height="9" class="bm"/><rect x="70.0" y="2" width="2.4" height="9" class="bm"/><rect x="73.0" y="2" width="2.4" height="9" class="bm"/><rect x="76.0" y="2" width="2.4" height="9" class="bm"/><rect x="79.0" y="2" width="2.4" height="9" class="bm"/><rect x="82.0" y="2" width="2.4" height="9" class="bm"/><rect x="85.0" y="2" width="2.4" height="9" class="bm"/><rect x="88.0" y="2" width="2.4" height="9" class="bm"/><rect x="91.0" y="2" width="2.4" height="9" class="bm"/><rect x="94.0" y="2" width="2.4" height="9" class="bm"/></svg> IEEE 754 单精度：1 + 8 + 23</td><td>32</td><td>32</td><td>softmax、路由分数、logits 与 KDA 递推状态</td></tr>
+<tr><th>缩放 E8M0</th><td><svg width="38" height="16" class="gl"><rect x="1.0" y="2" width="2.4" height="9" class="bi"/><rect x="4.0" y="2" width="2.4" height="9" class="bi"/><rect x="7.0" y="2" width="2.4" height="9" class="bi"/><rect x="10.0" y="2" width="2.4" height="9" class="bi"/><rect x="13.0" y="2" width="2.4" height="9" class="bi"/><rect x="16.0" y="2" width="2.4" height="9" class="bi"/><rect x="19.0" y="2" width="2.4" height="9" class="bi"/><rect x="22.0" y="2" width="2.4" height="9" class="bi"/></svg> 只有 8 位指数，表示 2 的几次方</td><td>8</td><td>8</td><td>每 32 个数一个；不单独存数，平摊到每个元素上</td></tr>
+<tr><th>整数</th><td><svg width="63" height="16" class="gl"><rect x="1.0" y="2" width="2.4" height="9" class="bi"/><rect x="4.0" y="2" width="2.4" height="9" class="bi"/><rect x="7.0" y="2" width="2.4" height="9" class="bi"/><rect x="10.0" y="2" width="2.4" height="9" class="bi"/><rect x="13.0" y="2" width="2.4" height="9" class="bi"/><rect x="16.0" y="2" width="2.4" height="9" class="bi"/><rect x="19.0" y="2" width="2.4" height="9" class="bi"/><rect x="22.0" y="2" width="2.4" height="9" class="bi"/><rect x="25.0" y="2" width="2.4" height="9" class="bi"/><rect x="28.0" y="2" width="2.4" height="9" class="bi"/><rect x="31.0" y="2" width="2.4" height="9" class="bi"/><rect x="34.0" y="2" width="2.4" height="9" class="bi"/><rect x="37.0" y="2" width="2.4" height="9" class="bi"/><rect x="40.0" y="2" width="2.4" height="9" class="bi"/><rect x="43.0" y="2" width="2.4" height="9" class="bi"/><rect x="46.0" y="2" width="2.4" height="9" class="bi"/><rect x="49.0" y="2" width="2.4" height="9" class="bi"/><rect x="52.0" y="2" width="2.4" height="9" class="bi"/><rect x="55.0" y="2" width="2.4" height="9" class="bi"/><rect x="58.0" y="2" width="2.4" height="9" class="bi"/></svg> 位置编号 20 位（0–1,048,575）；专家编号 10 位（0–895）</td><td>20</td><td>20</td><td>top-k 位置、专家索引、token ID；常用 int32 容器</td></tr>
+</tbody></table></div>
+<p class="refs">出处：MXFP4（E2M1）、MXFP8（E4M3）与 E8M0、每 32 个一个缩放：OCP Microscaling Formats (MX) v1.0；K3.1 Pro 的权重/激活量化：模型卡「MXFP4 weights / MXFP8 activations（QAT）」与 config.json 的 quantization_config（mxfp4-pack-quantized、group_size = 32、ignore 名单）。前文一条 KV 记录 576 × 2 B = 1,152 B（BF16）；索引键一条 128 B + 4 个缩放 = 132 B（MXFP8，估）。</p>
+<p class="refs" style="margin-top:28px">口径与出处：维度、层数、专家数、DSA 参数与量化配置：moonshotai/Kimi-K3.1-Pro/config.json；架构表（2.8T 总参数 / 104B 激活参数、69 KDA + 24 Gated DSA、Latent MoE 3584、专家 3072、160K 词表）：同仓库 README.md；KDA / AttnRes / Stable LatentMoE：Kimi K3 技术报告 arXiv:2607.24653；乘加次数、字节数与逐层形状：本页按上述资料推算，并用 2.8T / 104B 官方参数量交叉核对。官方仓库只附 configuration_kimi_k3.py，未附 K3.1 的推理 model.py；标「推算／估」的形状、格式与字节数由我们按 config.json、模型卡与技术报告推算，并用官方 2.8T 总参数 / 104B 激活参数交叉核对。</p>
+</main>
+<script>
+const DET = {"d_text": {"t": "输入文本", "s": "数据", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p class=\"lead\">解码阶段的新 token 由上一步采样直接给出，不经过分词器；这里画出提示词入口以便看清整条链路。</p><p>本页按前文 1,048,576 个 token（1M）、批大小 1、再生成 1 个 token 计算。模型也原生支持图像，视觉分支在预填充时把图像 token 注入嵌入层（右上）。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">出处见产生它的那一步。</p></section>"}, "p_tok": {"t": "分词（BPE）", "s": "只在提示词阶段", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>把提示词切成 token ID。词表 163,840 项（config.json 的 vocab_size），编号要 <span class=\"cx\" tabindex=\"0\" data-c=\"163,840 &lt; 2^18 = 262,144，因此一个 token ID 至少需要 18 位；常用 int32/int64 存储\">18 位</span> 以上。</p><p>生成阶段，新 token 的编号由「采样」直接给出，分词器不在每个 token 的关键路径上。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "d_id": {"t": "token ID", "s": "1 · 整数", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>1 个整数，作为嵌入查表的行号。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"按 int32 计：1 × 4 B = 4 B\">4 B</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">出处见产生它的那一步。</p></section>"}, "p_emb": {"t": "嵌入查表（embed）", "s": "读出 1 行", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>按 token ID 从 163,840 × 7,168 的嵌入表里取 1 行，得到 7,168 个数。查表不做乘加，但要读一行权重。视觉 token 由 MoonViT-V2 + 投影器映射到同一 7,168 维空间，在预填充时一起送入主干。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>嵌入表</td><td>163,840 × 7,168 · BF16</td><td>BF16</td></tr><tr><td>输入</td><td>1 · 整数（token ID）</td><td>int32</td></tr><tr><td>输出</td><td>7,168 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 × 2 B（BF16）= 14,336 B\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）；模型卡 README.md（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "d_h0": {"t": "初始隐状态 h0", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>主干的输入，也是 Attention Residuals（AttnRes）的第 0 个「块表示」。每个块 12 层，93 层共 8 个块，后面的每一层都能按伪查询注意力回看这些块表示。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 × 2 B = 14,336 B\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（attn_res_block_size = 12）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）</p></section>"}, "d_img": {"t": "图像 / 视频（可选）", "s": "视觉分支", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>K3.1 Pro 原生多模态。图像经 MoonViT-V2（27 层，1,024 维，4.01 亿参数）编码，再经投影器映射到 7,168 维，作为视觉 token 插入序列。</p><p>本图计算的是纯文本解码一步；视觉编码器只在提示词里出现图像时、在预填充阶段运行。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（vision_config）；模型卡 README.md（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "p_vit": {"t": "MoonViT-V2 + 投影", "s": "预填充阶段", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>27 层视觉 Transformer，patch 14 × 14、2 × 2 合并；输出 1,024 维特征，投影到文本的 7,168 维。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>视觉编码器</td><td>27 层，1,024 维 · BF16</td><td>BF16</td></tr><tr><td>投影器</td><td>1,024 → 7,168 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（vision_config）；模型卡 README.md（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "d_vtok": {"t": "视觉 token", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>与文本 token 同维度的向量，插入嵌入序列；只在预填充时出现，解码一步不产生新的视觉 token。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 × 2 B = 14,336 B\">14.3 KB / token</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "p_norm1": {"t": "RMSNorm + AttnRes 读出", "s": "11 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>每个子层先做 RMSNorm，再由 AttnRes 用本层学到的伪查询 w（7,168 维）与嵌入输出、前面各块表示做点积，得到 8 个权重，加权读出本层的输入。这取代了单纯的残差累加，让第 90 层也能直接取用第 1 层的信息。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>隐状态</td><td>7,168 · BF16</td><td>BF16</td></tr><tr><td>块表示</td><td>8 × 7,168 · BF16</td><td>BF16</td></tr><tr><td>伪查询 w</td><td>7,168 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"8 个块 × 7,168 维点积 + 加权求和 ≈ 114,688 次乘加（推算）\">11 万 次</span></p><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"8 × 7,168 × 2 B = 114,688 B\">约 115 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（attn_res_block_size）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "d_x": {"t": "隐状态 x", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>本层注意力子层的输入。送到 MXFP4 / MXFP8 矩阵乘之前，激活按 32 个一组量化为 MXFP8（E4M3 + E8M0 缩放）。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\n压成 MXFP8：7,168 B + 224 个 E8M0 缩放 = 7,392 B\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（quantization_config）；OCP Microscaling Formats (MX) v1.0</p></section>"}, "p_qa": {"t": "查询降维（wq_a）", "s": "1,101 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>先把 7,168 维压成 1,536 维查询潜向量 qr（随后 q_norm）。MLA 用「先压再展开」代替直接生成 96 × 512 的大查询：先压后展合计 <span class=\"cx\" tabindex=\"0\" data-c=\"11,010,048 + 28,311,552 + 6,291,456 = 45,613,056\">4,561 万</span> 次乘加。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>权重 wq_a</td><td>1,536 × 7,168 · BF16</td><td>MXFP8 激活 × BF16 权重</td></tr><tr><td>输入 x</td><td>7,168 × 1 · MXFP8</td><td>MXFP8</td></tr><tr><td>输出 qr</td><td>1,536 × 1 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"1,536 × 7,168 × 1 = 11,010,048\">1,101 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（q_lora_rank = 1536）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "p_iq": {"t": "索引器查询（wq_b、weights_proj）", "s": "652 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>DSA 索引器从 qr 展开 32 个检索头、每头 128 维；另从 x 生成 32 个头权重。这一步与 KV 投影、索引键投影在同一层并行。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>索引查询权重</td><td>4,096 × 1,536 · BF16</td><td>MXFP8 激活</td></tr><tr><td>头权重投影</td><td>32 × 7,168 · BF16</td><td>BF16</td></tr><tr><td>输出</td><td>32 × 128 · MXFP8；32 · BF16</td><td>MXFP8 / BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"4,096 × 1,536 + 32 × 7,168 = 6,520,832\">652 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（dsa_config.index_num_heads / index_head_dim）；DSA（DeepSeek-V3.2）lightning indexer 的通行实现，按 config.json 的 index_* 参数推算（标「推算」处的口径见文末）</p></section>"}, "p_kv": {"t": "KV 压缩 + RoPE 键（wkv）", "s": "413 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>把本 token 的 7,168 维隐状态压成一条 512 维 KV 潜向量，并另算 64 维 RoPE 键，合起来 576 个数写入缓存。MLA 的缓存条目因此与头数无关：96 个头共用这一条。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>权重 wkv</td><td>576 × 7,168 · BF16</td><td>MXFP8 激活</td></tr><tr><td>输入 x</td><td>7,168 × 1 · MXFP8</td><td>MXFP8</td></tr><tr><td>输出 KV 条目</td><td>576 × 1 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"576 × 7,168 = 4,128,768\">413 万 次</span></p><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"512 BF16 + 64 BF16 = 1,152 B\">每条 1,152 B</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（kv_lora_rank = 512、qk_rope_head_dim = 64）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "p_ik": {"t": "索引键投影（wk）", "s": "92 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>把本 token 压成一条 128 维索引键，供 DSA 打分；每个 token 一条，不做压缩合并。按 MXFP8 存储 + 每 32 个一个 E8M0 缩放，一条 <span class=\"cx\" tabindex=\"0\" data-c=\"128 × 1 B + 4 × 1 B = 132 B\">132 B</span>（推算）。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>权重 wk</td><td>128 × 7,168 · BF16</td><td>MXFP8 激活</td></tr><tr><td>输入 x</td><td>7,168 × 1 · MXFP8</td><td>MXFP8</td></tr><tr><td>输出索引键</td><td>128 × 1 · MXFP8</td><td>MXFP8</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"128 × 7,168 = 917,504\">92 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（index_head_dim = 128）；DSA（DeepSeek-V3.2）lightning indexer 的通行实现，按 config.json 的 index_* 参数推算（标「推算」处的口径见文末）</p></section>"}, "d_qr": {"t": "查询潜向量 qr", "s": "1,536 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>主注意力的 96 个查询头与 DSA 索引器的 32 个检索头都从它展开。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"1,536 个元素 × 16 位 = 3,072 B（0.00 MB）\">3.1 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "d_iq": {"t": "索引器查询（32 头）+ 头权重", "s": "32 × 128 · MXFP8；32 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>32 个检索头各 128 维；另有 32 个头权重，用于把逐头分数加权合成一个分数（DSA 惯例）。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"4,096 个元素 × 8 位 = 4,096 B（0.00 MB）；头权重 64 B\">4.2 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）；DSA（DeepSeek-V3.2）lightning indexer 的通行实现，按 config.json 的 index_* 参数推算（标「推算」处的口径见文末）</p></section>"}, "d_kv": {"t": "KV 条目（512 + 64）", "s": "576 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>本 token 新产生的一条缓存记录：512 维 KV 潜向量与 64 维 RoPE 键。96 个注意力头共享这一条。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"1,152 B = 512×2 + 64×2\">1,152 B</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（推算）（标「推算」处的口径见文末）</p></section>"}, "d_ik": {"t": "索引键（128）", "s": "128 · MXFP8", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>本 token 新产生的索引键，写入索引键缓存；前文 1M 时每层要打分 1,048,576 条。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"128 × 1 B + 4 个缩放 = 132 B（推算）\">132 B</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）；DSA（DeepSeek-V3.2）lightning indexer 的通行实现，按 config.json 的 index_* 参数推算（标「推算」处的口径见文末）</p></section>"}, "p_qb": {"t": "查询升维 wq_b + 吸收 + RoPE", "s": "3,460 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>wq_b 把 qr 展开成 96 头 ×（128 维 nope + 64 维 RoPE）。再把每头 128 维的 q_nope 乘上 w_uk（128 × 512）「吸收」成 512 维，这样打分时可以直接和 512 维 KV 潜向量点积，不必在缓存里展开 96 份键。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>权重 wq_b</td><td>18,432 × 1,536 · BF16</td><td>MXFP8 激活</td></tr><tr><td>吸收矩阵 w_uk</td><td>96 × 128 × 512 · BF16</td><td>BF16</td></tr><tr><td>输出</td><td>96 × 512 吸收 q；96 × 64 RoPE · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"18,432 × 1,536 = 28,311,552；96 × 128 × 512 = 6,291,456\">3,460 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（qk_nope_head_dim / qk_rope_head_dim / kv_lora_rank）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "s_ik": {"t": "索引键缓存（1M 条）", "s": "3.32 GB（24 层）", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份缓存是什么</h4><p>24 个 Gated DSA 层各存 1,048,576 条索引键；每 token 写 1 条，打分时全读一遍。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"132 B × 1,048,576 条 × 24 层 = 3,321,888,768 B\">3.32 GB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（dsa_layers 24 层、max_position_embeddings）；DSA（DeepSeek-V3.2）lightning indexer 的通行实现，按 config.json 的 index_* 参数推算（标「推算」处的口径见文末）</p></section>"}, "s_kv": {"t": "KV 潜向量缓存（1M 条）", "s": "28.99 GB（24 层）", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份缓存是什么</h4><p>24 个 DSA 层各存 1,048,576 条 576 维记录；注意力只读 Top-K 选中的 2,048 条。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"1152 B × 1,048,576 条 × 24 层 = 28,991,029,248 B\">28.99 GB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（kv_lora_rank、qk_rope_head_dim；kv_cache_scheme 未指定，按 BF16 估）</p></section>"}, "d_q": {"t": "查询 q（96 头）", "s": "96 × 512 吸收 + 96 × 64 RoPE · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>吸收后的查询：每头 512 维与 KV 潜向量同维；另有 64 维 RoPE 分量与键的 RoPE 分量点积。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"55,296 个元素 × 16 位 = 110,592 B（0.11 MB）\">98 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（推算）（标「推算」处的口径见文末）</p></section>"}, "p_idx": {"t": "Gated DSA 索引器打分", "s": "42.95 亿 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>给前文每一条索引键打分：32 个检索头各做一次 128 维点积，ReLU 后按头权重加权求和。前文 1M 时一层 <span class=\"cx\" tabindex=\"0\" data-c=\"32 × 128 × 1,048,576 = 4,294,967,296\">42.95 亿 次乘加</span>，占这一层注意力子层乘加的 <span class=\"cx\" tabindex=\"0\" data-c=\"4,294,967,296 ÷ 4,694,097,920 = 91.5%\">91.5%</span>。</p><p>24 层合计 1030.79 亿 次乘加，占全模型每 token 乘加的 <span class=\"cx\" tabindex=\"0\" data-c=\"103,079,215,104 ÷ 212,258,553,856 ≈ 48.6%\">48.6%</span>。KDA 层没有这一步，这是两类层成本差异的主要来源。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>索引器查询</td><td>32 × 128 · MXFP8</td><td>MXFP8</td></tr><tr><td>索引键（转置）</td><td>128 × 1,048,576 · MXFP8</td><td>MXFP8</td></tr><tr><td>逐头分数</td><td>32 × 1,048,576 · BF16</td><td>BF16（内核通常融合）</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"32 × 128 × 1,048,576 = 4,294,967,296\">42.95 亿 次</span></p><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"1,048,576 条 × 132 B = 138,412,032 B；24 层 = 3.32 GB\">读 138.41 MB / 层</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（dsa_config）；DSA（DeepSeek-V3.2）lightning indexer 的通行实现，按 config.json 的 index_* 参数推算（标「推算」处的口径见文末）</p></section>"}, "d_sc": {"t": "索引分数（1M 条）", "s": "1,048,576 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>每个历史位置一个分数。若把 32 个头的分数全部落盘是 <span class=\"cx\" tabindex=\"0\" data-c=\"32 × 1,048,576 × 2 B = 67,108,864 B\">67.11 MB</span>；实际内核边算边加权，只需保留每个位置一个分数（约 2 MB）。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"1,048,576 个元素 × 16 位 = 2,097,152 B（2.10 MB）\">2.1 MB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">DSA（DeepSeek-V3.2）lightning indexer 的通行实现，按 config.json 的 index_* 参数推算（标「推算」处的口径见文末）</p></section>"}, "p_top": {"t": "Top-K 选择（k = 2,048）", "s": "比较，不做乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>从 1,048,576 个分数里挑出最大的 2,048 个位置。config.json 的 index_topk = 2,048，index_topk_freq = 1 表示每个 token 都重选一次。输出是位置编号（0–1,048,575 需 20 位）。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（dsa_config.index_topk / index_topk_freq）</p></section>"}, "d_sel": {"t": "top-k 位置编号", "s": "2,048 · 整数（20 位）", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>2,048 个整数，用来从 KV 潜向量缓存里收集条目；随机、稀疏的读取。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"2,048 × 4 B（int32）= 8,192 B\">8.2 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "p_gat": {"t": "KV 收集（gather）", "s": "读 2.36 MB / 层", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>按位置编号从 KV 缓存取 2,048 条 576 维记录，一层读 <span class=\"cx\" tabindex=\"0\" data-c=\"2048 × 1152 B = 2,359,296 B\">2.36 MB</span>，24 层共 56.6 MB。相比读全量 1M 条（1.15 GB/层），稀疏选择把注意力部分压到 0.2%。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（index_topk = 2048）</p></section>"}, "d_kvs": {"t": "选中的 KV 条目", "s": "2,048 × 576 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>2,048 条记录，前 512 维同时当作 K 和 V（MLA 吸收形式），后 64 维是 RoPE 键。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"1,179,648 个元素 × 16 位 = 2,359,296 B（2.36 MB）\">2.36 MB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（推算）（标「推算」处的口径见文末）</p></section>"}, "p_qk": {"t": "注意力打分 q·k（含 RoPE）", "s": "1.13 亿 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>96 头 × 512 维吸收查询与 2,048 条 KV 潜向量做点积，再加 64 维 RoPE 点积，得到 96 × 2,048 个 logits。这里读的是缓存，不乘可训练权重，所以画成橙边。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>查询 q</td><td>96 × 512 · BF16</td><td>BF16</td></tr><tr><td>KV 潜向量（转置）</td><td>512 × 2,048 · BF16</td><td>BF16</td></tr><tr><td>RoPE 分量</td><td>96 × 64；64 × 2,048 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"96 × 512 × 2,048 = 100,663,296；96 × 64 × 2,048 = 12,582,912\">1.13 亿 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（kv_lora_rank、qk_rope_head_dim）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "d_a": {"t": "注意力 logits", "s": "96 × 2,048 · FP32", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>每个头对每个选中位置一个分数，softmax 通常在 FP32 里做。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"196,608 个元素 × 32 位 = 786,432 B（0.79 MB）\">786 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（softmax 用 FP32）（标「推算」处的口径见文末）</p></section>"}, "p_sm": {"t": "softmax + 输出门控", "s": "逐元素", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>对 2,048 个位置做 softmax；Gated MLA / Gated DSA 还对每个头乘一个由输入产生的门控值（config.json 的 mla_use_output_gate = true）。都是逐元素运算，乘加可忽略。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（mla_use_output_gate = true）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）</p></section>"}, "d_p": {"t": "注意力权重", "s": "96 × 2,048 · FP32", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>归一化后的权重，用于把 2,048 条 KV 潜向量加权求和。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"196,608 个元素 × 32 位 = 786,432 B（0.79 MB）\">786 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "p_av": {"t": "加权求和（A × KV 潜向量）", "s": "1.01 亿 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>96 个头各用 2,048 个权重对 512 维 KV 潜向量加权求和，得到 96 × 512 的注意力输出。V 的升维矩阵被吸收进后面的输出投影，所以这里不需要展开 96 份值向量。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>注意力权重</td><td>96 × 2,048 · FP32</td><td>FP32</td></tr><tr><td>KV 潜向量</td><td>2,048 × 512 · BF16</td><td>BF16</td></tr><tr><td>输出</td><td>96 × 512 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"96 × 2,048 × 512 = 100,663,296\">1.01 亿 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（kv_lora_rank）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "d_o": {"t": "注意力输出 o", "s": "96 × 512 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>吸收形式的注意力输出；接着用 w_uv 压回每头 128 维，再过输出投影。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"49,152 个元素 × 16 位 = 98,304 B（0.10 MB）\">98 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（推算）（标「推算」处的口径见文末）</p></section>"}, "p_wo": {"t": "输出投影 wo（吸收 w_uv）", "s": "9,437 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>先把每头 512 维压回 128 维（w_uv），再把 12,288 维拼起来投影回 7,168 维。两步合起来比直接把 96 × 512 投到 7,168 便宜得多。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>w_uv</td><td>96 × 128 × 512 · BF16</td><td>BF16</td></tr><tr><td>wo</td><td>7,168 × 12,288 · BF16</td><td>MXFP8 激活</td></tr><tr><td>输出</td><td>7,168 × 1 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"96 × 128 × 512 = 6,291,456；7,168 × 12,288 = 88,080,384\">9,437 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（v_head_dim = 128）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "d_y": {"t": "注意力子层输出", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>注意力子层结果，交给 AttnRes 写回与残差相加。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "p_ar1": {"t": "AttnRes 写回 + 残差", "s": "逐元素", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>把本层输出与 AttnRes 读出的表示按权重融合，并写回当前块表示，供后续层回看。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "d_h1": {"t": "层内隐状态 h", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>注意力子层之后的隐状态，接着进入同一层的 Stable LatentMoE 子层。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "p_norm2": {"t": "RMSNorm（MoE 前）", "s": "逐元素", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>第二个子层前的归一化。93 层里有 92 层是 MoE，第 0 层是 dense MLP（first_k_dense_replace = 1）。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（first_k_dense_replace = 1）</p></section>"}, "d_x2": {"t": "隐状态 x′", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>同时送给路由器、潜空间下投影和 2 个共享专家。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "p_router": {"t": "MoE 路由（sigmoid，top-16 / 896）", "s": "642 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>7,168 维输入乘 896 × 7,168 的门控权重，sigmoid 打分后按 noaux_tc 规则从 896 个专家里选 16 个，给出 16 个权重。选谁要到这一步算完才知道，所以专家权重的地址在最后一刻才确定。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>门控权重</td><td>896 × 7,168 · BF16</td><td>BF16</td></tr><tr><td>输入</td><td>7,168 × 1 · MXFP8</td><td>MXFP8</td></tr><tr><td>输出</td><td>896 个分数（sigmoid）· FP32</td><td>FP32</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"896 × 7,168 = 6,422,528\">642 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（num_experts、num_experts_per_token、moe_router_activation_func、topk_method）</p></section>"}, "d_sel2": {"t": "16 个专家编号与权重", "s": "16 · 整数 + 16 · FP32", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>16 个专家编号（0–895，10 位够）与 16 个路由权重；后者用于把 16 份专家输出加权求和。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"16 × 4 B + 16 × 4 B = 128 B\">128 B</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（推算）（标「推算」处的口径见文末）</p></section>"}, "p_lat": {"t": "潜空间下投影（7,168 → 3,584）", "s": "2,569 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>Stable LatentMoE 的关键：先把 token 压到 3,584 维潜空间，896 个路由专家都在这个低维空间里工作，专家矩阵因此从 7,168 × 3,072 缩成 3,584 × 3,072。这是 896 专家、2.8T 参数还能算得动的前提。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>权重</td><td>3,584 × 7,168 · BF16</td><td>MXFP8 激活</td></tr><tr><td>输入</td><td>7,168 × 1 · MXFP8</td><td>MXFP8</td></tr><tr><td>输出 z</td><td>3,584 × 1 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"3,584 × 7,168 = 25,690,112\">2,569 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（routed_expert_hidden_size = 3584）；模型卡 README.md（moonshotai/Kimi-K3.1-Pro）（Latent MoE Dimension）</p></section>"}, "p_sh": {"t": "共享专家 ×2", "s": "1.32 亿 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>2 个共享专家不参与路由，每个 token 都算：7,168 → 3,072 → 7,168，gate/up 两张表加一张 down 表。按 config 的量化 ignore 名单，这些权重保留 BF16。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>gate / up</td><td>12,288 × 7,168 · BF16</td><td>MXFP8 激活</td></tr><tr><td>down</td><td>7,168 × 6,144 · BF16</td><td>MXFP8 激活</td></tr><tr><td>输出</td><td>7,168 × 1 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"2 × (2 × 3,072 × 7,168 + 3,072 × 7,168) = 132,120,576\">1.32 亿 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（num_shared_experts = 2、moe_intermediate_size = 3072、quantization_config.ignore）</p></section>"}, "p_e1": {"t": "路由专家 up/gate（×16）", "s": "3.52 亿 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>16 个被选中的专家，各用自己的两张表（gate、up，各 3,072 × 3,584，MXFP4）乘同一份潜向量 z，得到 16 × 6,144 个数。每个专家 <span class=\"cx\" tabindex=\"0\" data-c=\"2 × 3,072 × 3,584 + 3,072 × 3,584 = 33,030,144\">33,030,144 个参数</span>；全模型 896 × 92 层共 <span class=\"cx\" tabindex=\"0\" data-c=\"2,722,740,830,208 个参数，占 2.8T 总参数的绝大部分\">2.72 万亿个</span>。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>专家权重（每个）</td><td>6,144 × 3,584 · MXFP4</td><td>MXFP4 + E8M0 缩放</td></tr><tr><td>潜向量 z</td><td>3,584 × 1 · MXFP8</td><td>MXFP8</td></tr><tr><td>gate、up</td><td>16 × 6,144 · MXFP8</td><td>MXFP8</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"16 × 6,144 × 3,584 = 352,321,536\">3.52 亿 次</span></p><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"16 个专家 × 33,030,144 参数 × 4.25 位 ÷ 8 = 280,756,224 B；92 层 = 25.83 GB / token\">读 280.76 MB / 层</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（num_experts = 896、num_experts_per_token = 16、quantization_config）；模型卡 README.md（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "d_z": {"t": "潜向量 z", "s": "3,584 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>16 个路由专家共用这一份输入，广播一次即可，不进外部存储。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"3,584 个元素 × 16 位 = 7,168 B（0.01 MB）\">7.2 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（推算）（标「推算」处的口径见文末）</p></section>"}, "d_ys": {"t": "共享专家输出", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>2 个共享专家的结果，与路由专家的上投影结果相加。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "d_gu": {"t": "gate、up（16 个专家）", "s": "16 × 6,144 · MXFP8", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>每个专家前 3,072 个是 gate、后 3,072 个是 up，逐元素做 SiTU-GLU。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"98,304 个元素 × 8 位 = 98,304 B（0.10 MB）\">98 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（moe_intermediate_size）；推算（标「推算」处的口径见文末）</p></section>"}, "p_sw": {"t": "SiTU-GLU", "s": "逐元素", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>K3 的 SiTU-GLU 激活（config.json 的 hidden_act = situ，beta = 4 / 25），逐元素运算，乘加可忽略。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（hidden_act、activation_situ_beta、activation_situ_linear_beta）；模型卡 README.md（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "d_v": {"t": "激活输出", "s": "16 × 3,072 · MXFP8", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>16 个专家各自的 3,072 维激活结果，送入各自的 down 投影。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"49,152 个元素 × 8 位 = 49,152 B（0.05 MB）\">49 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "p_e2": {"t": "路由专家 down（×16）", "s": "1.76 亿 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>每个专家用 3,072 × 3,584 的 MXFP4 表把 3,072 维压回 3,584 维潜空间；16 份结果按路由权重加权求和。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>专家权重（每个）</td><td>3,584 × 3,072 · MXFP4</td><td>MXFP4 + E8M0 缩放</td></tr><tr><td>输入</td><td>16 × 3,072 · MXFP8</td><td>MXFP8</td></tr><tr><td>输出</td><td>16 × 3,584 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"16 × 3,584 × 3,072 = 176,160,768\">1.76 亿 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）；OCP Microscaling Formats (MX) v1.0</p></section>"}, "d_ye": {"t": "路由专家输出", "s": "16 × 3,584 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>16 份潜空间输出，加权求和后只剩一份 3,584 维向量。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"57,344 个元素 × 16 位 = 114,688 B（0.11 MB）\">115 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "p_lup": {"t": "加权求和 + 潜空间上投影（3,584 → 7,168）", "s": "2,569 万 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>16 份专家输出按路由权重求和，加上共享专家输出，再用 7,168 × 3,584 的表升回 7,168 维。至此完成一个 MoE 子层。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>专家输出</td><td>16 × 3,584 · BF16</td><td>BF16</td></tr><tr><td>上投影权重</td><td>7,168 × 3,584 · BF16</td><td>MXFP8 激活</td></tr><tr><td>输出</td><td>7,168 × 1 · BF16</td><td>BF16</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 × 3,584 = 25,690,112\">2,569 万 次</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（Stable LatentMoE，推算）（标「推算」处的口径见文末）</p></section>"}, "d_h2": {"t": "MoE 子层输出", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>本层 FFN 的输出，交给 AttnRes 写回。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "p_ar2": {"t": "AttnRes 写回 + 残差", "s": "逐元素", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>写回当前块表示，供后面各层按深度注意力取用；块大小 12 层。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）；Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）</p></section>"}, "d_h3": {"t": "本层输出", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>一层结束。虚线框里的 Gated DSA 层做 24 遍；另外 69 层把注意力子层换成 KDA（见第 2 节），MoE 子层结构相同。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\">14.3 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（dsa_layers / kda_layers）</p></section>"}, "e1": {"t": "最终 RMSNorm + AttnRes 汇总", "s": "逐元素", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>93 层做完之后，对块表示做最后一次深度注意力汇总与归一化。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">Kimi K3 技术报告 arXiv:2607.24653 §2（KDA、AttnRes、Stable LatentMoE）（推算）（标「推算」处的口径见文末）</p></section>"}, "e2": {"t": "最终隐状态", "s": "7,168 · BF16", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>送入输出头的向量；按参考实现通常转成 FP32 与 BF16 权重相乘。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"7,168 个元素 × 32 位 = 28,672 B（0.03 MB）\">28.7 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（dtype = bfloat16）；推算（标「推算」处的口径见文末）</p></section>"}, "e3": {"t": "输出头（LM head）", "s": "11.74 亿 次乘加", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>163,840 × 7,168 的全词表投影，1,174,405,120 个参数，<span class=\"cx\" tabindex=\"0\" data-c=\"1,174,405,120 × 2 B = 2,348,810,240 B\">2.35 GB</span>（BF16 存储），每个 token 都要完整算一遍。按 config 的量化 ignore 名单，lm_head 不参与 MXFP4 压缩。</p></section><section class=\"p7\"><h4><span class=\"no\">2</span>形状与格式</h4><div class=\"need\"><h4>这一步用到的张量</h4><table><thead><tr><th>张量</th><th>形状</th><th>存储 / 计算格式</th></tr></thead><tbody><tr><td>权重</td><td>163,840 × 7,168 · BF16</td><td>BF16</td></tr><tr><td>输入</td><td>7,168 × 1 · FP32</td><td>FP32</td></tr><tr><td>输出 logits</td><td>163,840 × 1 · FP32</td><td>FP32</td></tr></tbody></table></div></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>乘加：<span class=\"cx\" tabindex=\"0\" data-c=\"163,840 × 7,168 = 1,174,405,120\">11.74 亿 次</span></p><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"1,174,405,120 个元素 × 16 位 = 2,348,810,240 B（2348.81 MB）\">2.35 GB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）（vocab_size、quantization_config.ignore）</p></section>"}, "e4": {"t": "logits", "s": "163,840 · FP32", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>词表里每个 token 一个分数，共 163,840 个 FP32 数。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"163,840 个元素 × 32 位 = 655,360 B（0.66 MB）\">655 KB</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）</p></section>"}, "e5": {"t": "采样（sampling）", "s": "逐元素", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>按 temperature、top-p 等参数（generation_config.json）选出下一个 token 的编号。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">config.json（moonshotai/Kimi-K3.1-Pro）；generation_config.json</p></section>"}, "e6": {"t": "token ID", "s": "1 · 整数", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p>新 token 的编号，下一步直接送回嵌入查表，不经过分词器。</p></section><section class=\"p7\"><h4><span class=\"no\">3</span>乘加次数与数据量</h4><p>大小 / 读取量：<span class=\"cx\" tabindex=\"0\" data-c=\"int32：4 B\">4 B</span></p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "e7": {"t": "反分词（detokenize）", "s": "只在输出时", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这一步做什么</h4><p>把 token ID 还原成文本片段，供前端流式显示；不在每个 token 的算力关键路径上。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">推算（标「推算」处的口径见文末）</p></section>"}, "e8": {"t": "输出文本", "s": "数据", "h": "<section class=\"p7\"><h4><span class=\"no\">1</span>这份数据是什么</h4><p class=\"lead\">生成的这一 token。下一次解码把它的 ID 送回嵌入层，并往各缓存追加一条记录。</p></section><section class=\"p7\"><h4><span class=\"no\">5</span>出处</h4><p class=\"src\">出处见产生它的那一步。</p></section>"}}, EDGES = [["d_text", "p_tok", "tb"], ["p_tok", "d_id", "tb"], ["d_id", "p_emb", "tb"], ["p_emb", "d_h0", "tb"], ["d_img", "p_vit", "tb"], ["p_vit", "d_vtok", "tb"], ["d_h0", "p_norm1", "tb"], ["p_norm1", "d_x", "tb"], ["d_x", "p_qa", "tb"], ["d_x", "p_iq", "tb"], ["d_x", "p_ik", "tb"], ["d_x", "p_kv", "tb"], ["p_qa", "d_qr", "tb"], ["d_qr", "p_qb", "tb"], ["d_qr", "p_iq", "tb"], ["p_iq", "d_iq", "tb"], ["p_ik", "d_ik", "tb"], ["d_ik", "s_ik", "tb"], ["p_kv", "d_kv", "tb"], ["d_kv", "s_kv", "tb"], ["p_qb", "d_q", "tb"], ["d_q", "p_qk", "tb"], ["s_ik", "p_idx", "tb"], ["d_iq", "p_idx", "tb"], ["p_idx", "d_sc", "tb"], ["d_sc", "p_top", "tb"], ["p_top", "d_sel", "tb"], ["d_sel", "p_gat", "tb"], ["s_kv", "p_gat", "tb"], ["p_gat", "d_kvs", "tb"], ["d_kvs", "p_qk", "tb"], ["p_qk", "d_a", "tb"], ["d_a", "p_sm", "tb"], ["p_sm", "d_p", "tb"], ["d_p", "p_av", "tb"], ["p_av", "d_o", "tb"], ["d_o", "p_wo", "tb"], ["p_wo", "d_y", "tb"], ["d_y", "p_ar1", "tb"], ["p_ar1", "d_h1", "tb"], ["d_h1", "p_norm2", "tb"], ["p_norm2", "d_x2", "tb"], ["d_x2", "p_router", "tb"], ["d_x2", "p_lat", "tb"], ["d_x2", "p_sh", "tb"], ["p_router", "d_sel2", "tb"], ["d_sel2", "p_e1", "tb"], ["d_sel2", "p_lup", "tb"], ["p_lat", "d_z", "tb"], ["d_z", "p_e1", "tb"], ["p_e1", "d_gu", "tb"], ["d_gu", "p_sw", "tb"], ["p_sw", "d_v", "tb"], ["d_v", "p_e2", "tb"], ["p_e2", "d_ye", "tb"], ["d_ye", "p_lup", "tb"], ["d_ys", "p_lup", "tb"], ["p_sh", "d_ys", "tb"], ["p_lup", "d_h2", "tb"], ["d_h2", "p_ar2", "tb"], ["p_ar2", "d_h3", "tb"], ["d_h3", "e1", "tb"], ["e1", "e2", "tb"], ["e2", "e3", "tb"], ["e3", "e4", "tb"], ["e4", "e5", "tb"], ["e5", "e6", "tb"], ["e6", "e7", "tb"], ["e7", "e8", "tb"], ["d_vtok", "p_emb", "out", 0.9], ["d_kvs", "p_av", "gut"]], ELAB = {"p_tok>d_id": "1 · 整数", "p_emb>d_h0": "7,168 · BF16", "d_vtok>p_emb": "视觉 token · 7,168 · BF16（预填充）", "p_norm1>d_x": "7,168 · BF16", "p_qa>d_qr": "1,536 · BF16", "d_qr>p_qb": "→ MXFP8", "d_qr>p_iq": "1,536 · BF16", "p_qb>d_q": "96 × 512 吸收 + 96 × 64 RoPE · BF16", "p_iq>d_iq": "32 × 128 · MXFP8；32 · BF16", "p_ik>d_ik": "128 · MXFP8", "d_ik>s_ik": "每 token 写 1 条 · 132 B", "p_kv>d_kv": "576 = 512 + 64 · BF16", "d_kv>s_kv": "每 token 写 1 条 · 1,152 B", "s_ik>p_idx": "读 1,048,576 × 128 · MXFP8", "d_iq>p_idx": "32 × 128 · MXFP8", "p_idx>d_sc": "1,048,576 · BF16", "p_top>d_sel": "2,048 · 整数（20 位位置编号）", "d_sel>p_gat": "2,048 个位置", "s_kv>p_gat": "只读 2,048 条 · 2.36 MB", "p_gat>d_kvs": "2,048 × 576 · BF16", "d_kvs>p_qk": "512 × 2,048（转置）· BF16", "d_kvs>p_av": "2,048 × 512 · BF16", "p_qk>d_a": "96 × 2,048 · FP32", "p_sm>d_p": "96 × 2,048 · FP32", "p_av>d_o": "96 × 512 · BF16", "p_wo>d_y": "7,168 · BF16", "p_ar1>d_h1": "7,168 · BF16", "p_norm2>d_x2": "7,168 · BF16", "p_router>d_sel2": "16 · 整数 + 16 · FP32", "p_lat>d_z": "3,584 · BF16", "p_e1>d_gu": "16 × 6,144 · MXFP8", "p_sw>d_v": "16 × 3,072 · MXFP8", "p_e2>d_ye": "16 × 3,584 · BF16", "p_lup>d_h2": "7,168 · BF16", "d_h3>e1": "7,168 · BF16", "e2>e3": "→ FP32", "e3>e4": "163,840 · FP32", "e5>e6": "1 · 整数"}, ELABC = {"p_tok>d_id": "1 · 整数\n\ntoken ID 用 int32 存，占 4 B；生成阶段由采样直接给出。", "p_emb>d_h0": "7,168 · BF16\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\n嵌入表 163,840 × 7,168，只取其中 1 行。", "d_vtok>p_emb": "视觉 token · 7,168 · BF16（预填充）\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\n视觉分支只在提示词含图像时参与，解码一步不产生新的视觉 token。", "p_norm1>d_x": "7,168 · BF16\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\nAttnRes 读出后做 RMSNorm；送进矩阵乘前压成 MXFP8。", "p_qa>d_qr": "1,536 · BF16\n\n1,536 个元素 × 16 位 = 3,072 B（0.00 MB）\n\nwq_a：1,536 × 7,168。", "d_qr>p_qb": "→ MXFP8\n\n1,536 个元素 × 8 位 = 1,536 B（0.00 MB）\n\n每 32 个数共用一个 E8M0 缩放，1,536 个数对应 48 个缩放字节。", "d_qr>p_iq": "1,536 · BF16\n\n1,536 个元素 × 16 位 = 3,072 B（0.00 MB）\n\n索引器查询也从 qr 展开。", "p_qb>d_q": "96 × 512 吸收 + 96 × 64 RoPE · BF16\n\n55,296 个元素 × 16 位 = 110,592 B（0.11 MB）\n\nw_uk 吸收后 q 与 512 维 KV 潜向量同维。", "p_iq>d_iq": "32 × 128 · MXFP8；32 · BF16\n\n4,096 个元素 × 8 位 = 4,096 B（0.00 MB）\n\n32 个检索头，各 128 维；另 32 个头权重。", "p_ik>d_ik": "128 · MXFP8\n\n128 个元素 × 8 位 = 128 B（0.00 MB）\n\n每个 token 写 1 条索引键。", "d_ik>s_ik": "每 token 写 1 条 · 132 B\n\n132 个元素 × 8 位 = 132 B（0.00 MB）\n\n前文 1M 时索引键缓存 3.32 GB（24 层）。", "p_kv>d_kv": "576 = 512 + 64 · BF16\n\n576 个元素 × 16 位 = 1,152 B（0.00 MB）\n\nMLA 压缩 KV：96 个头共用一条 512 维潜向量 + 64 维 RoPE 键。", "d_kv>s_kv": "每 token 写 1 条 · 1,152 B\n\n1,152 个元素 × 8 位 = 1,152 B（0.00 MB）\n\n前文 1M 时 KV 缓存 28.99 GB（24 层）。", "s_ik>p_idx": "读 1,048,576 × 128 · MXFP8\n\n138,412,032 个元素 × 8 位 = 138,412,032 B（138.41 MB）\n\n一层读 138.41 MB；24 层 3.32 GB。", "d_iq>p_idx": "32 × 128 · MXFP8\n\n4,096 个元素 × 8 位 = 4,096 B（0.00 MB）\n\n查询矩阵很小，被 1M 条索引键反复使用。", "p_idx>d_sc": "1,048,576 · BF16\n\n1,048,576 个元素 × 16 位 = 2,097,152 B（2.10 MB）\n\n32 头逐头分数若全部落盘为 67 MB；内核融合后只保留每位置 1 个分数。", "p_top>d_sel": "2,048 · 整数（20 位位置编号）\n\n2,048 个元素 × 32 位 = 8,192 B（0.01 MB）\n\n位置 0–1,048,575 需要 20 位；常用 int32 存。", "d_sel>p_gat": "2,048 个位置\n\n2,048 个元素 × 32 位 = 8,192 B（0.01 MB）\n\n随机稀疏读取，地址到索引器算完才知道。", "s_kv>p_gat": "只读 2,048 条 · 2.36 MB\n\n2,359,296 个元素 × 8 位 = 2,359,296 B（2.36 MB）\n\n相对全量 1M 条（1.15 GB/层）只读 0.2%。", "p_gat>d_kvs": "2,048 × 576 · BF16\n\n1,179,648 个元素 × 16 位 = 2,359,296 B（2.36 MB）\n\n前 512 维同时作 K 与 V，后 64 维是 RoPE 键。", "d_kvs>p_qk": "512 × 2,048（转置）· BF16\n\n1,048,576 个元素 × 16 位 = 2,097,152 B（2.10 MB）\n\n键需要转置后与查询相乘。", "d_kvs>p_av": "2,048 × 512 · BF16\n\n1,048,576 个元素 × 16 位 = 2,097,152 B（2.10 MB）\n\n值同样来自 KV 潜向量。", "p_qk>d_a": "96 × 2,048 · FP32\n\n196,608 个元素 × 32 位 = 786,432 B（0.79 MB）\n\nsoftmax 在 FP32 中做。", "p_sm>d_p": "96 × 2,048 · FP32\n\n196,608 个元素 × 32 位 = 786,432 B（0.79 MB）\n\n逐头归一化，并乘输出门控。", "p_av>d_o": "96 × 512 · BF16\n\n49,152 个元素 × 16 位 = 98,304 B（0.10 MB）\n\n吸收形式的注意力输出。", "p_wo>d_y": "7,168 · BF16\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\n回到残差流维度。", "p_ar1>d_h1": "7,168 · BF16\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\n写回当前 AttnRes 块表示。", "p_norm2>d_x2": "7,168 · BF16\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\n同一层的 MoE 子层输入。", "p_router>d_sel2": "16 · 整数 + 16 · FP32\n\n16 个元素 × 32 位 = 64 B（0.00 MB）\n\n专家编号 0–895，路由权重用于加权求和。", "p_lat>d_z": "3,584 · BF16\n\n3,584 个元素 × 16 位 = 7,168 B（0.01 MB）\n\n潜空间下投影的结果，16 个专家共用。", "p_e1>d_gu": "16 × 6,144 · MXFP8\n\n98,304 个元素 × 8 位 = 98,304 B（0.10 MB）\n\ngate 与 up 各 3,072 维。", "p_sw>d_v": "16 × 3,072 · MXFP8\n\n49,152 个元素 × 8 位 = 49,152 B（0.05 MB）\n\nSiTU-GLU 之后的激活输出。", "p_e2>d_ye": "16 × 3,584 · BF16\n\n57,344 个元素 × 16 位 = 114,688 B（0.11 MB）\n\n加权求和前暂存 16 份专家输出。", "p_lup>d_h2": "7,168 · BF16\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\nMoE 子层输出，交给 AttnRes 写回。", "d_h3>e1": "7,168 · BF16\n\n7,168 个元素 × 16 位 = 14,336 B（0.01 MB）\n\n一层结束；93 层依次各做一遍。", "e2>e3": "→ FP32\n\n7,168 个元素 × 32 位 = 28,672 B（0.03 MB）\n\n输出头按 FP32 计算（参考实现口径）。", "e3>e4": "163,840 · FP32\n\n163,840 个元素 × 32 位 = 655,360 B（0.66 MB）\n\n词表大小 163,840（config.json）。", "e5>e6": "1 · 整数\n\n采样得到下一个 token 的编号。"};
+const escA = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const flow = document.getElementById('flow'), wires = document.getElementById('wires');
+function box(id) { const e = document.getElementById(id), f = flow.getBoundingClientRect(), r = e.getBoundingClientRect();
+  return { l: r.left - f.left, r: r.right - f.left, t: r.top - f.top, b: r.bottom - f.top, cx: (r.left + r.right) / 2 - f.left, cy: (r.top + r.bottom) / 2 - f.top }; }
+function draw() {
+  const W = flow.scrollWidth, H = flow.scrollHeight;
+  wires.setAttribute('width', W); wires.setAttribute('height', H); wires.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let d = [], heads = [], labs = [];
+  const lab = (a, b, x, y) => { const k = a + '>' + b, t = ELAB[k]; if (t) labs.push(`<text x="${x + 6}" y="${y + 4}" class="${t.startsWith('→') ? 'ec ' : ''}cx" data-c="${escA(ELABC[k] || '')}">${t}</text>`); };
+  const ah = (x, y, dir) => { const s = 5; heads.push(dir === 'down' ? `M${x - s},${y - 7} L${x + s},${y - 7} L${x},${y} Z` : dir === 'left' ? `M${x + 7},${y - s} L${x + 7},${y + s} L${x},${y} Z` : `M${x - 7},${y - s} L${x - 7},${y + s} L${x},${y} Z`); };
+  for (const e of EDGES) {
+    const [a, b, mode = 'tb', frac] = e, A = box(a), B = box(b);
+    if (mode === 'gut') { const gx = 14; d.push(`M${A.l},${A.cy} H${gx} V${B.cy} H${B.l - 1}`); ah(B.l - 1, B.cy, 'right'); continue; }
+    if (mode === 'side') { const sx = A.cx; d.push(`M${sx},${A.b} V${B.cy} H${B.r + 1}`); ah(B.r + 1, B.cy, 'left'); continue; }
+    let tx = frac != null ? B.l + (B.r - B.l) * frac : Math.min(Math.max(A.cx, B.l + 18), B.r - 18);
+    if (mode === 'out') { d.push(`M${A.r},${A.cy} H${tx} V${B.t - 1}`); ah(tx, B.t - 1, 'down'); lab(a, b, tx, B.t - 17); continue; }
+    const sx = Math.min(Math.max(tx, A.l + 18), A.r - 18);
+    if (Math.abs(sx - tx) < 1) { d.push(`M${tx},${A.b} V${B.t - 1}`); lab(a, b, tx, (A.b + B.t) / 2); }
+    else { const my = A.b + 11; d.push(`M${sx},${A.b} V${my} H${tx} V${B.t - 1}`); lab(a, b, tx, Math.max(my + 9, B.t - 17)); }
+    ah(tx, B.t - 1, 'down');
+  }
+  wires.innerHTML = `<path d="${d.join(' ')}"/><path class="ah" d="${heads.join(' ')}"/>${labs.join('')}`;
+}
+draw(); window.addEventListener('resize', draw); if (document.fonts) document.fonts.ready.then(draw);
+const panel = document.getElementById('panel'), pt = document.getElementById('pt'), ps = document.getElementById('ps'), pb = document.getElementById('pb');
+const pprev = document.getElementById('pprev'), pnext = document.getElementById('pnext');
+const nodes = [...document.querySelectorAll('#flow .nd.clk')];   // 文档顺序 = 图上从上到下的阅读顺序
+const wide = () => window.matchMedia('(min-width: 1000px)').matches;
+let cur = null, opener = null;
+
+// 让被点的框露在面板旁边：宽屏把正文让到左边并把框滚进视野；窄屏把框滚到底部抽屉上方
+function reveal(el) {
+  const g = el.closest('.gwrap'), r = el.getBoundingClientRect();
+  if (g) {
+    const gr = g.getBoundingClientRect();
+    if (r.left < gr.left + 8 || r.right > gr.right - 8) g.scrollBy({ left: (r.left + r.right) / 2 - (gr.left + gr.right) / 2, behavior: 'smooth' });
+  }
+  const bottom = wide() ? window.innerHeight : window.innerHeight - panel.getBoundingClientRect().height;
+  if (r.top < 12 || r.bottom > bottom - 12) window.scrollBy({ top: (r.top + r.bottom) / 2 - bottom / 2, behavior: 'smooth' });
+}
+function show(id, fromKey) {
+  const el = document.getElementById(id), x = DET[id];
+  if (!el || !x) return;
+  if (cur) cur.classList.remove('on');
+  cur = el; el.classList.add('on');
+  pt.textContent = x.t; ps.textContent = x.s; ps.hidden = !x.s; pb.innerHTML = x.h; pb.scrollTop = 0;
+  const i = nodes.indexOf(el); pprev.disabled = i <= 0; pnext.disabled = i >= nodes.length - 1;
+  const was = panel.classList.contains('open');
+  panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); document.body.classList.add('pan');
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+  if (fromKey) pt.focus({ preventScroll: true });
+  // 宽屏第一次打开时正文要先让位，等布局变完再定位
+  requestAnimationFrame(() => requestAnimationFrame(() => reveal(el)));
+  if (!was) draw();
+}
+function hide(restore) {
+  if (!panel.classList.contains('open')) return;
+  panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); document.body.classList.remove('pan');
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  const back = cur; if (cur) cur.classList.remove('on'); cur = null; draw();
+  if (restore && back) back.focus({ preventScroll: true });
+}
+function step(d) { if (!cur) return; const i = nodes.indexOf(cur) + d; if (i >= 0 && i < nodes.length) show(nodes[i].id, document.activeElement && panel.contains(document.activeElement)); }
+
+nodes.forEach(n => {
+  n.addEventListener('click', e => { e.stopPropagation(); if (cur === n) hide(false); else show(n.id, false); });
+  n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (cur === n) hide(true); else show(n.id, true); } });
+});
+document.getElementById('px').addEventListener('click', () => hide(true));
+pprev.addEventListener('click', () => step(-1));
+pnext.addEventListener('click', () => step(1));
+// 点面板和框以外的地方关闭；正在选中文字时不关
+document.addEventListener('click', e => {
+  if (!cur || panel.contains(e.target) || e.target.closest('.nd.clk')) return;
+  if (String(window.getSelection && window.getSelection())) return;
+  hide(false);
+});
+document.addEventListener('keydown', e => {
+  if (!cur || e.altKey || e.ctrlKey || e.metaKey) return;
+  const inScroll = e.target && e.target.closest && e.target.closest('.scroll, input, textarea');
+  if (e.key === 'Escape') { e.preventDefault(); hide(true); }
+  else if (e.key === 'ArrowLeft' && !inScroll) { e.preventDefault(); step(-1); }
+  else if (e.key === 'ArrowRight' && !inScroll) { e.preventDefault(); step(1); }
+});
+// 链接里带 #框号 时直接打开那个框
+const fromHash = () => { const k = decodeURIComponent(location.hash.slice(1)); if (k && DET[k] && (!cur || cur.id !== k)) show(k, false); };
+window.addEventListener('hashchange', fromHash); fromHash();
+
+// 数字悬停：显示计算过程（data-c）。鼠标移上去、键盘聚焦或点按都显示。
+(() => {
+  const tt = document.createElement('div'); tt.id = 'cxt'; tt.setAttribute('role', 'tooltip'); document.body.appendChild(tt);
+  let cur = null;
+  const show = el => {
+    cur = el; tt.textContent = el.dataset.c; tt.style.display = 'block';
+    const r = el.getBoundingClientRect(), w = tt.offsetWidth, h = tt.offsetHeight;
+    let x = Math.min(Math.max(8, r.left), innerWidth - w - 8), y = r.bottom + 6;
+    if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+    tt.style.left = x + 'px'; tt.style.top = y + 'px';
+  };
+  const hide = () => { cur = null; tt.style.display = 'none'; };
+  document.addEventListener('mouseover', e => { const el = e.target.closest('.cx'); if (el) show(el); });
+  document.addEventListener('mouseout', e => { const el = e.target.closest('.cx'); if (el && !el.contains(e.relatedTarget)) hide(); });
+  document.addEventListener('focusin', e => { const el = e.target.closest('.cx'); if (el) show(el); });
+  document.addEventListener('focusout', e => { if (e.target.closest('.cx')) hide(); });
+  document.addEventListener('click', e => { const el = e.target.closest('.cx'); if (el) { e.stopPropagation(); show(el); } else hide(); }, true);
+  document.addEventListener('scroll', () => { if (cur) show(cur); }, true);
+})();
+</script>

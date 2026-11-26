@@ -961,3 +961,70 @@ MVP 必须实现版本化 `DeviceCatalog`、`DeviceRecord` 和 `RecommendationRe
 - https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/inference/config.json
 
 ---
+
+### 2026-11-26 19:05 | Decision 首版调整为 KIMI 3 Decode
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+落实用户两项需求更新：首版仅实现 Decode，Prefill 后续按需实现；首版目标参照模型由 DeepSeek-V4-Pro 改为 KIMI 3，采用新加入的 `KIMI-3.1-运算图.html` 作为参考。检查了新示例的标题、场景说明与来源标注，未修改示例 HTML。
+
+#### 改动的文件
+- `AGENTS.md` — 同步首版阶段、图层级、速度目标、模型参考及算子覆盖范围；保留快照可复现要求。
+- `AI_WORKLOG.md` — 追加本次已确认决策及示例命名与模型身份的区别。
+
+#### 当前状态
+✅ 已完成可合并（需求文档更新；软件功能尚未实现）
+
+#### 验收情况
+- 数值断言：不适用（仅更新需求，未核验新参考图数值）
+- 结构与可复现：已核对文档内首版场景与目标模型的一致性；具体 KIMI 3 快照仍待核验
+- 图像目检：不含新图表产物，未宣布参考图验收通过
+- CI：未推
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+- 本次为用户明确确认的需求，覆盖此前“首版必须 Prefill + Decode”及“DeepSeek-V4-Pro 首个验收模型”的决定和建议。首版可以交付 KIMI 3 Decode 分析；Prefill 不再是首版交付或验收前置条件，也不要求完成 Prefill→Decode 衔接测试。Decode 所需的上下文长度与缓存/状态仍须明确表征。
+- 用户明确确认：`KIMI-3.1-运算图.html` 实际参照的模型权重为 KIMI 3。文件名保留原样。文件第 212–213 行标题/说明写的是 Kimi K3.1 Pro，第 233 行来源还标有 `moonshotai/Kimi-K3.1-Pro`；这些属于示例原文，不能据此把产品目标改回 3.1，也不能当作已核验的 KIMI 3 仓库身份。本次仅接受用户对目标权重身份的确认，未独立核验权重、官方仓库或 SHA。
+- 新示例描述前文 1,048,576 token 的单 token 生成，并标明部分数据为推算/估值。后续须核对 KIMI 3 对应快照、配置、算子、存储格式和数值来源，不能因采用该参考而默认全部数值正确。原 DeepSeek 示例保留，但不再是首版强制验收基线；其模型参数和默认场景不能直接移用至 KIMI 3。
+- 首版仍保留模型快照、模型/推理表征、层次化语义图、节点详情与需求分析；器件目录与推荐接口沿用空目录决策，不填虚构产品数据。vLLM v0.34.0 静态对照约定继续生效，KIMI 3 的具体映射另行核验；无 profiling、无并发时延预测等已定边界不变。未创建或修改数据 schema、接口契约或实现代码。
+
+---
+
+### 2026-11-26 19:09 | Plan KIMI 3 Decode 首版开发方案与就绪度评估
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+输出可供开发者与 AI 接手的首版开发方案，给出范围、推荐技术架构、场景与需求口径、六个实施里程碑和验收标准；结合本地参考图与官方公开资料评估启动条件。使用文档编写技能按仓库现有 Markdown 文档方式交付，未发布外部 Page 或实现软件功能。
+
+#### 改动的文件
+- `docs/MVP_DEVELOPMENT_PLAN.md` — 新增开发方案及 Q1–Q5 待解决问题清单。
+- `README.md` — 添加首版目标与方案入口。
+- `AGENTS.md` — 添加当前方案入口，并同步此前已采纳的 MVP 空器件库/推荐不可用策略。
+- `AI_WORKLOG.md` — 追加证据、就绪度结论及交接说明。
+
+#### 当前状态
+✅ 已完成可合并（开发方案交付；软件与模型数值验收未完成）
+
+#### 验收情况
+- 数值断言：不适用，尚未执行模型分析或建立 golden 真值
+- 结构与可复现：检查文档范围、里程碑依赖与本地链接；文档差异通过 `git diff --check`
+- 图像目检：不含新图表产物
+- CI：未推；未运行软件测试（本次仅文档）
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+- 结论为“具备分阶段启动条件”，不要求继续等待四模型、GPU、完整权重或真实器件库。先启动 M0 模型基线核验与 M1 最小工程/契约；KIMI 3 核心数值依赖 M0 解决主路径差异；对外首版以 M5 综合验收为完成点。
+- 已访问官方 HF `moonshotai/Kimi-K3` 的配置、文件目录和提交页，候选仓库 SHA 为 `c7945ea0e737dcaddd22c68ddb7639b1407c081c`。这是页面证据，不是已经下载校验的本地快照；固定 SHA 的配置 URL 抓取未成功，读取到的是 main 配置。必须在 M0 按 SHA 完成文件一致性与哈希核验。
+- 新参考 HTML 引用了 DSA 索引器和 `dsa_config`，而本次读取的官方 K3 配置没有这些同名字段；配置还包含量化排除规则。不能直接把 HTML 全部数字变为期望值，也不能因字段缺失断言模型无此功能。另需核对 dense/MoE 汇总、层号基准及最大长度是否包含当前 token。用户确认的 KIMI 3 权重身份继续有效，这些是结构和数值核验问题。
+- vLLM 固定提交 `62d4bc3c7e33b1b6c906e233e6af2d3506c482ca` 的 raw 注册表中，`KimiLinearForCausalLM` 指向 `vllm.models.kimi_k3`；具体顶层包装、kernel、量化和并行条件尚未完成核验。旧路径 `vllm/model_executor/models/kimi_k3.py` 的 404 不能据此判定不支持。
+- 方案中的 Python + FastAPI/Pydantic、轻量 SVG 界面、batch=1、S=4096、greedy 基线等为具体设计建议，未视为用户逐项确认或正式 schema 冻结。平均需求、显式局部预算和预测时延必须区分；离线 HTML 首版浏览已计算结果，不承诺离线任意场景重算。参考 HTML 未改动，现有用户文件和历史日志保留。
+
+核验来源：
+- https://github.com/MoonshotAI/Kimi-K3
+- https://huggingface.co/moonshotai/Kimi-K3/raw/main/config.json
+- https://huggingface.co/moonshotai/Kimi-K3/commit/c7945ea0e737dcaddd22c68ddb7639b1407c081c
+- https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/registry.py
+
+---
