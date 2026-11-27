@@ -1,5 +1,7 @@
 # 哪些文件不能给 AI 看。
 # 各 AI 工具读取的忽略文件名不同，映射成对应格式即可。
+# sources/ 是公开来源资料；outputs/ 中非敏感 JSON/CSV/HTML 可供 AI 核验。
+# 不入 Git 不等于禁止 AI 读取。敏感产物只能放 outputs/private/。
 
 .env
 .env.*
@@ -9,7 +11,7 @@ secrets/
 credentials/
 data/raw/
 data/private/
-outputs/
+outputs/private/
 *.png
 *.jpg
 __pycache__/

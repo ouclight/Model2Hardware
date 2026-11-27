@@ -1,0 +1,20 @@
+# Generated analysis products are never committed (AGENTS.md).
+/outputs/
+# Public upstream caches are readable by AI but are not vendored into Git.
+/sources/*
+!/sources/README.md
+
+# Private data and local credentials must not be committed.
+.env
+.env.*
+*.key
+*.pem
+secrets/
+credentials/
+/data/raw/
+/data/private/
+.venv/
+
+__pycache__/
+*.pyc
+.pytest_cache/

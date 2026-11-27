@@ -1,0 +1,2576 @@
+{
+  "collected_at": "2026-11-27T02:18:14.423331+00:00",
+  "failures": [],
+  "files": [
+    {
+      "bytes": 10620,
+      "path": "discovery.json",
+      "response_commit": null,
+      "sha256": "0dd804a58c98a8d9e7ae701b3df75deb213b48fc2295505b7eb1eb14aca0643f",
+      "url": "https://huggingface.co/api/models/moonshotai/Kimi-K3/revision/main"
+    },
+    {
+      "bytes": 2928,
+      "path": "headers/model-00001-of-000096.safetensors.header",
+      "range": [
+        0,
+        2927
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "18f76e2e287e3c2fa217f2fc58a37354f46a50a204902546977fbf4d98c0b423",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00001-of-000096.safetensors"
+    },
+    {
+      "bytes": 818704,
+      "path": "headers/model-00002-of-000096.safetensors.header",
+      "range": [
+        0,
+        818703
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "395254fecb4ed9dd6ec83b600d53f8eddf09ee29b786fb9338178f5f6bd4dd7e",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00002-of-000096.safetensors"
+    },
+    {
+      "bytes": 818704,
+      "path": "headers/model-00003-of-000096.safetensors.header",
+      "range": [
+        0,
+        818703
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "b56aa7707835c08cf572b6c69618626303c49e7fa3a2fda2ca09cda74614a328",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00003-of-000096.safetensors"
+    },
+    {
+      "bytes": 817616,
+      "path": "headers/model-00004-of-000096.safetensors.header",
+      "range": [
+        0,
+        817615
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "254c90b3eeb9b961cdc3c6d55e67b1cedf8022747f287f8d04e3b80473719ca2",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00004-of-000096.safetensors"
+    },
+    {
+      "bytes": 818704,
+      "path": "headers/model-00005-of-000096.safetensors.header",
+      "range": [
+        0,
+        818703
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "f51e70b9391a01af6d98f75e6698a0828c2ceeefd15cd33a4ca80e6b317ed7b2",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00005-of-000096.safetensors"
+    },
+    {
+      "bytes": 818704,
+      "path": "headers/model-00006-of-000096.safetensors.header",
+      "range": [
+        0,
+        818703
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "36effa98cadb27fe4c7d2d73e736022a04d6d294993a18af284f904b28846c4f",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00006-of-000096.safetensors"
+    },
+    {
+      "bytes": 818704,
+      "path": "headers/model-00007-of-000096.safetensors.header",
+      "range": [
+        0,
+        818703
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8c707c8a068ce370b1dd842631e0989da8a515846c1944479e595d22c52e54ad",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00007-of-000096.safetensors"
+    },
+    {
+      "bytes": 817616,
+      "path": "headers/model-00008-of-000096.safetensors.header",
+      "range": [
+        0,
+        817615
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "b344c6b258b5a8d3972850a0bb833b032f0a91e797df9ed8d4bf4908676fc6d7",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00008-of-000096.safetensors"
+    },
+    {
+      "bytes": 818704,
+      "path": "headers/model-00009-of-000096.safetensors.header",
+      "range": [
+        0,
+        818703
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "50971ddee5bf9989ad60a71c633596165cf6eddc8a0ed19621904f45ec9bd1ba",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00009-of-000096.safetensors"
+    },
+    {
+      "bytes": 818704,
+      "path": "headers/model-00010-of-000096.safetensors.header",
+      "range": [
+        0,
+        818703
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "6bcc727aded7614a91315ccf95d3340596b830b3dc8bb1f048c7aa27cc670a6c",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00010-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00011-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "da0b54d9e6f04af9aabcae5e0afebeaa655a2ba8632ed45fb8c5956addda33d6",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00011-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00012-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "97ec9e58b76f9c57b2801ec58f62efb77a0977167e4ff77fdb741cfd8d186a97",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00012-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00013-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "449a581411c4f0bcf80c3aed10088c6776e6a4c76d221414ef1a510cf66ca646",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00013-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00014-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "121b1b34b464842953c0f092777fe3124c9848a179ee6ecd3cc8a864e41f070c",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00014-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00015-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "a35033c56167faf686315d6e1a28f303d3b2068193174c9dd06fc58578aa7993",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00015-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00016-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "30b88775ae35b759e8fdbd901c57fc0ed3e1fc9a6dc2ba46f338f41b8aea2b53",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00016-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00017-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8544a41c19a65ab76f59fd643b94a6c684b27b7a29cd31d07e83a0950f214289",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00017-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00018-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "00fa86782957580930e4b06e0ef8a3f0c250aa98ef8a70caf53d033a2266d183",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00018-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00019-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "f0dd30d37ae9bb3809033141f654c84d237fede520e91c4f7242e7ed9dd08ba6",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00019-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00020-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "5c77bd402814b68026ecf0bdbec5e0b2dc3c5e38220740199d541186d8d0b74c",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00020-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00021-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "bc87f4548cb2b18b42774754c0511aef3c5009068dfb2c043f458144813149f1",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00021-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00022-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "439a8046f33f7c178fc670a824f29c0cc871e835502ec8079cc2320d04c620af",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00022-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00023-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "80f5fa8a4b42f12167afbbb3b6edcc4a32d8b1800f40d8dc4fd6c74c4b4b3c58",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00023-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00024-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "a455924d1c1cb8b174be689ad5092fb98e40497d28df442efd27043e6d33c5f3",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00024-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00025-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8a7014f8302c37c3478498bc05b995aabd3841e96f6880d4ec7b55fa5735f463",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00025-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00026-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "aa590b21a32dafb58317e149dbce626677e826c78e1acb2e85a4681e6b49db6d",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00026-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00027-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "2358ff42968930fb84d50f0a027eed5247ca8764fe6f9b8d5360087062760cbb",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00027-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00028-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "feae634cde95fab4edfc6b6ca8a3317986d03c1c2be7eec46b9c41ad81df04e9",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00028-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00029-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "d4f9f7ef09ee3379456accffc2f825ee2c4e74c06ad73739399d89a58fb968b9",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00029-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00030-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "d0ccf2b8764f072d472a19bf880646ca91b3a4c88ac7f35c1ddb788c647e5475",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00030-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00031-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "fb0db84c3119e3d4dc413178fdba8f0755c4e28ef1d50b5717e90c4f6cf4e90b",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00031-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00032-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "64ce67e9b1029aaf4cac291101e88a4896b0c7037e1f2954666f21fcb8ce6dc5",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00032-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00033-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "35fe2583b340cbb882320888fcc81d412cbefbabeefd4e28684f56f2bec89a00",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00033-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00034-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "3eb3c3d9a7e6ed86e043e5f0420b1d3cbdd1f7fa7ac1e39af7e393e3b712b0b3",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00034-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00035-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "09a6c2c7af28cc790ff72b9804a30decf9e41e15d936e0d1108d6242e54d1687",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00035-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00036-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "a08ed312766ebcfde4e11f8162b2c82a18077eed0745591bbcc1d53e9249405b",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00036-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00037-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "c8f79d1e3d30f3c6d20874465d6c99c6a040fe826c674574010f6807f84cf77e",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00037-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00038-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "2aad8d53fe07d577d1b9eabf73938dd45ca6a11e8bbfc87545edd3be124f017c",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00038-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00039-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "52f30e8df596c749891d86fd1ed8fd87845607f968f89911dc9acd4002c40649",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00039-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00040-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8573a5110fae0e7c199b1ca044fdd5284be02f7bfb7ab891d44c562b0c431048",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00040-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00041-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "a64bf8f6c2ac6eb86d247760b58ccc86e280bc494ce3dcbd917ebb2ec330caa6",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00041-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00042-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "e868b218d3fb54076767d9c89f2173896f7d40a7b3271eacccbed5ffc6cc0ac2",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00042-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00043-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "fde441c07902f9408e9fcd750dcd7abc28d4318eec7d2069e7090371099d00f1",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00043-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00044-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "ab55d1b6a7f52ef98bd5175f8a126ddab3899d95ea6f61af3620ef19854c59bf",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00044-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00045-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "5e9788a39d0d82c2814bc1954f4664d7d8f2823e227e185807707b7f00b1c787",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00045-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00046-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "1482608b073175b8a757f24b55b0837bcd5ae5d31348c1dc8ce5d9777f09c80f",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00046-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00047-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "810e21960f1cb69cdca85a8799592b23ef8f7e4201e6fc8b57916325b9be5b28",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00047-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00048-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "c1e412c94003edfa823e49aff963c57005f47bd53002912423429710b9698880",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00048-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00049-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "eeedd015a157f0fa82f379de1c52d1e6cba7573acdeebc9691db2c9c7fdc74a7",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00049-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00050-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "36cd7ea25b7ba7e225ab8d44508d08df47834ae4e23e316ea662dfdcb4ec337f",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00050-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00051-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8f791846e5487159ee49fb0782514d7198aeec57ad89d5e711a77e48ba40bf4f",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00051-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00052-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "065770d72395299bd24720f24e41fbeed976ebef4aa1fc88f94e31c028d2d737",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00052-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00053-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "c60340f7de665d9ed9f021f022e53025f17c112b33b2984e8dab7a21b99bc41a",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00053-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00054-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "b42840a88e74cbbd8b7e13e9f6f6de070f64489136c8c7de35190fe1e7c763fb",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00054-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00055-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8f5af900aa469acf096850716c4942e963485f4cfc992d7aba9324abd5bbb91d",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00055-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00056-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "61fb1bf5e430dd405daa3ebed3b84adf5e32118afcb0e36e036fba8fc62ee9f6",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00056-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00057-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "ae08619fb854a71639d97bfd40afe3debdf97db3b73a36f08ca15ab7982a5d92",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00057-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00058-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "1625ee28f9c2c58ee8e65062d079dd18f032b701639c150abe7bc5cb43efd5f6",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00058-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00059-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "042071c8a6e0d297f5ca9bec4fa1f46be974b1e6a5a8a82debc109fa03f07b28",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00059-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00060-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "9f164e7ed34a699779019fbe17b53f0462b2a90b535bdda7d414f7683a596be3",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00060-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00061-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "cca26e713cde54668bd7f34da504fa1332adf1d30cfcca1ee10707a6802f8940",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00061-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00062-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "86ae4ff9b40657c5362dc2132e5c82537b44ef4a33507fcc85ac18e471ec10ac",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00062-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00063-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "4764ff6928035d2a011cce1cf6b5ef757d5b9ba8cacaa81e0776800debd8015b",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00063-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00064-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "9bf4c2715a6f61c608aae2e25521c0184772cf91827faf51b2301c1c05603bbf",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00064-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00065-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "67749d4407da407c0db73f1ad32e4d0b283b0e420d68aeb13f8fca0de036ba1e",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00065-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00066-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "deb109a30f8c7f8cb3c4fa32c51cee236c5144b8cf080430d74be7f9c8ab203f",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00066-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00067-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "590b6f4f7932c83c6fb99c84bc8aca7cecf14654f42749e9d9d55791245f3cf8",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00067-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00068-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "f28e1212f690248e84001db43b6d2da5508e7d974d5f62bf3da74b79bc4b9c58",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00068-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00069-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "698367db8d9f20af09d7b81334dd37f113ecf974dd48527fe517f7031644ebff",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00069-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00070-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "c0f20176fb583aeb5808e561be1f545cf1710f910f807aeb54d0eeec612b21b5",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00070-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00071-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "ae852d12548eb5f4b98399191a2aeff5562ea43d84facf5b289712421caf17b3",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00071-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00072-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "2d8395d5841bf04148daf21ffce6c7c69f4d8bf7876929c772a6fb98426e50d7",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00072-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00073-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "795086616a4b6cc971a147a0c518caadf4c30b6966babca3cf3b785f7f2fadd1",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00073-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00074-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "96f2b06ac21e847cb7cb9065985a8aeaa8cd5a064d89f6524b0b55aeb7e2de11",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00074-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00075-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "0a76e61b36a4f8e6027adfe8770e08fecf5a653802f5bc5ae663af86015682f8",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00075-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00076-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "16bdfdd50610ed52bbe4745fe69d5e38b752a5e4cf1f1cf4310330c223464bf4",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00076-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00077-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "608d37666f8af3654f155ef7952bb376f5d0de883d8764d3826e84fdd3ae6a48",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00077-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00078-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "f36e1ea6fa32f669e4261b29ddd10563ee4598452d6dc982ac66b5f50aad76d2",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00078-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00079-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "5f5744f9b6203d34daf82c920675efe62ac51ed35de7fe64e6d87de9c0fb9703",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00079-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00080-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "778275d42e42b07734024ae4c105d1377d104414793ee357f39341523b4777be",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00080-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00081-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "ce3600751cbf75ad76c1b702423931f79ed7bec1a200caaa39b571c1df2821b8",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00081-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00082-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8fdc2143f4dadc650f7cb7aaae0032e11bb47d2e6d825a5586c5fd2bf7eaddf7",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00082-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00083-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "f11f5f9d015b2a5ed7f5f583f8a7b69434a3d29b2d591c09c27fe495fe3ea484",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00083-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00084-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "f7b3c5992a106d1efd86fb05f9b762a6286b94e3492611ddaeb0c801d7c229df",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00084-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00085-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "62ebe4d76e2f13d15a6d70fe8255729ae6a1ad1aeff9c9b050eaff39f1a50c65",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00085-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00086-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "463933011a6dbe405090eb587ab1f235c83d7776a41d1ceafb3207e3372adf3c",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00086-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00087-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "5f017654bcab9c3cc6e78e0c6d5c05cc3a3315bb23d843e689293ed31fb1cfd1",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00087-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00088-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "3be94e4b99db38f462afed290d87a22c05cb152a0e7a4c8a0227240008c6da2e",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00088-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00089-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8ce53c8502489f6484fceacb87b0b05981be32cf15b86840594211d4f99f11de",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00089-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00090-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "c2607be942449eb20f62ada2e5b7101eb5cb604fd0319d4620369607a9189489",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00090-of-000096.safetensors"
+    },
+    {
+      "bytes": 824112,
+      "path": "headers/model-00091-of-000096.safetensors.header",
+      "range": [
+        0,
+        824111
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "609a5d3e5cb7f34e66c06c1b1a4def831880274986ce8128739ff8a255ffe24b",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00091-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00092-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "8a4f330d5c25db358b4b288375e65e82c2807ff828517c8f440730d11c4c2820",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00092-of-000096.safetensors"
+    },
+    {
+      "bytes": 823016,
+      "path": "headers/model-00093-of-000096.safetensors.header",
+      "range": [
+        0,
+        823015
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "cefd13a67928cd1bea9decc06216c05f99a9ecdbc1978195f4551c1a01311a41",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00093-of-000096.safetensors"
+    },
+    {
+      "bytes": 584,
+      "path": "headers/model-00094-of-000096.safetensors.header",
+      "range": [
+        0,
+        583
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "e208b3b9558658a6cd1d917d28e95aee4afbde08928a02533894d4de9e981560",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00094-of-000096.safetensors"
+    },
+    {
+      "bytes": 304,
+      "path": "headers/model-00095-of-000096.safetensors.header",
+      "range": [
+        0,
+        303
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "4dc3ccd1654a8e016e64c1b28ec11a5fe454d2908a27a3aa3124fd0d716abaaf",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00095-of-000096.safetensors"
+    },
+    {
+      "bytes": 19424,
+      "path": "headers/model-00096-of-000096.safetensors.header",
+      "range": [
+        0,
+        19423
+      ],
+      "scope": "header_only_not_weight_payload",
+      "sha256": "73c2006a64e74088d264b05bdaf844e41f9235bd397e2a0d166c2cbbe536e99e",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model-00096-of-000096.safetensors"
+    },
+    {
+      "bytes": 3065,
+      "path": "model/LICENSE",
+      "response_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+      "sha256": "20c797ce19af0c17de52c6afb144644768a591c521655f5ebf5712c9850f2887",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/LICENSE"
+    },
+    {
+      "bytes": 45299,
+      "path": "model/README.md",
+      "response_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+      "sha256": "466acd9fc8428e5a8522694bfe4969351ec547dc1ba29ee3735743d0f1cd2fc9",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/README.md"
+    },
+    {
+      "bytes": 7006,
+      "path": "model/config.json",
+      "response_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+      "sha256": "9710e121a58d03ac92c8d6da287a19541994319afbbe6d6202af001ffd379213",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/config.json"
+    },
+    {
+      "bytes": 11343,
+      "path": "model/configuration_kimi_k3.py",
+      "response_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+      "sha256": "735eb9ebe593e17d231e08e1df7f7be9b5ee0e079f511aa201f9572077b416ae",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/configuration_kimi_k3.py"
+    },
+    {
+      "bytes": 53,
+      "path": "model/generation_config.json",
+      "response_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+      "sha256": "c6648c25e9705af7fba8847e243840d21b5cc63ddeb6297f750a7ddbb6a02836",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/generation_config.json"
+    },
+    {
+      "bytes": 59764096,
+      "path": "model/model.safetensors.index.json",
+      "response_commit": null,
+      "sha256": "a1c5210650ce71d2d3ae9ec5a101ac4afd3cf4b10091be589853437eb967febd",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/model.safetensors.index.json"
+    },
+    {
+      "bytes": 53444,
+      "path": "model/modeling_kimi_k3.py",
+      "response_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+      "sha256": "b9171c96726eda55234c92ac8dfae7e24c512fda68968ae8f2c3782b42665ea2",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/modeling_kimi_k3.py"
+    },
+    {
+      "bytes": 51506,
+      "path": "model/modeling_kimi_linear.py",
+      "response_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+      "sha256": "9e3564c70ac21854ce5a090cc946c5dc76b70d1050ef50840449181a20fff44a",
+      "url": "https://huggingface.co/moonshotai/Kimi-K3/resolve/c7945ea0e737dcaddd22c68ddb7639b1407c081c/modeling_kimi_linear.py"
+    },
+    {
+      "bytes": 30734,
+      "path": "model_metadata.json",
+      "response_commit": null,
+      "sha256": "cacd3a780c15ef9808e61533471cfd4d19a51001e8081427e714f4ed642cbd60",
+      "url": "https://huggingface.co/api/models/moonshotai/Kimi-K3/revision/c7945ea0e737dcaddd22c68ddb7639b1407c081c?blobs=true"
+    },
+    {
+      "bytes": 3331,
+      "path": "runtime/requirements/common.txt",
+      "response_commit": null,
+      "sha256": "e48bf5ea97fca6aa19fd2b0f6daef73ba10534c3dbd22c028612e3f9301da0be",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/requirements/common.txt"
+    },
+    {
+      "bytes": 2642857,
+      "path": "runtime/tree.json",
+      "response_commit": null,
+      "sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad",
+      "url": "https://api.github.com/repos/vllm-project/vllm/git/trees/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca?recursive=1"
+    },
+    {
+      "bytes": 24647,
+      "path": "runtime/vllm/config/cache.py",
+      "response_commit": null,
+      "sha256": "6424e6268eb6f12a7b213942f6b0f1a28c3bdeb54ddfc75679ffafb89660e6b9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/config/cache.py"
+    },
+    {
+      "bytes": 30247,
+      "path": "runtime/vllm/model_executor/layers/activation.py",
+      "response_commit": null,
+      "sha256": "bebeddbd4997f49f54471ee31ac42b22c3c11dfe25244e55d20c36f390489c05",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/activation.py"
+    },
+    {
+      "bytes": 14473,
+      "path": "runtime/vllm/model_executor/layers/mamba/mamba_utils.py",
+      "response_commit": null,
+      "sha256": "c117c618fa331d6299ea07839b2f3aec8c295b143488e997547528b7be51e740",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/mamba/mamba_utils.py"
+    },
+    {
+      "bytes": 51714,
+      "path": "runtime/vllm/model_executor/layers/mamba/ops/causal_conv1d.py",
+      "response_commit": null,
+      "sha256": "e0561add6ebfe68827dfe3c1506e9960d1427d86a74f7dd52528c5f48d6db7e8",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+    },
+    {
+      "bytes": 71398,
+      "path": "runtime/vllm/model_executor/models/registry.py",
+      "response_commit": null,
+      "sha256": "20cbb707bc35751fc9cf98ee950c898fe4cf10324afb6749c9ef2de70ed672f9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/registry.py"
+    },
+    {
+      "bytes": 1783,
+      "path": "runtime/vllm/models/kimi_k3/__init__.py",
+      "response_commit": null,
+      "sha256": "45ff4b6bc1a35e567bdb05ba7f718cfaa918c9b1808982c6f12c6bdda53ef533",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/__init__.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/amd/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/__init__.py"
+    },
+    {
+      "bytes": 35850,
+      "path": "runtime/vllm/models/kimi_k3/amd/kda.py",
+      "response_commit": null,
+      "sha256": "e0c548a49f41b85f132d01c830c479af1a233327bd3b80a79cbdd3784c302be1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/kda.py"
+    },
+    {
+      "bytes": 8684,
+      "path": "runtime/vllm/models/kimi_k3/amd/kda_metadata.py",
+      "response_commit": null,
+      "sha256": "2815854f9bebbc79360ac4edfa4fdb554a96c88a691f94ff84753640824a9352",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/kda_metadata.py"
+    },
+    {
+      "bytes": 5800,
+      "path": "runtime/vllm/models/kimi_k3/amd/latent_moe_runner.py",
+      "response_commit": null,
+      "sha256": "50c071957371564aa5c02b30dfd065f8f7dde78774886470e3c61f13a32d26cf",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/latent_moe_runner.py"
+    },
+    {
+      "bytes": 45882,
+      "path": "runtime/vllm/models/kimi_k3/amd/linear.py",
+      "response_commit": null,
+      "sha256": "155e62ea469568d43a5f185d40f034a4074dfae75023c752dcbc2f33d682d663",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/linear.py"
+    },
+    {
+      "bytes": 17181,
+      "path": "runtime/vllm/models/kimi_k3/amd/mla.py",
+      "response_commit": null,
+      "sha256": "593e89471ecdff36fcc2ccc24330f87f8a81b19671db19d2a4c4e2b1aee02c11",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/mla.py"
+    },
+    {
+      "bytes": 9422,
+      "path": "runtime/vllm/models/kimi_k3/amd/model.py",
+      "response_commit": null,
+      "sha256": "568af0e2d910f1de78da7ea6a88266b87559edfc01e007a4c10ad9ba0ca3c57f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/model.py"
+    },
+    {
+      "bytes": 15543,
+      "path": "runtime/vllm/models/kimi_k3/amd/mtp.py",
+      "response_commit": null,
+      "sha256": "8ff74d6d9c304a58f0ba1b0344fb38f592599d97a8de5f2b09b716e86c23dfb9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/mtp.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/__init__.py"
+    },
+    {
+      "bytes": 7738,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/attn_res.py",
+      "response_commit": null,
+      "sha256": "b90ad19c15e8d2732634909a5f0ae80ac7d440eaa340d3bc92d89c8576df4e9a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/attn_res.py"
+    },
+    {
+      "bytes": 1283,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/kda_checkpoint.py",
+      "response_commit": null,
+      "sha256": "0ba9a0fb5016a85406c2a6051957d8b5fc5698ed1069894fe62652d4e93327d8",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/kda_checkpoint.py"
+    },
+    {
+      "bytes": 11772,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/kda_chunk.py",
+      "response_commit": null,
+      "sha256": "866b2a274420d1c4dc08464400f0502eeb7413662cc0a97609fda6ec4242ca27",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/kda_chunk.py"
+    },
+    {
+      "bytes": 1833,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/kda_decode.py",
+      "response_commit": null,
+      "sha256": "5ae5a7d3d22a34fa1bfd850c2ad80a1daec1d538b02e38766eb5d3365ef89d16",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/kda_decode.py"
+    },
+    {
+      "bytes": 9131,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/kda_prefill.py",
+      "response_commit": null,
+      "sha256": "d1eefd6dbeff0a7de2ccae1592b31dbab417b070fbed9936de9bb31ede5d9e59",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/kda_prefill.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/third_party/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/third_party/__init__.py"
+    },
+    {
+      "bytes": 1713,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/third_party/kda/__init__.py",
+      "response_commit": null,
+      "sha256": "5e3559f7888c44de9eafafeb2e1f6934b640895e8d9f902401a0e5b38fc0f7ab",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/third_party/kda/__init__.py"
+    },
+    {
+      "bytes": 24258,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/third_party/kda/chunk.py",
+      "response_commit": null,
+      "sha256": "93d97a46fe031400a10ca0bbc8e00965ef4e8dfc9ad9ef52c9690ce21ce80b69",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/third_party/kda/chunk.py"
+    },
+    {
+      "bytes": 19952,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/third_party/kda/chunk_intra.py",
+      "response_commit": null,
+      "sha256": "18098bbd0a3e808d46e58327e78464880681f51652528b7077fb7e547fc8a3dc",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/third_party/kda/chunk_intra.py"
+    },
+    {
+      "bytes": 5476,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/third_party/kda/chunk_intra_token_parallel.py",
+      "response_commit": null,
+      "sha256": "5428512acbed8e62dcc1a62e4051fc7a16199cf9fcc0c12c0c7a24e5f427d521",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/third_party/kda/chunk_intra_token_parallel.py"
+    },
+    {
+      "bytes": 22647,
+      "path": "runtime/vllm/models/kimi_k3/amd/ops/third_party/kda/fused_recurrent.py",
+      "response_commit": null,
+      "sha256": "e5aecc6ac811ebbc651a1bde2052cfcc32c66b82ebf583d5bfd1ce4b9a6c5f1d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/ops/third_party/kda/fused_recurrent.py"
+    },
+    {
+      "bytes": 7982,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/README.md",
+      "response_commit": null,
+      "sha256": "959b4ae8d312fff6ae30246194c2c23919ef980f568e7b8dedf77c490799e90c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/README.md"
+    },
+    {
+      "bytes": 845,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/__init__.py",
+      "response_commit": null,
+      "sha256": "8f5967d2dc602acf25af198c8e12b4a85fb9fae2eed23121a2e317594fe03ba2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/__init__.py"
+    },
+    {
+      "bytes": 2421,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/hooks.py",
+      "response_commit": null,
+      "sha256": "c7ab5a79a39989d949a1becedb35f31281582056386c3c554fc7811f2f3f189e",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/hooks.py"
+    },
+    {
+      "bytes": 1211,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/model_state.py",
+      "response_commit": null,
+      "sha256": "fc5236a1c5cdf7968e91e8800814128fad08b5bbbc3692a5b5f0c74d970f71b0",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/model_state.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/__init__.py"
+    },
+    {
+      "bytes": 1087,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/abi.py",
+      "response_commit": null,
+      "sha256": "14fe1c15cf959e3cb1cb6c79d30aecbe167ea280ae36d7edd94214e6dc6d1e5d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/abi.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/__init__.py"
+    },
+    {
+      "bytes": 15828,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/back.py",
+      "response_commit": null,
+      "sha256": "5fe3a355d798685a46864d6b83f0894c984dd5e4b4e5702a4d2a0bd4022886d6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/back.py"
+    },
+    {
+      "bytes": 39640,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/kda.py",
+      "response_commit": null,
+      "sha256": "05ca5fdc99b3c2e15a9d1ec2ea5172d09eb06c568d008eb7ef1feb448a47c751",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/kda.py"
+    },
+    {
+      "bytes": 27032,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla.py",
+      "response_commit": null,
+      "sha256": "22345291739c87ccd95b49432dc45a8b32300e5205a79cf4d0066bd4895caf49",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla.py"
+    },
+    {
+      "bytes": 54159,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla_attn.py",
+      "response_commit": null,
+      "sha256": "16a9e4e8b050d509ce71e78b83a7362f5a0727bf78bc2eb8b0579a56e75659b1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla_attn.py"
+    },
+    {
+      "bytes": 1232,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla_attn_geom.py",
+      "response_commit": null,
+      "sha256": "5153e4ef3fa1a4ed8e1e0012138f6d6c78b32e94016cf2458748ecbe03957b31",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla_attn_geom.py"
+    },
+    {
+      "bytes": 25274,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla_back.py",
+      "response_commit": null,
+      "sha256": "7b125cf73c58e7e2aabc6cd846ed147c1605411f1fda8a7d6537d9af2afd7686",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/attention/mla_back.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/common/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/common/__init__.py"
+    },
+    {
+      "bytes": 2988,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/common/debug.py",
+      "response_commit": null,
+      "sha256": "819aa9262ecdd2fcf75e9ccafc0ab582a90697b6288f8b71c836e8371154addb",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/common/debug.py"
+    },
+    {
+      "bytes": 3063,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/common/mx.py",
+      "response_commit": null,
+      "sha256": "a2621f69e546c6d373c68b3a2985507c3487b23ba6d306f64c555d5f4c67f710",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/common/mx.py"
+    },
+    {
+      "bytes": 15064,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/common/ops.py",
+      "response_commit": null,
+      "sha256": "be21215e51cb03e9f88a12e6ba3e41733c1b62af8785ebb50d79393f1ebcf14e",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/common/ops.py"
+    },
+    {
+      "bytes": 7890,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/common/plan.py",
+      "response_commit": null,
+      "sha256": "7e08206b9d34ba8f50e6962285e850c12463033d41f28836e59b3430a90e84bc",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/common/plan.py"
+    },
+    {
+      "bytes": 1320,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/common/ranks.py",
+      "response_commit": null,
+      "sha256": "63acfd6ef0c889c1faf32bfce81c3a18b2fad9e06bd508f93abc5da0c7ee25d2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/common/ranks.py"
+    },
+    {
+      "bytes": 12527,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/common/sync.py",
+      "response_commit": null,
+      "sha256": "a1da5ed0ed890502dfadb97be4962861320e241d7683360cca31bb1ba71504aa",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/common/sync.py"
+    },
+    {
+      "bytes": 36395,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/layer.py",
+      "response_commit": null,
+      "sha256": "b815dac4aab78bc54cd12b99f0c563c9f37912e9b4af53e657a45571ee635182",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/layer.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/stages/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/stages/__init__.py"
+    },
+    {
+      "bytes": 4774,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/stages/gemv.py",
+      "response_commit": null,
+      "sha256": "afac82c081f75144db7572f064742a2de58396674c5c87d40d983ac6f5845045",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/stages/gemv.py"
+    },
+    {
+      "bytes": 64861,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/mono/stages/moe.py",
+      "response_commit": null,
+      "sha256": "cf1ad9d926b1ee185f2fc41787bf8e28fc54def7464fbf2ac1718c89da6b063c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/mono/stages/moe.py"
+    },
+    {
+      "bytes": 13773,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/runtime/__init__.py",
+      "response_commit": null,
+      "sha256": "24a70c55776abd4e34d7ab736bb1af2fc4c9836be5ee3fa8a3b45545114c9416",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/runtime/__init__.py"
+    },
+    {
+      "bytes": 10737,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/runtime/decode.py",
+      "response_commit": null,
+      "sha256": "a66d8c2912ea47fe61050912cc6a9f224e1d210a04267148d8b80754b6607e0f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/runtime/decode.py"
+    },
+    {
+      "bytes": 12098,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/runtime/guards.py",
+      "response_commit": null,
+      "sha256": "7920f8e2999813a8fe27dacaa8a66051c6e7640fe839654915e96a5e1d959783",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/runtime/guards.py"
+    },
+    {
+      "bytes": 16296,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/runtime/layers.py",
+      "response_commit": null,
+      "sha256": "be8bfbe69f4211528d9305e4ffbb669b74a6736e3cdb80fa8bf3ddcb04bf1154",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/runtime/layers.py"
+    },
+    {
+      "bytes": 2870,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/runtime/mla.py",
+      "response_commit": null,
+      "sha256": "cb8c66b43b5930e8eccb65523c9742c0d6d9d107f8fedf637009ad27ff4b87d3",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/runtime/mla.py"
+    },
+    {
+      "bytes": 4431,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/runtime/peer.py",
+      "response_commit": null,
+      "sha256": "454e404d09b47a269cce48f8d8faad58d44ab32c81ba5992dff17050bcf3ba59",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/runtime/peer.py"
+    },
+    {
+      "bytes": 5241,
+      "path": "runtime/vllm/models/kimi_k3/amd/specialized_decode/runtime/runner.py",
+      "response_commit": null,
+      "sha256": "ce8ff34872644dedaf89652eec22dab13b5124249c48f4d612f8716a1d701726",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/amd/specialized_decode/runtime/runner.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/common/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/common/__init__.py"
+    },
+    {
+      "bytes": 8793,
+      "path": "runtime/vllm/models/kimi_k3/common/dsa_cache.py",
+      "response_commit": null,
+      "sha256": "13d43c616853a449c3445fc9282b9a5d916fed834baa14bad67f784842f5f619",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/common/dsa_cache.py"
+    },
+    {
+      "bytes": 12507,
+      "path": "runtime/vllm/models/kimi_k3/common/mm_preprocess.py",
+      "response_commit": null,
+      "sha256": "821e6e8af19fcde9137b479df01d098804d986617ffb6bbe656fe07cd7ac0ee6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/common/mm_preprocess.py"
+    },
+    {
+      "bytes": 2639,
+      "path": "runtime/vllm/models/kimi_k3/common/mtp.py",
+      "response_commit": null,
+      "sha256": "451ad79f1b4e122945e3750519d9fe7b302633be216403b3dd702790cc267584",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/common/mtp.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/__init__.py"
+    },
+    {
+      "bytes": 1794,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/dense_draft.py",
+      "response_commit": null,
+      "sha256": "a18eed6d849ac8df0400e0b6b0352de76c74fc136f3addfcd9954da3ef593ea1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/dense_draft.py"
+    },
+    {
+      "bytes": 35743,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/dsa.py",
+      "response_commit": null,
+      "sha256": "118c22c32064ecedcbda2c219f2076e8615f5fee4b33fc61fad89ef745cd81dd",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/dsa.py"
+    },
+    {
+      "bytes": 21786,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/dspark_mla.py",
+      "response_commit": null,
+      "sha256": "142212dbbd5f4ba77877c3e9bee20c0b7ed73763e31e97f32ec363dd467f2c2d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/dspark_mla.py"
+    },
+    {
+      "bytes": 3074,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/gqa_draft.py",
+      "response_commit": null,
+      "sha256": "84ddaf34ad988083ff4a07ede853636a09596c0c066a6929069c0c312ab0fef2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/gqa_draft.py"
+    },
+    {
+      "bytes": 4009,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/index_rope.py",
+      "response_commit": null,
+      "sha256": "4119ba537930810b4a53073c9c7683673f59abd8538f122fec49e2944e26406b",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/index_rope.py"
+    },
+    {
+      "bytes": 61617,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kda.py",
+      "response_commit": null,
+      "sha256": "d1e719268d0c712f1b48b5d040726deddebf4c8d1c8b81b6cf152bfcf4d931bc",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kda.py"
+    },
+    {
+      "bytes": 27908,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kda_metadata.py",
+      "response_commit": null,
+      "sha256": "b224b62a985ab1073b4150907f1ee8524d0fff65f4dec9e7a03da51dc48c92c6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kda_metadata.py"
+    },
+    {
+      "bytes": 344,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kv_balanced_mla/__init__.py",
+      "response_commit": null,
+      "sha256": "6ad9400da4c3bb7680010b5b84ae8acfd89002cbff6a4811e19f8fb9662043f1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kv_balanced_mla/__init__.py"
+    },
+    {
+      "bytes": 6367,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kv_balanced_mla/backend.py",
+      "response_commit": null,
+      "sha256": "1599ae08e856bf5f3d518fccbd8ba77cfc9785cfbd6cecdfa27bcf53b75ad3ab",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kv_balanced_mla/backend.py"
+    },
+    {
+      "bytes": 16847,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kv_balanced_mla/core.py",
+      "response_commit": null,
+      "sha256": "af23bf547a57ee58bc74b1868f912e3baf5863e1fbb83e4d6d81549b5bf38b7c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kv_balanced_mla/core.py"
+    },
+    {
+      "bytes": 9624,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kv_balanced_mla/decode.py",
+      "response_commit": null,
+      "sha256": "9d3b4c83f9b894b98c5f83744d049b2bbfb00caa1c6f728ed37bcd55470fc5db",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kv_balanced_mla/decode.py"
+    },
+    {
+      "bytes": 16392,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kv_balanced_mla/helpers.py",
+      "response_commit": null,
+      "sha256": "148129067bd9341bacb333a66cde55e13cd7715fe9e7724393f2dd37210c6a65",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kv_balanced_mla/helpers.py"
+    },
+    {
+      "bytes": 209950,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/kv_balanced_mla/kernel.py",
+      "response_commit": null,
+      "sha256": "6381966e3bbc8a1219427c35d499ae7113b48cec378aa542108d50b18e5b75ca",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/kv_balanced_mla/kernel.py"
+    },
+    {
+      "bytes": 16975,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/latent_moe_runner.py",
+      "response_commit": null,
+      "sha256": "61cdb757d1aa98794da4a3569cd6b365b6ab73b6ceccd42c8cb584d37fa6931f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/latent_moe_runner.py"
+    },
+    {
+      "bytes": 36954,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/low_latency_gemm.py",
+      "response_commit": null,
+      "sha256": "78931fb34383537cc89bc6b91f772d1271a4ee3cd9169c18c5e544a00c98f041",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/low_latency_gemm.py"
+    },
+    {
+      "bytes": 47757,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/mla.py",
+      "response_commit": null,
+      "sha256": "19e9b73af1dc022dee7c888a8d13438fddcbc7f7343beadcf2eb70d507850eed",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/mla.py"
+    },
+    {
+      "bytes": 87104,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/model.py",
+      "response_commit": null,
+      "sha256": "80463c1ca0e306716e7d07f6dc6f1a906ea17ee86a2c213fa960d0773e191d72",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/model.py"
+    },
+    {
+      "bytes": 1268,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/model_state.py",
+      "response_commit": null,
+      "sha256": "26826ef56ba674bc7923a5e5c24103392c0ea6b6d1c06b16c1b40d9522cde90b",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/model_state.py"
+    },
+    {
+      "bytes": 17445,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/mtp.py",
+      "response_commit": null,
+      "sha256": "ce073e0a8281935d2dd4cae2f26d977c7362baf3d69e7c7adf4d2194360b8e07",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/mtp.py"
+    },
+    {
+      "bytes": 163,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/__init__.py",
+      "response_commit": null,
+      "sha256": "b3acb180d92be9417ec5d3eb36f474aadd976a0642663b5bffdbbe5b715eb49f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/__init__.py"
+    },
+    {
+      "bytes": 8472,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/attn_res.py",
+      "response_commit": null,
+      "sha256": "38c4d67cdb8366cd7b959305ddd251c6b9c9fa408e7481d3dac05ebf3b44028c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/attn_res.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/cute_dsl/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/cute_dsl/__init__.py"
+    },
+    {
+      "bytes": 18777,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/cute_dsl/kda_skinny_gemm.py",
+      "response_commit": null,
+      "sha256": "e8c891b8028a10dbe1b7d957a969c63e7a954592e93fa7d12161c29aab800712",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/cute_dsl/kda_skinny_gemm.py"
+    },
+    {
+      "bytes": 440,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/__init__.py",
+      "response_commit": null,
+      "sha256": "4bcaf876ba15075b72d507e57874afb0634334658908872c1fce9d0a705e00cb",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/__init__.py"
+    },
+    {
+      "bytes": 55310,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/allreduce_rmsnorm_reduce_scatter_early_exit.py",
+      "response_commit": null,
+      "sha256": "d17235185fcf94380b594375345f1856ef9f15316d64fc5dfa38f5e31610d24e",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/allreduce_rmsnorm_reduce_scatter_early_exit.py"
+    },
+    {
+      "bytes": 47835,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/fused_add_multicast_gemm.py",
+      "response_commit": null,
+      "sha256": "f1b0ff0e643b5ecf39d8b73b98c0742a68c3dbdcf50b985db38581897965be12",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/fused_add_multicast_gemm.py"
+    },
+    {
+      "bytes": 15022,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/fused_add_multicast_skinny_gemm.py",
+      "response_commit": null,
+      "sha256": "035e0c35b0f981ec53453cd38fadcd48e4b2f69b56f97457e07040d71d8de670",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/fused_add_multicast_skinny_gemm.py"
+    },
+    {
+      "bytes": 6741,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/lamport_copy.py",
+      "response_commit": null,
+      "sha256": "535c4ce4e267d9d8c722d15d033937fbf1b1aadc32cbc4019b04f56037865884",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/cute_dsl/latent_moe_tail/lamport_copy.py"
+    },
+    {
+      "bytes": 7143,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/dcp_topk_merge/__init__.py",
+      "response_commit": null,
+      "sha256": "306eb98e09dca561fdc3ad28bccd20ea5ba3833da1c24e60aee3d84afa085b10",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/dcp_topk_merge/__init__.py"
+    },
+    {
+      "bytes": 73347,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/dcp_topk_merge/kernels.py",
+      "response_commit": null,
+      "sha256": "6a3af9d9409fea26ff326a142a738065daaba0c65049ed933c75f79c6a9336b5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/dcp_topk_merge/kernels.py"
+    },
+    {
+      "bytes": 15510,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/dsa_indexer.py",
+      "response_commit": null,
+      "sha256": "4e7da0cae7522496bd3f348b3709e8ddfffda82f3c0e238d1d9998576020e12c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/dsa_indexer.py"
+    },
+    {
+      "bytes": 17765,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/dsa_indexer_mxfp4.py",
+      "response_commit": null,
+      "sha256": "8b96ccc45aa94d5e97ab177e6e5c4113450384d91e829a650816e1d9df399255",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/dsa_indexer_mxfp4.py"
+    },
+    {
+      "bytes": 12487,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/fused_mla_key_concat_kv_cache.py",
+      "response_commit": null,
+      "sha256": "2db7adbdf6a907ccdccfe54e98aa5a8c0f86aad4d8c871918594c223daeb5045",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/fused_mla_key_concat_kv_cache.py"
+    },
+    {
+      "bytes": 13710,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/kda_conv.py",
+      "response_commit": null,
+      "sha256": "f5c30d075e8abcbe739731348cf6b63f1ad75d73cdd1ee1c363beee7b4f14a07",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/kda_conv.py"
+    },
+    {
+      "bytes": 9810,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/latent_moe_tail.py",
+      "response_commit": null,
+      "sha256": "3b2911f47b985354a84edc90bbda95ba7399e0dc142f30b8dddf8f22ad0efbed",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/latent_moe_tail.py"
+    },
+    {
+      "bytes": 36481,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/recoverssm.py",
+      "response_commit": null,
+      "sha256": "d3092155827d36c6ca56d0292c8f02251a6709a31259ec23d7fb321589deeff6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/recoverssm.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/third_party/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/third_party/__init__.py"
+    },
+    {
+      "bytes": 689,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/third_party/kda/__init__.py",
+      "response_commit": null,
+      "sha256": "d99d5234f0d837ae9698f55dc1664daf902038534656b3f111fbb37b9a4e792f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/third_party/kda/__init__.py"
+    },
+    {
+      "bytes": 24003,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/third_party/kda/chunk.py",
+      "response_commit": null,
+      "sha256": "ab56a2e2af4257115bc3961d7aed8070e8a5203ce7255d418c2d3fb3e0f3bad4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/third_party/kda/chunk.py"
+    },
+    {
+      "bytes": 22438,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/third_party/kda/chunk_intra.py",
+      "response_commit": null,
+      "sha256": "9fc37cfe7455adeaa511130e2a73edeeea301145456a82907b552c0c75ad203c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/third_party/kda/chunk_intra.py"
+    },
+    {
+      "bytes": 5450,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/third_party/kda/chunk_intra_token_parallel.py",
+      "response_commit": null,
+      "sha256": "90270f95f23209f96cbfba8e07976cd37890924934c2f508336f4372bae337ee",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/third_party/kda/chunk_intra_token_parallel.py"
+    },
+    {
+      "bytes": 21265,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/third_party/kda/fused_recurrent.py",
+      "response_commit": null,
+      "sha256": "b94860d4af018237f7316fe807c53ab3ab2d50e268e6b1e707d9e170f40aa214",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/third_party/kda/fused_recurrent.py"
+    },
+    {
+      "bytes": 5641,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/ops/vision_fa4_warmup.py",
+      "response_commit": null,
+      "sha256": "5a45c7fdfe3700a7e42baf935118e58072e52878a1126614a34b8187e2c5cbb8",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/ops/vision_fa4_warmup.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/recoverssm/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/recoverssm/__init__.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/__init__.py"
+    },
+    {
+      "bytes": 13151,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/commit.py",
+      "response_commit": null,
+      "sha256": "8aae55bc85ad40cab2252b9b18c88f01478b0f4014732b090196ffaf42334691",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/commit.py"
+    },
+    {
+      "bytes": 24446,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/verify.py",
+      "response_commit": null,
+      "sha256": "1b3f0863a6e432e2f59aba0cbc57f60fefdb0292d54b6c6e35f294d56a8882b8",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/verify.py"
+    },
+    {
+      "bytes": 33388,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/verify_ws.py",
+      "response_commit": null,
+      "sha256": "d6a889f6ba3331a65cc6de8f783429df547aa019e3ecd0f0874b8c6087a10148",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/recoverssm/cutedsl/verify_ws.py"
+    },
+    {
+      "bytes": 13350,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/recoverssm/kernels.py",
+      "response_commit": null,
+      "sha256": "3a87206b4fd58af6d73fe95c0af50d7d48e6aa87b1014fef874648d8b79149a1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/recoverssm/kernels.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/__init__.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/__init__.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/attn_res/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/attn_res/__init__.py"
+    },
+    {
+      "bytes": 12778,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/attn_res/kernel.py",
+      "response_commit": null,
+      "sha256": "039a9897955b90aa110b382c65c7fea6415511d465549fa029b16f3a4d26e7cd",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/attn_res/kernel.py"
+    },
+    {
+      "bytes": 3631,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/attn_res/prepared.py",
+      "response_commit": null,
+      "sha256": "5a7f300593420461fe76de61ad2d6761f2122647f03186a66f2a9be5a15736e2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/attn_res/prepared.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/__init__.py"
+    },
+    {
+      "bytes": 3310,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/embedding.py",
+      "response_commit": null,
+      "sha256": "047dcfbe87700f696cdde1bc0c4cf0ef6f60abfee7d8eca64fef67ed9ea98f8d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/embedding.py"
+    },
+    {
+      "bytes": 5305,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/host.py",
+      "response_commit": null,
+      "sha256": "80b7a0d66d95c4ba361f3f7a0aae3b987432f1fc96c19630d0fa1838ce4b3aec",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/host.py"
+    },
+    {
+      "bytes": 1450,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/mailbox.py",
+      "response_commit": null,
+      "sha256": "a3d20ed8b1e553a7a7794d08f5491bc6266c5b488b10eaade6248b354f8908ce",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/mailbox.py"
+    },
+    {
+      "bytes": 698,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/policy.py",
+      "response_commit": null,
+      "sha256": "ea8aa4ff9e7af62aa9391f9fabf1ab989ba766d20c2424d95800adf922c92015",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/policy.py"
+    },
+    {
+      "bytes": 2411,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/prefetch.py",
+      "response_commit": null,
+      "sha256": "70b2a162fad5c4008841b4ae596ead6664c1ece51c2a591dbcc6b7456c853949",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/prefetch.py"
+    },
+    {
+      "bytes": 40174,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/primitives.py",
+      "response_commit": null,
+      "sha256": "a23c33863665f33232ee454826a3803f96b2ab64a9f4d180f86657dd9f0842f3",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/primitives.py"
+    },
+    {
+      "bytes": 5308,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/twoshot.py",
+      "response_commit": null,
+      "sha256": "eee412021af5dd33bece2f35dd568ac3af644d04081e9a415f01214f533972e0",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/common/twoshot.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/__init__.py"
+    },
+    {
+      "bytes": 2572,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/attn_ds.py",
+      "response_commit": null,
+      "sha256": "1852829211d8a870e4b44ab308ccff45b5f3db97137854970c398c44290c878a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/attn_ds.py"
+    },
+    {
+      "bytes": 15919,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/attn_fi.py",
+      "response_commit": null,
+      "sha256": "c0d4cf7a2df5b53eb41fba95a8661dd5628a6575d408ce6032485faf4786c337",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/attn_fi.py"
+    },
+    {
+      "bytes": 21578,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/attn_sparse.py",
+      "response_commit": null,
+      "sha256": "5de4d73ce105e0525f8d2914a36a2729ebd410c19b857e84026c245044c6c80d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/attn_sparse.py"
+    },
+    {
+      "bytes": 4936,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/dcp_stage.py",
+      "response_commit": null,
+      "sha256": "09c0b248dece3c5baa5aa2f87e57d1b95f4083e848bf0fe7a38e050086a5220d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/dcp_stage.py"
+    },
+    {
+      "bytes": 11020,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/front.py",
+      "response_commit": null,
+      "sha256": "e7ff63d48c242c9c73abdf8bc4d23df4770be8637b615367c6c3de4328ac0aa5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/front.py"
+    },
+    {
+      "bytes": 22684,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/front_mma.py",
+      "response_commit": null,
+      "sha256": "21b754680fa81a98b8395a7544f5e2ce89e2a70eb811d6c7ceca30fe557b19e0",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/front_mma.py"
+    },
+    {
+      "bytes": 12972,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/index.py",
+      "response_commit": null,
+      "sha256": "84f00ac7ff60c5dddadd2c9adbf1265e3dbae83c6174541775f6e97005f014b4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/index.py"
+    },
+    {
+      "bytes": 107606,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/indexer.py",
+      "response_commit": null,
+      "sha256": "067648d57cad6cb02b633526557f799c69c20a81b5abd0a47341e2e52d4c7733",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/indexer.py"
+    },
+    {
+      "bytes": 10231,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/indexer_stage.py",
+      "response_commit": null,
+      "sha256": "8792c3a9c6979255be50b6d33bc84f7a5a86278b3e2d7b0be2ac7f772b48987a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/indexer_stage.py"
+    },
+    {
+      "bytes": 11165,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/overlap.py",
+      "response_commit": null,
+      "sha256": "2a1e3a3edc6d60f55c7570c758d4a99291b24410860ea293899916ebf8238705",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/overlap.py"
+    },
+    {
+      "bytes": 34601,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/prepared.py",
+      "response_commit": null,
+      "sha256": "295fcdd689fb7bb5e7e6d79bbc6704300ac2a9b6f1bb9bf67db3afc3c2e15a74",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/prepared.py"
+    },
+    {
+      "bytes": 19592,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/query_stage.py",
+      "response_commit": null,
+      "sha256": "c84be71fbbb7915b4f53ff737fca063e5c86b41a2b1f6b96f64890efc6b36b53",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/query_stage.py"
+    },
+    {
+      "bytes": 24500,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/topk_exchange.py",
+      "response_commit": null,
+      "sha256": "072fb1938d5664b7620f1d7292ad22af68678dd31d6a3f84c98fce033a4f8fc5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/dsa/topk_exchange.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/__init__.py"
+    },
+    {
+      "bytes": 4920,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/decode.py",
+      "response_commit": null,
+      "sha256": "dc946c27e33ecd7d4bb0fe6d33befd6a4cb4f2d7946924c933274268a8c0ad28",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/decode.py"
+    },
+    {
+      "bytes": 4744,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/projection.py",
+      "response_commit": null,
+      "sha256": "b0322067ed374a50b4c2597306a24623bb2a2f45725b5c977bf6edfde2937cc9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/projection.py"
+    },
+    {
+      "bytes": 17990,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/splitk.py",
+      "response_commit": null,
+      "sha256": "3353ece0447d1cdb2dd70dcb504248a287b96e76c29f87f8398f41c2e9f55544",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/splitk.py"
+    },
+    {
+      "bytes": 27211,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/warp_splitk.py",
+      "response_commit": null,
+      "sha256": "ebe32fcc78b15d16222a9b0ce9724f857d47c1c483b7b4124bba34a60ddddaf7",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/warp_splitk.py"
+    },
+    {
+      "bytes": 14396,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/ws_gemm.py",
+      "response_commit": null,
+      "sha256": "1576eaecbd8cdd0fdf2d53076aeeef779727db07699186fb0e9b5afa20b95a9a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/gemm/ws_gemm.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/__init__.py"
+    },
+    {
+      "bytes": 13974,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/commit.py",
+      "response_commit": null,
+      "sha256": "ebd12292d9e9223bc3af4598702171458e644b4e05f4d91a55206d3767ab02c8",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/commit.py"
+    },
+    {
+      "bytes": 26288,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/fused.py",
+      "response_commit": null,
+      "sha256": "9d3ef395128ef2ba9099baadfff86c550e44afc116bdfd2c2b145d45100b0fcd",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/fused.py"
+    },
+    {
+      "bytes": 34710,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/fused_ws.py",
+      "response_commit": null,
+      "sha256": "3fda1205cec56528e1cdb1af63f349c675f96e5d790fe29cdf96b03115dde029",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/fused_ws.py"
+    },
+    {
+      "bytes": 42392,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/kernel.py",
+      "response_commit": null,
+      "sha256": "0a7db190e1f36a3622678202fcc58948e7661ed033966f3ec9e07749f9a597c6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/kernel.py"
+    },
+    {
+      "bytes": 17536,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/prepared.py",
+      "response_commit": null,
+      "sha256": "a31417049c665910c03164e078e77fffffc7cd0c41df45bc0028a5f568e03e33",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/prepared.py"
+    },
+    {
+      "bytes": 31825,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/specialized.py",
+      "response_commit": null,
+      "sha256": "f478303c69d01c2d49c49d13371ce00a7954626b1408436c8c4a3078c1cc47a4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/specialized.py"
+    },
+    {
+      "bytes": 23699,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/stream.py",
+      "response_commit": null,
+      "sha256": "66a3b0f81555d7b19f96d3b1b5bf0ca3d2a054a62afe8a3b86e152c06ecbdbb7",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/stream.py"
+    },
+    {
+      "bytes": 18984,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/wide.py",
+      "response_commit": null,
+      "sha256": "8e73bfa0d282898d9d40184db15513dd214b5da967b3329e94bf6f6a6c741b24",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/kda/wide.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/__init__.py"
+    },
+    {
+      "bytes": 6182,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/balanced.py",
+      "response_commit": null,
+      "sha256": "dc17fe3a256fb387b632d26ce180aac1c021dee71c0c900f07e0ac52cad243dd",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/balanced.py"
+    },
+    {
+      "bytes": 43005,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/dcp.py",
+      "response_commit": null,
+      "sha256": "dfb626411222bc738f9237e029f10ec795a25d94cccb42de614bac3bfb0b9586",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/dcp.py"
+    },
+    {
+      "bytes": 14411,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/prepared.py",
+      "response_commit": null,
+      "sha256": "886636cd7cce5f93230ba84c3502bc2f4cca6ab4c985322542ee9ee12987932d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/prepared.py"
+    },
+    {
+      "bytes": 34574,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/query.py",
+      "response_commit": null,
+      "sha256": "5d4e521e9b71b729fa3547d2217a1c6d843d9b75f1303333a35548b5250dc53d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/query.py"
+    },
+    {
+      "bytes": 18148,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/query_wide.py",
+      "response_commit": null,
+      "sha256": "cb060ae4feeffab44b2394db0f21cabf60b041a20742b651d53ab53a072b69bf",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/query_wide.py"
+    },
+    {
+      "bytes": 6311,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/value.py",
+      "response_commit": null,
+      "sha256": "0f5d342790f2d22a33cdbd6b82d822d0a8e9ea117b910e56d8304bd551652ceb",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/mla/value.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/__init__.py"
+    },
+    {
+      "bytes": 3943,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/dense.py",
+      "response_commit": null,
+      "sha256": "ce5b22f0f6dc28345b0c48b80ba7e6b5298bd51f9f16f54804cf081b70849c74",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/dense.py"
+    },
+    {
+      "bytes": 194,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/ep/__init__.py",
+      "response_commit": null,
+      "sha256": "ebb972308ef99350f3ca8037b6c6aebe4fff6ab18f0dae7a1c90a4442d66b78d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/ep/__init__.py"
+    },
+    {
+      "bytes": 19777,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/ep/comm.py",
+      "response_commit": null,
+      "sha256": "1807364e4ab3c1cfb51810f3d3629891258b48d49b0aedc1c9737d413716c283",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/ep/comm.py"
+    },
+    {
+      "bytes": 12303,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/ep/layer.py",
+      "response_commit": null,
+      "sha256": "d7b72ebed3e555ef81e4e6e26e72c60342114053d4e4430a5cc79510b992a6d2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/ep/layer.py"
+    },
+    {
+      "bytes": 99356,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/experts.py",
+      "response_commit": null,
+      "sha256": "d8d069fabf3fb2d6f301e49eec3007e235a8ddea8403a54b12f9a95aa34d1619",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/experts.py"
+    },
+    {
+      "bytes": 12194,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/experts_runtime.py",
+      "response_commit": null,
+      "sha256": "cbb2b7ea0574af1765c492ea8dd6b88daef1eaa8d295e8cfd0a5119dccdf795c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/experts_runtime.py"
+    },
+    {
+      "bytes": 26702,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/front.py",
+      "response_commit": null,
+      "sha256": "2483acf55ea9da45db7d598882bc4cdfb147f18ffd728fe769617db50b07c3ba",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/front.py"
+    },
+    {
+      "bytes": 7140,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/prepared.py",
+      "response_commit": null,
+      "sha256": "ed6bec707f8b2748f6d6b65f2360be187ccd2865bacb05c277776979e0d6ac48",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/prepared.py"
+    },
+    {
+      "bytes": 11218,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/routing.py",
+      "response_commit": null,
+      "sha256": "1e56ace96e3ed012032923e3c8e4b6ffec524f80fdbdfb6e95c9843f7c172ed1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/routing.py"
+    },
+    {
+      "bytes": 30555,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/shared.py",
+      "response_commit": null,
+      "sha256": "90b83a1977c29b227855c0f37ddd377c18924eb0fce85eb54ea608e2a5a88394",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/shared.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/__init__.py"
+    },
+    {
+      "bytes": 8071,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/chain.py",
+      "response_commit": null,
+      "sha256": "e5b9dea5d98be5e1d67d7d812399fefc3f98799a61f29148e85ba364fbf1f1d7",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/chain.py"
+    },
+    {
+      "bytes": 25958,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/experts.py",
+      "response_commit": null,
+      "sha256": "ba7a5c7c43c6c65575439d4d6d08e5f58753807a918a5f48e52ee49e5e033cc4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/experts.py"
+    },
+    {
+      "bytes": 26121,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/front_tp16.py",
+      "response_commit": null,
+      "sha256": "c16cbe1b5fe4399171d66d58de94fbdc093700c23cbae13b90fbd1e1ec2966ed",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/front_tp16.py"
+    },
+    {
+      "bytes": 15521,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/front_tp8.py",
+      "response_commit": null,
+      "sha256": "801664a3c1adec7841ccb4f07b6d64393128d479eca060fa5d224cff98acac2a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/small_batch/front_tp8.py"
+    },
+    {
+      "bytes": 51884,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/tail.py",
+      "response_commit": null,
+      "sha256": "a4b4c3ef0a88939e546d7a84f552cf0e52e3d9d04cf96da3aa97bf67786a17f1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/tail.py"
+    },
+    {
+      "bytes": 12415,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/tail_runtime.py",
+      "response_commit": null,
+      "sha256": "8387cd2a461a1caa344767ab561f551757f9606505afa6c7181c56bd4ee50183",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/tail_runtime.py"
+    },
+    {
+      "bytes": 24924,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/wide.py",
+      "response_commit": null,
+      "sha256": "d5c69a4e9522f32765ea977327225addc2adbd3a8859ef316a69cf3790248376",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/moe/wide.py"
+    },
+    {
+      "bytes": 107,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/__init__.py",
+      "response_commit": null,
+      "sha256": "e3c55cbb0d7a8bd47df6f3378835644645f5d3bc89b45793b5d5a02d013e5c58",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/__init__.py"
+    },
+    {
+      "bytes": 18382,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/consumer.py",
+      "response_commit": null,
+      "sha256": "68bc3a09f99936bcd2983d9ce550861af942fc5dd3bc68b00754c73ad2ec3adf",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/consumer.py"
+    },
+    {
+      "bytes": 8188,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/prepared.py",
+      "response_commit": null,
+      "sha256": "83db89fd3b007a67f3dabb026b8f4da36087ca64adf2d7a60122cbab644d2ffa",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/prepared.py"
+    },
+    {
+      "bytes": 21179,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/producer.py",
+      "response_commit": null,
+      "sha256": "589113b5f42d73de8c8aec3fa2839517880b5eb076c9fd6639af4825cc647e91",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/cutedsl/oproj/producer.py"
+    },
+    {
+      "bytes": 181,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/__init__.py",
+      "response_commit": null,
+      "sha256": "7188bccd2ed58cc7396ad076d0dcaa148d9bdafc1e2d54a3f8d4940daeb92a3c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/__init__.py"
+    },
+    {
+      "bytes": 36885,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/attention.py",
+      "response_commit": null,
+      "sha256": "c24619a7b77aa7e7d9ee54c8080f825962865cfb1e8aa1096c55eddf9bd44de9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/attention.py"
+    },
+    {
+      "bytes": 18317,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/comm.py",
+      "response_commit": null,
+      "sha256": "a0b1710174c916f520c8f1862be4e7932056390866e295a4e8fce18b202df2df",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/comm.py"
+    },
+    {
+      "bytes": 7415,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/linears.py",
+      "response_commit": null,
+      "sha256": "c13406332fdfbbc3b1874db4e3b4bb6867a2c394511e045673c0913265f0d471",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/linears.py"
+    },
+    {
+      "bytes": 21062,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/markov.py",
+      "response_commit": null,
+      "sha256": "4ee95b51c226ecdd6870b6505615cd98934d5c742a6b94effe42ec0003df7b2f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/markov.py"
+    },
+    {
+      "bytes": 15694,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/model.py",
+      "response_commit": null,
+      "sha256": "72d9eb5aa8480c9d60c13a1ad54aef2eafd4a1fb82c4d98ad396304c83e7dd53",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/drafter/model.py"
+    },
+    {
+      "bytes": 187,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/__init__.py",
+      "response_commit": null,
+      "sha256": "10712f1aaea985b1a6f20b903ddc517499ba4ba1c628aefa74f11f4650357290",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/__init__.py"
+    },
+    {
+      "bytes": 14079,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/context.py",
+      "response_commit": null,
+      "sha256": "5f3f48da5ef300d18e5b65a0a5a799dd4d19e3ab1155c5faa8197e298eea1cbf",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/context.py"
+    },
+    {
+      "bytes": 12792,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/kernels.py",
+      "response_commit": null,
+      "sha256": "7ab003084c36cf159fd00f2c3ee6d2c3fecb71c8e4896cfe137f848d314e9d93",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/kernels.py"
+    },
+    {
+      "bytes": 15135,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/state.py",
+      "response_commit": null,
+      "sha256": "f9398ce4f4cd0fa0c12b26776318f70a99b85f30af6f4b30d95aa0527b5b52ed",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/recoverssm/state.py"
+    },
+    {
+      "bytes": 10408,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/__init__.py",
+      "response_commit": null,
+      "sha256": "3f1c49c45de83f9059090bcb57e29046483422af2e41de51adf1a8e56ff2d115",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/__init__.py"
+    },
+    {
+      "bytes": 24267,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/decode.py",
+      "response_commit": null,
+      "sha256": "8c40f833465e317498279eb902fcb14cd3640b96bf961a0a57f9d4689d19a6e9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/decode.py"
+    },
+    {
+      "bytes": 12079,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/dep.py",
+      "response_commit": null,
+      "sha256": "1227b27987e9eb94175035b246ec8fd7c02eb7f3ed0e82b1cff434aa606d7101",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/dep.py"
+    },
+    {
+      "bytes": 11021,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/hybrid.py",
+      "response_commit": null,
+      "sha256": "ef361c94a850ffcf67d174c50a021d353aeb7e09bfbdab67b669e7690d71197a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/hybrid.py"
+    },
+    {
+      "bytes": 12187,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/prefetch.py",
+      "response_commit": null,
+      "sha256": "242f2f555e27536487ea53dc053dd1aaafa5248d247ac7086cf66b934088249b",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/prefetch.py"
+    },
+    {
+      "bytes": 20057,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/providers.py",
+      "response_commit": null,
+      "sha256": "33e544adaefcd647db769d5560ea65229625741f1a32b8b10dc9cd6373c994ce",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/runtime/providers.py"
+    },
+    {
+      "bytes": 3467,
+      "path": "runtime/vllm/models/kimi_k3/nvidia/specialized_decode/symm.py",
+      "response_commit": null,
+      "sha256": "a7ce8a6e0c16c69452b02c575c39592e31223946e8a21f5dc5931b691772d503",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/specialized_decode/symm.py"
+    },
+    {
+      "bytes": 1750,
+      "path": "runtime/vllm/third_party/flash_linear_attention/ops/op.py",
+      "response_commit": null,
+      "sha256": "456da84fd12411cf53c96a90dd4f78f49afb454c3d51d2c524ea8e7106fe8ae5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/third_party/flash_linear_attention/ops/op.py"
+    },
+    {
+      "bytes": 5531,
+      "path": "runtime/vllm/transformers_utils/configs/kimi_k3.py",
+      "response_commit": null,
+      "sha256": "1c5806ae98920a8b621983483913e05dabb9e7a65f2b6f7041837ffdc77a1e26",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/transformers_utils/configs/kimi_k3.py"
+    },
+    {
+      "bytes": 9351,
+      "path": "runtime/vllm/transformers_utils/configs/kimi_linear.py",
+      "response_commit": null,
+      "sha256": "448cdf08c638873f7458516e281880a0c1e80fdcd54a2cd4ad79e38d5e619ca3",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/transformers_utils/configs/kimi_linear.py"
+    }
+  ],
+  "header_selection": "all",
+  "model": "moonshotai/Kimi-K3",
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "purpose": "M0 evidence receipt; not a frozen product schema",
+  "requested_revision": "main",
+  "runtime": "vLLM v0.34.0",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "supplemented_at": "2026-11-27T02:19:56.856461+00:00",
+  "weight_payload_downloaded": false
+}
