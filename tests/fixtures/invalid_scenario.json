@@ -1,0 +1,14 @@
+{
+  "id": "invalid_length",
+  "phase": "decode",
+  "batch_size": 1,
+  "history_tokens": 16,
+  "current_tokens": 1,
+  "max_sequence_tokens": 16,
+  "target_tokens_per_second": 10.0,
+  "token_rate_scope": "single_request_all_generated_tokens",
+  "output_boundary": "logits",
+  "analysis_plan": "synthetic_invalid_boundary",
+  "formats_and_conditions": {},
+  "evidence": [{"status": "conditional", "reference": "tests/fixtures/invalid_scenario.json", "explanation": "有意使已有长度加当前 token 越界，应被拒绝。", "assumptions": []}]
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": "0.1.0-draft.1",
+  "contract_status": "draft",
+  "purpose": "synthetic_contract_test",
+  "semantic_coverage": "not_verified",
+  "snapshot": null,
+  "scenario": {
+    "id": "synthetic",
+    "phase": "decode",
+    "batch_size": 1,
+    "history_tokens": 4,
+    "current_tokens": 1,
+    "max_sequence_tokens": 16,
+    "target_tokens_per_second": 10.0,
+    "token_rate_scope": "single_request_all_generated_tokens",
+    "output_boundary": "logits",
+    "analysis_plan": "synthetic_matmul_contract_only",
+    "formats_and_conditions": {
+      "layout": {"value": "contiguous_unpadded_bf16", "reason": null}
+    },
+    "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "手写合成夹具，不代表 KIMI 3 的场景或模型图。", "assumptions": ["单个稠密矩阵乘，无偏置"]}]
+  },
+  "ir": {
+    "nodes": [
+      {"id": "synthetic", "label": "合成场景", "kind": "scenario", "parent_id": null, "layer_indices": [], "operator": null, "support": "represented", "unsupported_reason": null, "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "仅用于契约测试", "assumptions": []}]},
+      {"id": "decode", "label": "Decode", "kind": "phase", "parent_id": "synthetic", "layer_indices": [], "operator": null, "support": "represented", "unsupported_reason": null, "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "仅用于契约测试", "assumptions": []}]},
+      {"id": "layer0", "label": "合成层 0", "kind": "layer_group", "parent_id": "decode", "layer_indices": [0], "operator": null, "support": "represented", "unsupported_reason": null, "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "不代表真实 Transformer 层", "assumptions": []}]},
+      {"id": "linear", "label": "合成线性模块", "kind": "module", "parent_id": "layer0", "layer_indices": [], "operator": null, "support": "represented", "unsupported_reason": null, "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "仅用于契约测试", "assumptions": []}]},
+      {"id": "matmul", "label": "MatMul", "kind": "operator", "parent_id": "linear", "layer_indices": [], "operator": "linalg.matmul", "support": "represented", "unsupported_reason": null, "evidence": [{"status": "conditional", "reference": "docs/M1_ANALYSIS_SPEC.md#4", "explanation": "[1,4] × [4,3]，并未运行模型分析器", "assumptions": ["BF16 输入，FP32 累加"]}]}
+    ],
+    "tensors": [
+      {"id": "x", "shape": {"value": [1,4], "reason": null}, "stored_shape": {"value": [1,4], "reason": null}, "storage_dtype": {"value": "BF16", "reason": null}, "compute_dtype": {"value": "BF16", "reason": null}, "accumulation_dtype": {"value": "FP32", "reason": null}, "storage_id": "sx", "role": "input", "producer": null, "consumers": ["matmul"], "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "合成输入元数据，无真实 token 数据", "assumptions": []}]},
+      {"id": "w", "shape": {"value": [4,3], "reason": null}, "stored_shape": {"value": [4,3], "reason": null}, "storage_dtype": {"value": "BF16", "reason": null}, "compute_dtype": {"value": "BF16", "reason": null}, "accumulation_dtype": {"value": "FP32", "reason": null}, "storage_id": "sw", "role": "weight", "producer": null, "consumers": ["matmul"], "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "合成权重元数据，不含真实模型权重", "assumptions": []}]},
+      {"id": "y", "shape": {"value": [1,3], "reason": null}, "stored_shape": {"value": [1,3], "reason": null}, "storage_dtype": {"value": "BF16", "reason": null}, "compute_dtype": {"value": "BF16", "reason": null}, "accumulation_dtype": {"value": "FP32", "reason": null}, "storage_id": "sy", "role": "output", "producer": "matmul", "consumers": [], "evidence": [{"status": "conditional", "reference": "tests/fixtures/synthetic_decode.json", "explanation": "合成输出元数据", "assumptions": []}]}
+    ],
+    "storages": [
+      {"id": "sx", "category": "input_output", "capacity": {"value": 8, "unit": "B", "status": "known", "reason": null, "known_subtotal": null, "formula_ref": "F-STORAGE-1", "evidence": {"status": "conditional", "reference": "docs/M1_ANALYSIS_SPEC.md#4", "explanation": "手算 1×4×2 B", "assumptions": ["连续 BF16，无 padding"]}}},
+      {"id": "sw", "category": "weight", "capacity": {"value": 24, "unit": "B", "status": "known", "reason": null, "known_subtotal": null, "formula_ref": "F-STORAGE-1", "evidence": {"status": "conditional", "reference": "docs/M1_ANALYSIS_SPEC.md#4", "explanation": "手算 4×3×2 B", "assumptions": ["连续 BF16，无 padding"]}}},
+      {"id": "sy", "category": "input_output", "capacity": {"value": 6, "unit": "B", "status": "known", "reason": null, "known_subtotal": null, "formula_ref": "F-STORAGE-1", "evidence": {"status": "conditional", "reference": "docs/M1_ANALYSIS_SPEC.md#4", "explanation": "手算 1×3×2 B", "assumptions": ["连续 BF16，无 padding"]}}}
+    ],
+    "dependencies": []
+  },
+  "analysis": null,
+  "runtime_bindings": [],
+  "device_recommendation": {"status": "unavailable", "catalog_version": "empty-0.1.0-draft.1", "reason": "器件目录尚未填充；暂不提供具体型号适配建议。"}
+}

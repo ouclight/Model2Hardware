@@ -1,0 +1,433 @@
+"""Incremental KIMI 3 Decode adapter. Opaque regions are explicitly unsupported."""
+
+import math
+from pathlib import Path
+from typing import Any
+
+from model2hardware.analysis import partial_matmul_analysis
+from model2hardware.contracts import (
+    Artifact,
+    Evidence,
+    GraphNode,
+    KnownText,
+    Metric,
+    Scenario,
+    Shape,
+    Storage,
+    Tensor,
+    WorkloadIR,
+)
+from model2hardware.devices import empty_catalog, recommend
+from model2hardware.kimi3_ops import (
+    Ops,
+    attnres,
+    check_expansion_config,
+    dense,
+    kda,
+    mla,
+    moe,
+    norm,
+)
+from model2hardware.scenarios import make_kimi3_decode_scenario
+from model2hardware.snapshots import (
+    DEFAULT_MANIFEST,
+    RUNTIME_MODEL,
+    Kimi3Sources,
+    load_kimi3_sources,
+)
+
+FORMAT_REASON = "该 Tensor 的运行格式尚未核验；不能由全局 dtype 推定。"
+STORAGE_REASON = "物理布局、量化/物化及存储精度尚未接入，容量未知。"
+
+
+def _positive(config: dict[str, Any], name: str) -> int:
+    value = config.get(name)
+    if type(value) is not int or value <= 0:
+        raise ValueError(f"invalid positive model parameter: {name}")
+    return value
+
+
+def _layer_kinds(config: dict[str, Any]) -> list[tuple[str, str]]:
+    count = _positive(config, "num_hidden_layers")
+    linear = config["linear_attn_config"]
+    full, kda = linear["full_attn_layers"], linear["kda_layers"]
+    if any(type(i) is not int for i in [*full, *kda]):
+        raise ValueError("layer indices must be integers")
+    if sorted([*full, *kda]) != list(range(1, count + 1)):
+        raise ValueError("KDA/MLA layers must partition the layer list exactly")
+    dense = config["first_k_dense_replace"]
+    frequency = _positive(config, "moe_layer_freq")
+    if type(dense) is not int or not 0 <= dense <= count:
+        raise ValueError("invalid dense layer count")
+    if config.get("mla_use_nope") is not True or config.get("tie_word_embeddings") is not False:
+        raise ValueError("unsupported position/weight-sharing variant")
+    if config.get("hidden_act") != "situ" or config.get("num_nextn_predict_layers") != 0:
+        raise ValueError("unsupported activation or speculative branch")
+    return [
+        ("MLA" if i + 1 in full else "KDA", "MoE" if i >= dense and i % frequency == 0 else "dense")
+        for i in range(count)
+    ]
+
+
+class _Graph:
+    def __init__(self, sources: Kimi3Sources):
+        self.sources = sources
+        self.nodes: list[GraphNode] = []
+        self.tensors: dict[str, Tensor] = {}
+        self.storages: dict[str, Storage] = {}
+        self.matmul_dimensions: dict[str, tuple[int, int, int]] = {}
+        self.runtime_urls = {item.path: item.url for item in sources.snapshot.code_sources[0].files}
+        self.runtime_urls.update({item.path: item.url for item in sources.snapshot.files})
+
+    def evidence(self, explanation: str, source: str = RUNTIME_MODEL) -> Evidence:
+        return Evidence(
+            status="conditional",
+            reference=self.runtime_urls[source],
+            explanation=explanation,
+            assumptions=["固定快照、单 token、未分片逻辑数据流；非 kernel trace 或实际物理布局。"],
+        )
+
+    def node(
+        self,
+        node_id: str,
+        parent: str | None,
+        label: str,
+        kind: str,
+        *,
+        operator: str | None = None,
+        reason: str | None = None,
+        layers: list[int] | None = None,
+        source: str = RUNTIME_MODEL,
+    ) -> str:
+        self.nodes.append(
+            GraphNode.model_validate(
+                {
+                    "id": node_id,
+                    "parent_id": parent,
+                    "label": label,
+                    "kind": kind,
+                    "operator": operator,
+                    "support": "unsupported" if reason else "represented",
+                    "unsupported_reason": reason,
+                    "layer_indices": layers or [],
+                    "evidence": [self.evidence(reason or label, source).model_dump()],
+                }
+            )
+        )
+        return node_id
+
+    def tensor(
+        self,
+        tensor_id: str,
+        shape: list[int] | None,
+        producer: str | None,
+        *,
+        role: str = "intermediate",
+        category: str = "activation",
+        storage_id: str | None = None,
+        source: str = RUNTIME_MODEL,
+    ) -> str:
+        if tensor_id in self.tensors:
+            raise ValueError("duplicate generated tensor")
+        storage_id = storage_id or tensor_id + ".storage"
+        evidence = self.evidence("逻辑维度来自配置/调用边界；物理格式仍待核验。", source)
+        if storage_id not in self.storages:
+            self.storages[storage_id] = Storage.model_validate(
+                {
+                    "id": storage_id,
+                    "category": category,
+                    "capacity": Metric(
+                        value=None,
+                        unit="B",
+                        status="unknown",
+                        reason=STORAGE_REASON,
+                        known_subtotal=None,
+                        formula_ref=None,
+                        evidence=evidence,
+                    ).model_dump(),
+                }
+            )
+        unknown = KnownText(value=None, reason=FORMAT_REASON).model_dump()
+        self.tensors[tensor_id] = Tensor.model_validate(
+            {
+                "id": tensor_id,
+                "shape": Shape(
+                    value=shape, reason=None if shape is not None else "区域内部元数据尚未展开。"
+                ).model_dump(),
+                "stored_shape": Shape(value=None, reason=STORAGE_REASON).model_dump(),
+                "storage_dtype": unknown,
+                "compute_dtype": unknown,
+                "accumulation_dtype": unknown,
+                "storage_id": storage_id,
+                "role": role,
+                "producer": producer,
+                "consumers": [],
+                "evidence": [evidence.model_dump()],
+            }
+        )
+        return tensor_id
+
+    def op(
+        self,
+        parent: str,
+        name: str,
+        label: str,
+        operator: str,
+        inputs: list[str],
+        output_shape: list[int] | None,
+        *,
+        reason: str | None = None,
+        source: str = RUNTIME_MODEL,
+    ) -> str:
+        op_id = self.node(
+            parent + "." + name,
+            parent,
+            label,
+            "operator",
+            operator=operator,
+            reason=reason,
+            source=source,
+        )
+        for input_id in dict.fromkeys(inputs):
+            self.tensors[input_id].consumers.append(op_id)
+        return self.tensor(op_id + ".out", output_shape, op_id, source=source)
+
+    def module(self, parent: str, name: str, label: str) -> str:
+        return self.node(parent + "." + name, parent, label, "module")
+
+    def opaque(
+        self,
+        parent: str,
+        name: str,
+        label: str,
+        inputs: list[str],
+        shape: list[int] | None,
+        reason: str,
+        source: str = RUNTIME_MODEL,
+    ) -> str:
+        module = self.module(parent, name, label)
+        return self.op(
+            module,
+            "unexpanded",
+            label + "（尚未展开）",
+            "unexpanded." + name,
+            inputs,
+            shape,
+            reason=reason,
+            source=source,
+        )
+
+    def matmul(
+        self,
+        module: str,
+        name: str,
+        input_id: str,
+        k: int,
+        n: int,
+        *,
+        source: str = RUNTIME_MODEL,
+    ) -> str:
+        shape = self.tensors[input_id].shape.value
+        if shape is None or shape[-1] != k:
+            raise ValueError("projection input shape mismatch")
+        weight = self.tensor(
+            module + "." + name + ".weight",
+            [k, n],
+            None,
+            role="weight",
+            category="weight",
+            source=source,
+        )
+        output = self.op(
+            module,
+            name,
+            f"{name}: [...,{k}] × [{k},{n}]",
+            "matmul",
+            [input_id, weight],
+            [*shape[:-1], n],
+            source=source,
+        )
+        self.matmul_dimensions[output.removesuffix(".out")] = (math.prod(shape[:-1]), k, n)
+        return output
+
+    def state(
+        self, attention: str, name: str, before: list[int], after: list[int], source: str
+    ) -> None:
+        op_id = attention.removesuffix(".out")
+        storage = op_id + "." + name + ".storage"
+        state_input = self.tensor(
+            op_id + "." + name + ".before",
+            before,
+            None,
+            role="state_input",
+            category="persistent_state",
+            storage_id=storage,
+            source=source,
+        )
+        self.tensors[state_input].consumers.append(op_id)
+        self.tensor(
+            op_id + "." + name + ".after",
+            after,
+            op_id,
+            role="state_output",
+            category="persistent_state",
+            storage_id=storage,
+            source=source,
+        )
+
+
+def _check_scenario(scenario: Scenario, sources_root: Path) -> Scenario:
+    scenario = Scenario.model_validate(scenario.model_dump())
+    baseline = make_kimi3_decode_scenario(
+        sources_root=sources_root,
+        target_tokens_per_second=scenario.target_tokens_per_second,
+        history_tokens=scenario.history_tokens,
+    )
+    for field in (
+        "phase",
+        "batch_size",
+        "current_tokens",
+        "max_sequence_tokens",
+        "output_boundary",
+        "analysis_plan",
+        "token_rate_scope",
+    ):
+        if getattr(scenario, field) != getattr(baseline, field):
+            raise ValueError("scenario differs from the supported KIMI baseline")
+    supplied = {name: item.value for name, item in scenario.formats_and_conditions.items()}
+    expected = {name: item.value for name, item in baseline.formats_and_conditions.items()}
+    if supplied != expected:
+        raise ValueError("format overrides are not supported by this partial adapter")
+    return scenario
+
+
+def build_kimi3_decode(
+    scenario: Scenario,
+    *,
+    sources_root: Path = Path("sources"),
+    manifest_path: Path = DEFAULT_MANIFEST,
+) -> Artifact:
+    sources = load_kimi3_sources(sources_root, manifest_path)
+    scenario = _check_scenario(scenario, sources_root)
+    config = sources.text_config
+    kinds = _layer_kinds(config)
+    check_expansion_config(config)
+    hidden = _positive(config, "hidden_size")
+    vocab = _positive(config, "vocab_size")
+    intermediate = _positive(config, "intermediate_size")
+    block_size = _positive(config, "attn_res_block_size")
+    linear = config["linear_attn_config"]
+    for name in ("num_heads", "head_dim", "short_conv_kernel_size"):
+        _positive(linear, name)
+    _positive(config, "kv_lora_rank")
+    _positive(config, "qk_rope_head_dim")
+    hidden_shape = [1, 1, hidden]
+    graph = _Graph(sources)
+    root = graph.node(scenario.id, None, "KIMI 3 Decode 部分分析", "scenario")
+    phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
+    token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
+    meta = Ops(graph, graph.module(phase, "metadata", "Decode 元数据"), RUNTIME_MODEL)
+    length = meta.op(
+        "history",
+        "scenario_constant",
+        [],
+        [1],
+        f"场景历史长度 S={scenario.history_tokens}，不含当前 token",
+    )
+    position = meta.unary("position", "identity", length, "当前逻辑位置 = S")
+    valid = meta.unary("length", "add_scalar", length, "本步有效长度 = S + 1")
+    metadata = meta.op(
+        "addressing",
+        "unexpanded.cache_addressing",
+        [position, valid],
+        [1],
+        "物理分页、slot mapping 和 KDA 状态索引待运行条件核验",
+        reason="逻辑位置与有效长度已展开；分页、slot mapping/状态寻址仍未指定，不补造物理地址。",
+    )
+    embed = graph.module(phase, "embedding", "Embedding")
+    weight = graph.tensor(
+        embed + ".weight", [vocab, hidden], None, role="weight", category="weight"
+    )
+    prefix = graph.op(
+        embed, "lookup", "Embedding lookup", "embedding_lookup", [token, weight], hidden_shape
+    )
+    blocks: list[str] = []
+    for index, (attention_kind, ffn_kind) in enumerate(kinds):
+        layer = graph.node(
+            phase + f".layer.{index:03d}",
+            phase,
+            f"Layer {index} · {attention_kind} + {ffn_kind}",
+            "layer_group",
+            layers=[index],
+        )
+        pre = attnres(graph, layer, "pre_attention", prefix, blocks, config)
+        writes_block = index % block_size == 0
+        if writes_block:
+            # Save the pre-attention PREFIX, not the normalized attention input.
+            writer = graph.module(layer, "block_write", "保存当前跨层块")
+            blocks.append(
+                graph.op(writer, "copy", "写入原始 prefix", "block_write", [prefix], hidden_shape)
+            )
+        if attention_kind == "KDA":
+            attention = kda(graph, layer, pre, metadata, config)
+        else:
+            attention = mla(graph, layer, pre, metadata, scenario.history_tokens, config)
+        update = Ops(
+            graph,
+            graph.module(layer, "attention_prefix", "Attention 后 prefix 更新"),
+            RUNTIME_MODEL,
+        )
+        post_prefix = (
+            update.unary("reset", "identity", attention, "块边界：以 attention 结果重置 prefix")
+            if writes_block
+            else update.op("add", "add", [prefix, attention], hidden_shape, "prefix + attention")
+        )
+        post = attnres(graph, layer, "pre_ffn", post_prefix, blocks, config)
+        if ffn_kind == "dense":
+            ffn = dense(
+                Ops(graph, graph.module(layer, "ffn", "Dense MLP"), RUNTIME_MODEL),
+                post,
+                intermediate,
+                config,
+            )
+        else:
+            ffn = moe(graph, layer, post, config)
+        residual = graph.module(layer, "residual", "FFN 后 prefix 更新")
+        prefix = graph.op(
+            residual, "add", "Prefix + FFN", "elementwise_add", [post_prefix, ffn], hidden_shape
+        )
+    final = attnres(graph, phase, "final_attnres", prefix, blocks, config, output_norm=False)
+    output = Ops(graph, graph.module(phase, "output", "输出归一化"), RUNTIME_MODEL)
+    normalized = norm(output, "final_norm", final, config["rms_norm_eps"])
+    head = graph.module(phase, "lm_head", "LM head")
+    raw_logits = graph.matmul(head, "projection", normalized, hidden, vocab)
+    logits = graph.opaque(
+        phase,
+        "logits_processing",
+        "Logits 输出处理",
+        [raw_logits],
+        [1, 1, vocab],
+        "具体输出转换/后处理与运行条件尚未展开，不能继承示例的 FP32 标注。",
+    )
+    graph.tensors[logits].role = "output"
+    sampling = graph.module(phase, "sampling", "Greedy 生成边界")
+    next_token = graph.op(sampling, "argmax", "Argmax", "argmax", [logits], [1, 1])
+    graph.tensors[next_token].role = "output"
+    ir = WorkloadIR(
+        nodes=graph.nodes,
+        tensors=list(graph.tensors.values()),
+        storages=list(graph.storages.values()),
+        dependencies=[],
+    )
+    return Artifact(
+        schema_version="0.1.0-draft.1",
+        contract_status="draft",
+        purpose="model_analysis",
+        semantic_coverage="not_verified",
+        snapshot=sources.snapshot,
+        scenario=scenario,
+        ir=ir,
+        analysis=partial_matmul_analysis(ir, graph.matmul_dimensions),
+        runtime_bindings=[],
+        device_recommendation=recommend(empty_catalog()),
+    )

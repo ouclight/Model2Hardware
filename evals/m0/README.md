@@ -9,12 +9,12 @@
 在仓库根目录执行以下命令；已有缓存时不需要联网或依赖临时目录：
 
 ```bash
-python3 evals/m0/collect_kimi3.py \
+.venv/bin/python evals/m0/collect_kimi3.py \
   --directory evals/m0/baselines/kimi3-c7945ea0 --sources-root sources --verify
-python3 evals/m0/inspect_kimi3.py \
+.venv/bin/python evals/m0/inspect_kimi3.py \
   --directory evals/m0/baselines/kimi3-c7945ea0 --sources-root sources \
   --report-directory outputs/m0/kimi3-c7945ea0
-python3 -m unittest discover -s evals/m0 -p 'test_*.py' -v
+.venv/bin/python -m unittest discover -s evals/m0 -p 'test_*.py' -v
 ```
 
 核验脚本会重写指定目录下同名的五个分析文件；如需保留先前分析结果，使用新的 `--report-directory`。来源缓存和 `outputs/` 的分析产物不提交 Git，来源收据和复现工具入库。允许 AI 读取非敏感分析结果；`outputs/private/`、私有输入和密钥等仍禁止读取。
@@ -25,9 +25,9 @@ Git clone 不带原始缓存。缺少本地资料时，先在新临时目录采�
 
 ```bash
 m0_evidence_dir=$(mktemp -d /tmp/model2hardware-m0-XXXXXX)
-python3 evals/m0/collect_kimi3.py --directory "$m0_evidence_dir" \
+.venv/bin/python evals/m0/collect_kimi3.py --directory "$m0_evidence_dir" \
   --revision c7945ea0e737dcaddd22c68ddb7639b1407c081c --headers all
-python3 evals/m0/collect_kimi3.py --directory "$m0_evidence_dir" \
+.venv/bin/python evals/m0/collect_kimi3.py --directory "$m0_evidence_dir" \
   --supplement-runtime \
   vllm/transformers_utils/configs/kimi_linear.py \
   vllm/model_executor/layers/mamba/mamba_utils.py \
@@ -35,12 +35,12 @@ python3 evals/m0/collect_kimi3.py --directory "$m0_evidence_dir" \
   vllm/model_executor/layers/mamba/ops/causal_conv1d.py \
   vllm/third_party/flash_linear_attention/ops/op.py \
   vllm/config/cache.py
-python3 evals/m0/collect_kimi3.py --directory "$m0_evidence_dir" --verify
+.venv/bin/python evals/m0/collect_kimi3.py --directory "$m0_evidence_dir" --verify
 mkdir -p evals/m0/baselines
 m0_receipt_dir=$(mktemp -d evals/m0/baselines/kimi3-reacquired-XXXXXX)
-python3 evals/m0/stage_kimi3.py --directory "$m0_evidence_dir" \
+.venv/bin/python evals/m0/stage_kimi3.py --directory "$m0_evidence_dir" \
   --sources-root sources --receipt-directory "$m0_receipt_dir"
-python3 evals/m0/inspect_kimi3.py --directory "$m0_receipt_dir" \
+.venv/bin/python evals/m0/inspect_kimi3.py --directory "$m0_receipt_dir" \
   --sources-root sources --report-directory outputs/m0/kimi3-reacquired
 ```
 
@@ -66,4 +66,4 @@ python3 evals/m0/inspect_kimi3.py --directory "$m0_receipt_dir" \
 
 来源清单可含获取时间，数值产物不含随机数和时间戳；对同一已保存证据重复离线检查，应产生相同的分析文件。新采集的报告会引用新的收据哈希，需要将来源记录变化与数值变化分开比较。
 
-本轮以 Python 3.13.13 执行标准库测试；项目正式 Python 3.12 与 pytest/ruff/mypy 环境由 M1 建立。本目录不安装推理框架、GPU 依赖、模型权重或新的产品依赖。
+首次 M0 核验使用 Python 3.13.13；2026-11-30 已用项目 `.venv` 的 Python 3.12.14 重跑来源/元数据核验及测试，五个分析文件与原报告逐字节一致。新环境先按 `docs/DEVELOPMENT.md` 建立 `.venv`，也可通过 `make preflight` 统一验证。本目录不安装推理框架、GPU 依赖、模型权重或新的产品依赖。
