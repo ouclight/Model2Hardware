@@ -10,6 +10,7 @@ import pytest
 
 from model2hardware import scenarios, snapshots
 from model2hardware.analysis import dense_matmul_counts, partial_matmul_analysis
+from model2hardware.checkpoint import INDEX
 from model2hardware.cli import MAX_INPUT_BYTES, json_text, main
 from model2hardware.contracts import Artifact, KnownText, Scenario
 from model2hardware.exports import nodes_csv
@@ -72,7 +73,7 @@ def tiny_sources(tmp_path, monkeypatch):
     for category, files, base in (
         (
             "model",
-            snapshots.MODEL_FILES,
+            (*snapshots.MODEL_FILES, INDEX),
             f"models/{scenarios.MODEL_REPOSITORY}/{scenarios.MODEL_COMMIT}",
         ),
         ("runtime", snapshots.RUNTIME_FILES, f"runtimes/vllm/{snapshots.RUNTIME_COMMIT}"),
@@ -81,6 +82,8 @@ def tiny_sources(tmp_path, monkeypatch):
             content = (
                 json.dumps({"text_config": config}).encode()
                 if name == "config.json"
+                else b'{"metadata":{"total_size":0},"weight_map":{}}'
+                if name == INDEX
                 else b'raise RuntimeError("synthetic source must never execute")\n'
             )
             path = root / base / name
@@ -129,7 +132,7 @@ def test_verified_subset_and_snapshot(tiny_sources):
     loaded = snapshots.load_kimi3_sources(root, manifest)
     assert loaded.snapshot.repository == scenarios.MODEL_REPOSITORY
     assert loaded.snapshot.commit == scenarios.MODEL_COMMIT
-    assert [f.path for f in loaded.snapshot.files] == list(snapshots.MODEL_FILES)
+    assert [f.path for f in loaded.snapshot.files] == [*snapshots.MODEL_FILES, INDEX]
     runtime = loaded.snapshot.code_sources[0]
     assert runtime.commit == snapshots.RUNTIME_COMMIT
     assert [f.path for f in runtime.files] == list(snapshots.RUNTIME_FILES)
@@ -322,16 +325,26 @@ def test_unknown_rollup_and_no_double_count(tiny_sources):
     root = artifact.scenario.id
     assert rows[root, "macs"].metric.value is None
     assert rows[root, "macs"].metric.status == "incomplete"
-    expected = 448 + 9 * 400 + 4 * 152 + 12 * 248
+    ordinary = 448 + 9 * 400 + 4 * 152 + 12 * 248
+    # Independently: two state matvecs per KDA, four latent MLA contractions,
+    # three projections for each selected expert (not all five resident experts).
+    expected = ordinary + 9 * (2 * 2 * 4 * 4) + 4 * (12 + 60 + 36 + 12) + 12 * (3 * 2 * 4 * 3)
     assert rows[root, "macs"].metric.known_subtotal == expected
-    assert rows[root, "flops"].metric.known_subtotal == 2 * expected
+    assert rows[root, "flops"].metric.known_subtotal > 2 * expected
     for name in (root, root + ".decode"):
         assert rows[name, "macs"].metric.known_subtotal == expected
     dense = root + ".decode.layer.000.ffn"
-    assert rows[dense, "macs"].metric.known_subtotal == 288
-    assert rows[dense, "macs"].metric.value is None  # SiTU has not been counted.
+    assert rows[dense, "macs"].metric.value == 288
+    assert rows[dense, "flops"].metric.value == 576 + 6 * 12  # SiTU scalar arithmetic.
     assert all(row.precision.value is None for row in rows.values())
-    assert {row.name for row in rows.values()} == {"macs", "flops"}
+    assert {row.name for row in rows.values()} == {
+        "macs",
+        "flops",
+        "special_operations",
+        "resident_capacity",
+        "logical_read",
+        "logical_write",
+    }
 
 
 def test_unregistered_matmul_is_unknown_not_zero(tiny_sources):
@@ -374,10 +387,10 @@ def test_rate_changes_do_not_change_workload_and_replay_is_deterministic(tiny_so
 def test_csv_matches_json_and_preserves_unknowns(tiny_sources):
     artifact = build(tiny_sources)
     rows = list(csv.DictReader(io.StringIO(nodes_csv(artifact))))
-    assert len(rows) == len(artifact.ir.nodes) * 2
+    assert len(rows) == len(artifact.analysis.metrics)
     root = rows[0]
     assert root["value"] == "" and root["status"] == "incomplete"
-    assert root["known_subtotal"] == str(448 + 9 * 400 + 4 * 152 + 12 * 248)
+    assert root["known_subtotal"] == "9552"  # Ordinary + KDA + latent MLA + selected experts.
     assert root["precision"] == "" and root["precision_reason"]
     assert root["semantic_coverage"] == "not_verified"
     for row, metric in zip(rows, artifact.analysis.metrics, strict=True):

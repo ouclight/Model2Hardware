@@ -6,6 +6,13 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from model2hardware.checkpoint import (
+    INDEX,
+    Checkpoint,
+    assemble_checkpoint,
+    parse_header,
+    parse_index,
+)
 from model2hardware.contracts import ModelSnapshot, SourceFile, SourceSnapshot
 from model2hardware.scenarios import MODEL_COMMIT, MODEL_REPOSITORY
 
@@ -26,6 +33,11 @@ RUNTIME_RECURRENCE = "vllm/models/kimi_k3/nvidia/ops/third_party/kda/fused_recur
 RUNTIME_ATTNRES = "vllm/models/kimi_k3/nvidia/ops/attn_res.py"
 RUNTIME_ACTIVATION = "vllm/model_executor/layers/activation.py"
 RUNTIME_CONV = "vllm/model_executor/layers/mamba/ops/causal_conv1d.py"
+RUNTIME_CACHE_CONFIG = "vllm/config/cache.py"
+RUNTIME_DECODE_ENTRY = "vllm/models/kimi_k3/nvidia/specialized_decode/runtime/__init__.py"
+RUNTIME_MLA_INSERT = "vllm/models/kimi_k3/nvidia/ops/fused_mla_key_concat_kv_cache.py"
+# Kept separate: legacy model artifacts must retain their original source inventory.
+BASELINE_RUNTIME_FILES = (RUNTIME_CACHE_CONFIG, RUNTIME_DECODE_ENTRY, RUNTIME_MLA_INSERT)
 MODEL_LINEAR = "modeling_kimi_linear.py"
 RUNTIME_FILES = (
     RUNTIME_MODEL,
@@ -60,9 +72,10 @@ class Kimi3Sources:
 
     snapshot: ModelSnapshot
     text_config: dict[str, Any]
+    checkpoint: Checkpoint | None = None
 
 
-def load_kimi3_sources(sources_root: Path, manifest_path: Path = DEFAULT_MANIFEST) -> Kimi3Sources:
+def _manifest_records(manifest_path: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     receipt = json.loads(_read_verified(manifest_path, MANIFEST_SHA256, 1024 * 1024))
     if (
         receipt["model"] != MODEL_REPOSITORY
@@ -74,6 +87,41 @@ def load_kimi3_sources(sources_root: Path, manifest_path: Path = DEFAULT_MANIFES
     records = {item["path"]: item for item in receipt["files"]}
     if len(records) != len(receipt["files"]):
         raise ValueError("duplicate evidence path")
+    return receipt, records
+
+
+def load_kimi3_runtime_baseline_evidence(
+    sources_root: Path, manifest_path: Path = DEFAULT_MANIFEST
+) -> list[SourceFile]:
+    """Verify the additional, pinned audit evidence without changing old snapshots."""
+    receipt, records = _manifest_records(manifest_path)
+    result: list[SourceFile] = []
+    for name in BASELINE_RUNTIME_FILES:
+        record = records.get("runtime/" + name)
+        if record is None:
+            raise ValueError("required baseline evidence is absent from the receipt")
+        source = SourceFile(
+            path=name,
+            url=record["url"],
+            sha256=record["sha256"],
+            size_bytes=record["bytes"],
+            collected_at=record.get("collected_at", receipt["collected_at"]),
+        )
+        if source.size_bytes > 1024 * 1024:
+            raise ValueError("baseline evidence exceeds bounded input limit")
+        content = _read_verified(
+            sources_root / "runtimes" / "vllm" / RUNTIME_COMMIT / name,
+            source.sha256,
+            source.size_bytes,
+        )
+        if len(content) != source.size_bytes:
+            raise ValueError("baseline evidence length differs from receipt")
+        result.append(source)
+    return result
+
+
+def load_kimi3_sources(sources_root: Path, manifest_path: Path = DEFAULT_MANIFEST) -> Kimi3Sources:
+    receipt, records = _manifest_records(manifest_path)
     model_files: list[SourceFile] = []
     runtime_files: list[SourceFile] = []
     text_config: dict[str, Any] = {}
@@ -99,6 +147,43 @@ def load_kimi3_sources(sources_root: Path, manifest_path: Path = DEFAULT_MANIFES
             destination.append(source)
             if category == "model" and name == "config.json":
                 text_config = json.loads(content)["text_config"]
+
+    model_base = sources_root / f"models/{MODEL_REPOSITORY}/{MODEL_COMMIT}"
+    checkpoint_files: dict[str, SourceFile] = {}
+
+    def metadata_file(logical: str, name: str, limit: int) -> bytes:
+        record = records.get(logical)
+        if record is None:
+            raise ValueError("required checkpoint evidence is absent from the receipt")
+        if (
+            logical.startswith("headers/")
+            and record.get("scope") != "header_only_not_weight_payload"
+        ):
+            raise ValueError("checkpoint evidence must be header-only")
+        source = SourceFile(
+            path=name,
+            url=record["url"],
+            sha256=record["sha256"],
+            size_bytes=record["bytes"],
+            collected_at=record.get("collected_at", receipt["collected_at"]),
+        )
+        if source.size_bytes > limit:
+            raise ValueError("checkpoint metadata exceeds bounded input limit")
+        raw = _read_verified(model_base / name, source.sha256, source.size_bytes)
+        if len(raw) != source.size_bytes:
+            raise ValueError("checkpoint evidence length differs from receipt")
+        checkpoint_files[name] = source
+        model_files.append(source)
+        return raw
+
+    mapping, total = parse_index(metadata_file("model/" + INDEX, INDEX, 128 * 1024 * 1024))
+    if len(set(mapping.values())) > 1024:
+        raise ValueError("too many checkpoint shards")
+    headers = {}
+    for shard in sorted(set(mapping.values())):
+        name = "headers/" + shard + ".header"
+        headers[shard] = parse_header(metadata_file(name, name, 16 * 1024 * 1024), name)
+    checkpoint = assemble_checkpoint(mapping, total, headers, checkpoint_files)
     return Kimi3Sources(
         snapshot=ModelSnapshot(
             provider="huggingface",
@@ -117,4 +202,5 @@ def load_kimi3_sources(sources_root: Path, manifest_path: Path = DEFAULT_MANIFES
             ],
         ),
         text_config=text_config,
+        checkpoint=checkpoint,
     )

@@ -49,6 +49,10 @@ class Ops:
         *,
         fp32: bool = False,
         reason: str | None = None,
+        contraction: str | None = None,
+        reduction_axes: tuple[int, ...] | None = None,
+        integer: bool = False,
+        parameter_independent: bool = False,
     ) -> str:
         result = self.g.op(
             self.module,
@@ -59,6 +63,10 @@ class Ops:
             shape,
             source=self.source,
             reason=reason,
+            contraction=contraction,
+            reduction_axes=reduction_axes,
+            integer=integer,
+            parameter_independent=parameter_independent,
         )
         if fp32:
             tensor = self.g.tensors[result]
@@ -133,6 +141,7 @@ def norm(
         reduced,
         "最后一维 mean(x*x)" if mean else "最后一维 sum(x*x)",
         fp32=fp32,
+        reduction_axes=(-1,),
     )
     epsilon = p.op(
         "epsilon",
@@ -141,6 +150,7 @@ def norm(
         reduced,
         f"归约值 + eps={eps}",
         fp32=fp32,
+        parameter_independent=True,
         reason=(
             "固定 vLLM 的外部 RMSNorm 默认 eps 尚未采集，不以 HF 配置替代。"
             if eps is None
@@ -159,10 +169,14 @@ def softmax(ops: Ops, name: str, x: str, *, fp32: bool = False) -> str:
     p = Ops(ops.g, ops.g.module(ops.module, name, "Softmax（最后一维）"), ops.source)
     shape = p.shape(x)
     reduced = [*shape[:-1], 1]
-    maximum = p.op("max", "reduce_max", [x], reduced, "max(x, axis=-1)", fp32=fp32)
+    maximum = p.op(
+        "max", "reduce_max", [x], reduced, "max(x, axis=-1)", fp32=fp32, reduction_axes=(-1,)
+    )
     shifted = p.op("shift", "subtract", [x, maximum], shape, "x - max(x)", fp32=fp32)
     exp = p.unary("exp", "exp", shifted, "exp(x - max)", fp32=fp32)
-    total = p.op("sum", "reduce_sum", [exp], reduced, "sum(exp, axis=-1)", fp32=fp32)
+    total = p.op(
+        "sum", "reduce_sum", [exp], reduced, "sum(exp, axis=-1)", fp32=fp32, reduction_axes=(-1,)
+    )
     return p.op("divide", "divide", [exp, total], shape, "exp / sum(exp)", fp32=fp32)
 
 
@@ -236,6 +250,7 @@ def attnres(
             [1, 1, len(blocks) + 1],
             "沿 hidden 维求和，保留 source 维",
             fp32=True,
+            reduction_axes=(-1,),
         )
         probs = softmax(p, "softmax", scores, fp32=True)
         broadcast = p.view("weights_view", probs, [1, 1, len(blocks) + 1, 1])
@@ -247,7 +262,15 @@ def attnres(
             "softmax 权重乘原始 values（不是归一化 values）",
             fp32=True,
         )
-        mixed = p.op("mix", "reduce_sum", [weighted], [1, 1, hidden], "沿 source 维归约", fp32=True)
+        mixed = p.op(
+            "mix",
+            "reduce_sum",
+            [weighted],
+            [1, 1, hidden],
+            "沿 source 维归约",
+            fp32=True,
+            reduction_axes=(-2,),
+        )
     else:
         mixed = p.unary(
             "prefix_only", "identity", prefix, "无历史块：跳过打分与 softmax，取 prefix"
@@ -311,7 +334,14 @@ def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any
         conv.shape(window),
         "逐通道 window * conv_weight",
     )
-    summed = conv.op("sum", "reduce_sum", [products], [1, 3, h, d], "沿卷积窗口归约；无 bias")
+    summed = conv.op(
+        "sum",
+        "reduce_sum",
+        [products],
+        [1, 3, h, d],
+        "沿卷积窗口归约；无 bias",
+        reduction_axes=(-1,),
+    )
     sig = conv.unary("sigmoid", "sigmoid", summed, "sigmoid(conv)")
     activated = conv.op(
         "silu", "multiply", [summed, sig], conv.shape(summed), "SiLU(conv) = conv * sigmoid(conv)"
@@ -340,7 +370,7 @@ def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any
     graph.tensors[a_log].evidence.append(
         graph.evidence(
             "A_log 逻辑长度为配置头数；checkpoint 可能含填充尾部，"
-            "加载器按头数 narrow。stored_shape 仍待权重头部接入，不改为 128 头。",
+            "加载器按头数 narrow。checkpoint 原始 shape 见后续绑定证据，不改为 128 头。",
             RUNTIME_KDA,
         )
     )
@@ -381,7 +411,13 @@ def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any
         fp32=True,
     )
     predicted = r.op(
-        "prediction", "state_matvec", [decayed, k], shape, "每头 state[V,K] @ k[K]", fp32=True
+        "prediction",
+        "state_matvec",
+        [decayed, k],
+        shape,
+        "每头 state[V,K] @ k[K]",
+        fp32=True,
+        contraction="bhvk,bthk->bthv",
     )
     error = r.op("error", "subtract", [v, predicted], shape, "v - decayed_state @ k", fp32=True)
     delta = r.op("delta", "multiply", [error, beta], shape, "beta * prediction_error", fp32=True)
@@ -399,6 +435,7 @@ def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any
         shape,
         "updated_state[V,K] @ scaled_q[K]",
         fp32=True,
+        contraction="bhvk,bthk->bthv",
     )
     result = r.unary("cast_back", "cast", result, "递推输出转调用方格式，写回状态的格式独立")
     output_gate = p.projection("g_proj", x, packed)
@@ -454,6 +491,7 @@ def mla(
         [q_nope, uk],
         [1, 1, h, rank],
         "逐头 q_nope @ W_UK；NoPE → latent",
+        contraction="bthk,hkn->bthn",
     )
     query = p.op(
         "q_concat",
@@ -500,6 +538,7 @@ def mla(
         [query, readable],
         [1, 1, h, history + 1],
         "每头 latent query @ cache^T；全部 S+1 个有效位置",
+        contraction="bthd,bsd->bths",
     )
     scores = p.unary(
         "score_scale", "scale", scores, f"scores * ({nope}+{shared})**(-0.5)，不是 latent 维缩放"
@@ -519,10 +558,20 @@ def mla(
         "只取缓存 latent 部分作为 V，共享 K 分量不参与 PV",
     )
     context = p.op(
-        "pv", "batched_matmul", [probs, values], [1, 1, h, rank], "softmax(scores) @ latent_values"
+        "pv",
+        "batched_matmul",
+        [probs, values],
+        [1, 1, h, rank],
+        "softmax(scores) @ latent_values",
+        contraction="bths,bsr->bthr",
     )
     result = p.op(
-        "v_expand", "batched_matmul", [context, uv], [1, 1, h, vdim], "逐头 latent_context @ W_UV"
+        "v_expand",
+        "batched_matmul",
+        [context, uv],
+        [1, 1, h, vdim],
+        "逐头 latent_context @ W_UV",
+        contraction="bthk,hkn->bthn",
     )
     result = p.view("flatten", result, [1, 1, h * vdim])
     gate = p.projection("g_proj", x, h * vdim)
@@ -558,7 +607,9 @@ def moe(graph: _Graph, parent: str, x: str, config: dict[str, Any]) -> str:
         [1, 1, top],
         "按索引读取原 sigmoid 分数，不能读取 corrected 分数",
     )
-    denominator = router.op("sum", "reduce_sum", [weights], [1, 1, 1], "sum(selected_scores)")
+    denominator = router.op(
+        "sum", "reduce_sum", [weights], [1, 1, 1], "sum(selected_scores)", reduction_axes=(-1,)
+    )
     denominator = router.op(
         "epsilon", "add_scalar", [denominator], [1, 1, 1], "denominator + 1e-20（官方参考语义）"
     )
@@ -613,6 +664,7 @@ def moe(graph: _Graph, parent: str, x: str, config: dict[str, Any]) -> str:
                 [dispatched, selected],
                 [1, 1, top, intermediate],
                 "每个动态槽独立 latent × intermediate 投影",
+                contraction="btek,ekn->bten",
             )
         )
     activated = situ(experts, projections[0], projections[1], config)
@@ -633,6 +685,7 @@ def moe(graph: _Graph, parent: str, x: str, config: dict[str, Any]) -> str:
         [activated, selected],
         [1, 1, top, latent],
         "每槽 intermediate × latent 投影",
+        contraction="btek,ekn->bten",
     )
     route = experts.view("weight_view", weights, [1, 1, top, 1])
     weighted = experts.op(
@@ -643,8 +696,14 @@ def moe(graph: _Graph, parent: str, x: str, config: dict[str, Any]) -> str:
         "每专家结果乘对应原分数归一化权重",
     )
     combined = experts.op(
-        "combine", "reduce_sum", [weighted, ids], [1, 1, latent], "按请求恢复并沿动态专家槽归约"
+        "combine",
+        "reduce_sum",
+        [weighted],
+        [1, 1, latent],
+        "按请求恢复并沿动态专家槽归约",
+        reduction_axes=(-2,),
     )
+    experts.control(ids, combined)
     combined = norm(p, "routed_norm", combined, config["rms_norm_eps"])
     output = p.projection("routed_up_proj", combined, config["hidden_size"])
     shared = Ops(graph, graph.module(p.module, "shared", "合并共享专家 MLP"), RUNTIME_MODEL)

@@ -19,7 +19,7 @@ python3.12 -m venv .venv
 
 `.vscode/settings.json` 提供工作区默认 `.venv` 和 pytest 配置，不修改 IDE 全局设置。若 VS Code 或兼容 IDE 先前已选择其他解释器，请执行一次 **Python: Select Interpreter**，选择本仓库 `.venv/bin/python`。已有选择不会被 `defaultInterpreterPath` 自动覆盖，见 [VS Code 官方设置说明](https://code.visualstudio.com/docs/python/settings-reference)。命令行验证不依赖 IDE 选择。
 
-当前直接依赖固定为 Pydantic 2.12.5；开发检查为 pytest 8.4.2、ruff 0.14.10、mypy 1.19.1；构建使用 setuptools 80.9.0、wheel 0.45.1。构建工具也列入 dev 安装，保证标准安装后可离线构建。版本写入 `pyproject.toml`，不使用“最新版”的隐式语义。未创建依赖锁或 CI 配置；直接依赖固定不等于完整传递依赖锁定，换环境后须重新执行 preflight。FastAPI、matplotlib 待相关 Web/绘图工作再引入。
+当前直接依赖固定为 Pydantic 2.12.5；开发检查为 pytest 8.4.2、ruff 0.14.10、mypy 1.19.1；构建使用 setuptools 80.9.0、wheel 0.45.1。构建工具也列入 dev 安装，保证标准安装后可离线构建。版本写入 `pyproject.toml`，不使用“最新版”的隐式语义。未创建依赖锁或 CI 配置；直接依赖固定不等于完整传递依赖锁定，换环境后须重新执行 preflight。M3 已采纳标准库受限本地服务，不引入 FastAPI；FastAPI 留待 M4 分析接口联调评审，matplotlib 待需要静态绘图时再引入。
 
 安装需要访问包索引；安装后本节命令均离线运行。只校验合成夹具时不需要 `sources/`。如构建依赖已预装，可使用 `--no-build-isolation --no-deps -e .` 离线安装项目本身，但这不代替依赖安装。
 
@@ -49,7 +49,7 @@ python3.12 -m venv .venv
 
 `valid` 仅针对结构约束。发现无法解析的算子时可保留 `unsupported` 节点，成功摘要会列出其 ID；不能据此声称模型语义完整。JSON Schema 只描述字段约束，单靠其他工具的 Schema 校验不能检查引用、循环和跨字段语义，仍须调用本项目校验器。
 
-默认不覆盖不同内容的既有输出；同路径、同字节重复导出可成功。输出为 UTF-8、排序键、固定缩进与尾换行；不增加当前时间或随机标识。`outputs/` 全部被 Git 忽略，不能提交生成 Schema 或分析产物。M2 B 全层展开后，CLI 单文件输入上限由 8 MiB 提高为 128 MiB，仍拒绝超限输入；未改变 JSON schema 或截断图。
+默认不覆盖不同内容的既有输出；同路径、同字节重复导出可成功。输出为 UTF-8、排序键、固定缩进与尾换行；不增加当前时间或随机标识。`outputs/` 全部被 Git 忽略，不能提交生成 Schema 或分析产物。M2 C 增加指标后，真实 JSON 约 160 MiB，CLI 单文件输入上限由 B 阶段的 128 MiB 提高为 256 MiB，仍拒绝超限输入；未改变 JSON schema 或截断图。
 
 退出码 `0` 成功、`2` 参数/JSON/契约错误、`3` I/O 错误。错误以 JSON 写入 stderr，字段错误给出位置与类别，不回显完整输入；`--help` 为普通帮助文本。不同输出冲突时另选输出文件，保留原文件进行比较。
 
@@ -70,19 +70,41 @@ python3.12 -m venv .venv
 在仓库根目录、已有固定公开来源缓存的情况下运行。`20` 仍为演示输入，不是默认目标：
 
 ```bash
-.venv/bin/model2hardware build-kimi3 --target-tokens-per-second 20 --output outputs/m2b/kimi3_decode.json --nodes-csv outputs/m2b/kimi3_decode.nodes.csv
-.venv/bin/model2hardware validate outputs/m2b/kimi3_decode.json
+.venv/bin/model2hardware build-kimi3 --target-tokens-per-second 20 --output outputs/m2c3/kimi3_decode.json --nodes-csv outputs/m2c3/kimi3_decode.nodes.csv
+.venv/bin/model2hardware validate outputs/m2c3/kimi3_decode.json
+.venv/bin/python scripts/audit_kimi3_storage.py outputs/m2c3/kimi3_decode.json --output outputs/m2c3/weight_storage_audit.json --csv outputs/m2c3/weight_storage_audit.csv
+.venv/bin/python scripts/audit_kimi3_runtime.py outputs/m2c3/kimi3_decode.json --output outputs/m2c3/runtime_layout_audit.json --csv outputs/m2c3/runtime_layout_audit.csv
 ```
 
 `build-kimi3` 的目标速率必填，可用 `--history-tokens` 修改默认历史长度 4096；`--sources-root` 与 `--manifest` 可指向同一固定资料的其他存放位置。它只支持已审阅的 M0 收据，不接受任意 revision 或格式覆盖。与 `scenario` 不同，它输出包含快照、IR、部分计数的 Artifact，可由 `validate` 重读。
 
-M2 B 已展开 93 层中的 KDA、潜空间 MLA、AttnRes、LatentMoE、dense/共享 MLP、SiTU 与 Norm 的数学数据流。状态 `partial` 为预期：普通投影使用已审阅矩阵乘公式，批注意力/动态专家矩阵乘及其他算子尚未计数；根节点总量为 null，`known_subtotal` 不是全模型工作量。显式 FP32 步骤有对应证据，其余精度与全部容量继续未知。
+M2 B 已展开 93 层中的 KDA、潜空间 MLA、AttnRes、LatentMoE、dense/共享 MLP、SiTU 与 Norm 的数学数据流。C 首批将计数从普通投影扩展到批注意力、动态专家、递推收缩、归约和逐元素操作，并单列特殊函数、比较、转换与整数操作。公式版本为 `m2-resource-1`；根节点总量仍为 null，`known_subtotal` 不是全模型工作量，也不是某精度硬件算力。
 
-当前仍显式保留 KDA 输出 Norm 默认 eps、物理 cache/状态寻址、cache/query 转换、路由运行时细节、专家格式及 logits 后处理的核验缺口。细化后的 `unsupported` 数量不能与 A 批整模块占位数量直接比较，更不能据此计算支持百分比。新结果放在 `outputs/m2b/`，旧的 `outputs/m2/` 产物不会自动升级或覆盖。
+`resident_capacity` 仅汇总 weight/persistent_state 的已知 storage 容量并按 ID 去重，不含临时峰值。C 第二批已关联 checkpoint 元数据，核验 2596 个逻辑权重，另列第 0 层本步不使用的两个打分参数。C 第三批在 A_log、dt_bias、路由 correction bias 的基础上核验 KDA 卷积基本参数的 FP32 分配，已知参数容量小计为 44445568 B；这不是全模型存储量。138 个潜在卷积/norm 副本保留独立未知 storage 并归属对应模块；其他运行格式、cache/state、物化与副本仍待核验。
+
+`weight_storage_audit.json` / `.csv` 是开发对账产物，不是新增的产品 schema。报告区分 checkpoint payload 字节与运行时容量，包含名称或可展开的专家编号模板、shape/dtype、转换关系、来源头部及缺失项。文本 checkpoint 为 1559965606912 B，仅是文件内文本权重 payload，不代表推理所需内存。Tensor 的 `stored_shape` / `storage_dtype` 仍表达运行时存储；checkpoint 原始格式放在 evidence 和审计报告中。头部文件的哈希不能当成完整权重文件哈希。
+
+`logical_read` / `logical_write` 仅在显式访问计划下计数，不按图边收费、不代表 HBM 流量。C 第三批接入 255 个计划：207 个 KDA 必要参数消费节点和 48 个 MLA 加载期权重视图。前者按每步一份逻辑参数 payload 计数（不含 kernel 分块重复加载），其余访问/物化仍未知；后者不在每 token 执行转换，但消费 GEMM 仍需读权重。真实图必要读取已知小计为 44115840 B，完整读写总值仍为空。
+
+`runtime_layout_audit.json` / `.csv` 包含布局条件、已接入的访问计划和 69 个未选择的 Triton recurrence 条件计划。字段 `conditional_payload_bytes` 仅表示所列条件成立时的 payload，不是已确认驻留；`selected=false` 的计划不能混入产品流量。无 dtype/后端设置时保留未知，不以 `auto` 或 checkpoint 精度填默认值。报告不是新的产品契约，也不提供临时峰值、完整状态池或实测带宽。
+
+当前仍显式保留 KDA 输出 Norm 默认 eps、物理 cache/状态寻址、cache/query 转换、路由运行时细节、专家运行格式及 logits 后处理的核验缺口。参数未知不一定阻止参数无关的逻辑计数，例如 eps 加法次数可知，但节点仍为 unsupported。新结果放在 `outputs/m2c3/`，旧的 A/B/C 首批和第二批产物不会自动升级或覆盖；不能根据 unsupported 数量计算支持百分比。
 
 JSON 包含完整已生成的层级、Tensor、状态、来源与缺口；CSV 从同一对象导出节点、计数、状态和来源，不把空值写成 0。两种导出均确定性序列化，不覆盖不同内容的旧文件；多文件导出不是事务，若第二个路径冲突，第一个文件可能已生成。选择新路径保留旧结果，不手动篡改来源收据绕过校验。
 
-数学路径展开不等于 B 全量验收；尚未实现全部工作量/容量/逻辑流量，没有可视化页面、物理 HBM 带宽或预测时延。`validate` 的 `valid` 仍只表示结构校验通过。
+数学路径与首批资源核算不等于 B/C 全量验收；尚未完成全部工作量/容量/逻辑流量，没有可视化页面、物理 HBM 带宽或预测时延。`validate` 的 `valid` 仍只表示结构校验通过。
+
+## 已采纳运行时基线的独立核验
+
+R01～R13 已确认，开发 profile 位于 `evals/m2/kimi3_runtime_baseline.json`。它固定两类 KDA 状态精度、后端、并行及缓存条件，并显式保留未核验项。当前是独立开发输入，不是产品 Scenario 或可直接启动 vLLM 的配置。
+
+```bash
+.venv/bin/python scripts/audit_kimi3_baseline.py outputs/m2c3/kimi3_decode.json --profile evals/m2/kimi3_runtime_baseline.json --output outputs/m2c4/runtime_baseline_audit.json --csv outputs/m2c4/runtime_baseline_audit.csv
+```
+
+先重验旧产品快照及场景，再核验 profile 和 3 个额外运行时来源文件。报告关联已有节点/状态 ID，分别计算活动请求的卷积/递推状态 payload，确认两类指定副本不分配，并记录 recurrence 的已知 state/参数边界。激活/index 格式、完整池和临时峰值继续未知；读写是逻辑 payload，不是 HBM 流量。
+
+JSON 记录配置身份、配置哈希、来源、公式和未知项；CSV 含三类明细及配置身份，可逐行核对。脚本不修改输入 Artifact，也不向旧 IR 注册新访问计划；不能把报告小计加到 C3 小计中，A_log/dt_bias 会重复计数。产品接口接入设计与评审边界见 [配置与核验规格](M2_RUNTIME_BASELINE_SPEC.md)。
 
 ## 检查命令
 
@@ -126,8 +148,12 @@ M0-03 的外部依赖内部算子语义、M0-04 的具体精度/布局和 M0-05 
 | `src/model2hardware/cli.py` | 本地校验、Schema/场景导出、部分模型构造和空目录查询 |
 | `src/model2hardware/scenarios.py` | 已采纳的 KIMI 基线场景构造、固定配置摘要及长度上限读取，不是模型适配器 |
 | `src/model2hardware/snapshots.py` | 固定 M0 收据及本批使用资料的哈希、路径校验，不执行上游代码 |
+| `src/model2hardware/checkpoint.py`、`weight_binding.py` | 只读头部/索引校验、权重与 IR 映射、有限运行时参数容量，独立于逻辑访问计划 |
+| `scripts/audit_kimi3_storage.py` | 开发用权重存储对账 JSON/CSV；保留来源、缺口与格式边界，不改产品契约 |
 | `src/model2hardware/kimi3.py` | 增量 Decode 适配器；逐层结构、跨层/跨步状态和未展开区域 |
 | `src/model2hardware/kimi3_ops.py` | 模块内部逻辑算子与 Tensor 展开；动态专家批次和条件化格式边界 |
+| `src/model2hardware/resource_rules.py` | C 首批逻辑收缩、归约、特殊操作和存储公式；内部算子参数不扩展 schema |
+| `src/model2hardware/resource_analysis.py` | 计算量直接子级汇总、驻留 storage 并集与显式访问计划；未知传播 |
 | `src/model2hardware/analysis.py` | 首批矩阵乘计数及未知向上汇总，不是完整资源引擎 |
 | `src/model2hardware/exports.py` | 同一 Artifact 的节点与计数 CSV 导出 |
 | `src/model2hardware/devices.py` | 空目录与建议不可用状态，未实现型号匹配 |
@@ -137,3 +163,5 @@ M0-03 的外部依赖内部算子语义、M0-04 的具体精度/布局和 M0-05 
 M1-D01～D06 已确认为执行基线，不再等待用户重新选择。数据格式继续采用草案版本协作，不擅自升为稳定 API；后续变更需同步 SPEC、版本及测试并评审。`AnalysisResult.complete_for_reported_metrics` 只表示已报告的指标都有数值，不证明全部节点或指标已覆盖，顶层语义覆盖仍为 `not_verified`。
 
 M2 后续补齐 B 的依赖/格式证据、接入权重存储元数据并完成 C 的资源核算。M3 再提供本地 Web 与离线交互 HTML。不得为了让测试通过，将未知精度、算子、运行时行为或器件参数填成默认事实。
+
+[M3 交互与导出规格](M3_INTERACTION_EXPORT_SPEC.md)中的建议已由用户采纳，M3-D01～D06 不再待选择确认：先只读浏览现有 Artifact，按 A/B/C 分批实现数据与导出骨架、交互和离线验收。当前仅完成决策同步，尚无 Web 启动/HTML 导出命令；M3 A 开始时需细化新增入口的参数、错误码、覆盖规则与内部展示格式，并在对应接口实现前评审。采用标准库本地服务和原生 JS/SVG，无需为本次确认安装 Node、FastAPI 或 GPU 运行时依赖；浏览器兼容性与性能仍待实际验证。

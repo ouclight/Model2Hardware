@@ -4,7 +4,6 @@ import math
 from pathlib import Path
 from typing import Any
 
-from model2hardware.analysis import partial_matmul_analysis
 from model2hardware.contracts import (
     Artifact,
     Evidence,
@@ -28,6 +27,9 @@ from model2hardware.kimi3_ops import (
     moe,
     norm,
 )
+from model2hardware.resource_analysis import resource_analysis
+from model2hardware.resource_rules import OperatorSpec
+from model2hardware.runtime_layout import plan_kimi3_runtime
 from model2hardware.scenarios import make_kimi3_decode_scenario
 from model2hardware.snapshots import (
     DEFAULT_MANIFEST,
@@ -35,6 +37,7 @@ from model2hardware.snapshots import (
     Kimi3Sources,
     load_kimi3_sources,
 )
+from model2hardware.weight_binding import bind_checkpoint
 
 FORMAT_REASON = "该 Tensor 的运行格式尚未核验；不能由全局 dtype 推定。"
 STORAGE_REASON = "物理布局、量化/物化及存储精度尚未接入，容量未知。"
@@ -76,6 +79,7 @@ class _Graph:
         self.tensors: dict[str, Tensor] = {}
         self.storages: dict[str, Storage] = {}
         self.matmul_dimensions: dict[str, tuple[int, int, int]] = {}
+        self.operation_specs: dict[str, OperatorSpec] = {}
         self.runtime_urls = {item.path: item.url for item in sources.snapshot.code_sources[0].files}
         self.runtime_urls.update({item.path: item.url for item in sources.snapshot.files})
 
@@ -178,6 +182,10 @@ class _Graph:
         *,
         reason: str | None = None,
         source: str = RUNTIME_MODEL,
+        contraction: str | None = None,
+        reduction_axes: tuple[int, ...] | None = None,
+        integer: bool = False,
+        parameter_independent: bool = False,
     ) -> str:
         op_id = self.node(
             parent + "." + name,
@@ -190,7 +198,11 @@ class _Graph:
         )
         for input_id in dict.fromkeys(inputs):
             self.tensors[input_id].consumers.append(op_id)
-        return self.tensor(op_id + ".out", output_shape, op_id, source=source)
+        output = self.tensor(op_id + ".out", output_shape, op_id, source=source)
+        self.operation_specs[op_id] = OperatorSpec(
+            tuple(inputs), output, contraction, reduction_axes, integer, parameter_independent
+        )
+        return output
 
     def module(self, parent: str, name: str, label: str) -> str:
         return self.node(parent + "." + name, parent, label, "module")
@@ -246,6 +258,10 @@ class _Graph:
             [input_id, weight],
             [*shape[:-1], n],
             source=source,
+            contraction="".join("abcd"[: len(shape) - 1])
+            + "k,kn->"
+            + "".join("abcd"[: len(shape) - 1])
+            + "n",
         )
         self.matmul_dimensions[output.removesuffix(".out")] = (math.prod(shape[:-1]), k, n)
         return output
@@ -335,7 +351,7 @@ def build_kimi3_decode(
         f"场景历史长度 S={scenario.history_tokens}，不含当前 token",
     )
     position = meta.unary("position", "identity", length, "当前逻辑位置 = S")
-    valid = meta.unary("length", "add_scalar", length, "本步有效长度 = S + 1")
+    valid = meta.op("length", "add_scalar", [length], [1], "本步有效长度 = S + 1", integer=True)
     metadata = meta.op(
         "addressing",
         "unexpanded.cache_addressing",
@@ -411,7 +427,9 @@ def build_kimi3_decode(
     )
     graph.tensors[logits].role = "output"
     sampling = graph.module(phase, "sampling", "Greedy 生成边界")
-    next_token = graph.op(sampling, "argmax", "Argmax", "argmax", [logits], [1, 1])
+    next_token = graph.op(
+        sampling, "argmax", "Argmax", "argmax", [logits], [1, 1], reduction_axes=(-1,)
+    )
     graph.tensors[next_token].role = "output"
     ir = WorkloadIR(
         nodes=graph.nodes,
@@ -419,6 +437,10 @@ def build_kimi3_decode(
         storages=list(graph.storages.values()),
         dependencies=[],
     )
+    if sources.checkpoint is None:
+        raise ValueError("model analysis requires verified checkpoint metadata")
+    bind_checkpoint(ir, config, sources.checkpoint, graph.runtime_urls)
+    runtime_plan = plan_kimi3_runtime(ir, config, graph.runtime_urls)
     return Artifact(
         schema_version="0.1.0-draft.1",
         contract_status="draft",
@@ -427,7 +449,12 @@ def build_kimi3_decode(
         snapshot=sources.snapshot,
         scenario=scenario,
         ir=ir,
-        analysis=partial_matmul_analysis(ir, graph.matmul_dimensions),
+        analysis=resource_analysis(
+            ir,
+            graph.operation_specs,
+            runtime_plan.access_plans,
+            resident_extras=runtime_plan.resident_extras,
+        ),
         runtime_bindings=[],
         device_recommendation=recommend(empty_catalog()),
     )

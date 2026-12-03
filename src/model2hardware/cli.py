@@ -16,9 +16,9 @@ from model2hardware.kimi3 import build_kimi3_decode
 from model2hardware.scenarios import DEFAULT_HISTORY_TOKENS, make_kimi3_decode_scenario
 from model2hardware.snapshots import DEFAULT_MANIFEST
 
-# Explicitly instantiated M2 B layers exceed the original synthetic 8 MiB cap.
+# M2 C per-node metrics make the full artifact approximately 160 MiB.
 # Keep a finite bound; do not truncate the graph or change the JSON contract.
-MAX_INPUT_BYTES = 128 * 1024 * 1024
+MAX_INPUT_BYTES = 256 * 1024 * 1024
 
 
 class _Parser(argparse.ArgumentParser):
