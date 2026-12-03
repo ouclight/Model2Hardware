@@ -16,8 +16,10 @@ button:disabled { cursor: default; }
 #canvas { overflow: auto; max-height: 65vh; background: white; border: 1px solid #bac9d6; }
 svg { display: block; }
 svg text { font-size: 12px; fill: #182b40; }
-svg line { stroke: #637b90; stroke-width: 1.3; }
-svg line.control { stroke: #925ea6; stroke-dasharray: 5 4; }
+svg line { stroke: #456e93; stroke-width: 1.6; }
+svg line.control { stroke: #87529f; stroke-dasharray: 5 4; }
+svg .arrowhead.data { fill: #456e93; }
+svg .arrowhead.control { fill: #87529f; }
 svg rect { fill: #eaf3fc; stroke: #456e93; }
 svg rect.unsupported { fill: #fff0d5; stroke: #b47721; }
 svg g { cursor: pointer; }
@@ -46,6 +48,8 @@ HTML_BODY = """
 <h2 id="scope">当前层级</h2>
 <button id="back" disabled>上一级</button><button id="previous" disabled>上一页</button>
 <button id="next" disabled>下一页</button><span id="page-label"></span>
+<p>方向图例：实线箭头＝数据流（生产者 → 消费者）；虚线箭头＝控制依赖（前置 → 后继）。
+入口/出口也保留箭头；逻辑依赖不代表实际执行时间线或物理搬运。</p>
 <p id="edge-notice"></p><div id="canvas"><svg id="graph" aria-label="当前子图"></svg></div>
 <h2>节点与原始记录检查</h2>
 <p>点击节点查看记录；选中容器后点击“进入子级”。数值以精确文本显示，
@@ -139,6 +143,48 @@ SCRIPT = r"""
     if (text !== undefined) node.textContent = text;
     return node;
   }
+  function edgeCoordinates(a, b, height) {
+    // Clip the centre-to-centre segment outside both 250 x 60 node cards.
+    // A missing endpoint is an external or off-page port, never a reversed edge.
+    var start = a ? {x: a.x + 125, y: a.y + 30} : {x: 20, y: 30};
+    var end = b ? {x: b.x + 125, y: b.y + 30} : {x: 20, y: height - 30};
+    var dx = end.x - start.x, dy = end.y - start.y;
+    var length = Math.hypot(dx, dy);
+    var clip = Math.min(dx === 0 ? Infinity : 125 / Math.abs(dx),
+      dy === 0 ? Infinity : 30 / Math.abs(dy));
+    // Leave four pixels for the card border and arrow tip, independent of angle.
+    var offset = length === 0 ? 0 : clip + 4 / length;
+    return {
+      x1: start.x + (a ? dx * offset : 0), y1: start.y + (a ? dy * offset : 0),
+      x2: end.x - (b ? dx * offset : 0), y2: end.y - (b ? dy * offset : 0)
+    };
+  }
+  function edgeDefinitions() {
+    var definitions = svg("defs", {});
+    ["data", "control"].forEach(function (kind) {
+      var marker = svg("marker", {
+        id: "m3-arrow-" + kind, viewBox: "0 -6 12 12", refX: 11, refY: 0,
+        markerWidth: 12, markerHeight: 12, markerUnits: "userSpaceOnUse", orient: "auto"
+      });
+      marker.appendChild(svg("path", {
+        d: "M0,-5 L11,0 L0,5 Z", "class": "arrowhead " + kind
+      }));
+      definitions.appendChild(marker);
+    });
+    return definitions;
+  }
+  function directedEdge(edge, positions, height) {
+    var a = edge.before !== null &&
+      Object.prototype.hasOwnProperty.call(positions, edge.before) && positions[edge.before];
+    var b = edge.after !== null &&
+      Object.prototype.hasOwnProperty.call(positions, edge.after) && positions[edge.after];
+    var attributes = edgeCoordinates(a, b, height);
+    attributes["class"] = edge.kind;
+    attributes["marker-end"] = "url(#m3-arrow-" + edge.kind + ")";
+    var line = svg("line", attributes);
+    line.appendChild(svg("title", {}, JSON.stringify(edge)));
+    return line;
+  }
   async function inspect(kind, id) {
     var value = await record(kind, id);
     el("record-kind").value = kind; el("record-id").value = id;
@@ -169,25 +215,17 @@ SCRIPT = r"""
     });
     graph.setAttribute("width", width); graph.setAttribute("height", height);
     graph.setAttribute("viewBox", "0 0 " + width + " " + height);
+    graph.appendChild(edgeDefinitions());
     graph.appendChild(svg("text", {x: 10, y: 20}, "↓ 入口 / 跨页来源"));
     graph.appendChild(svg("text", {x: 10, y: height - 10}, "↓ 出口 / 跨页去向"));
     visible.edge_indices.forEach(function (edgeIndex) {
-      var edge = view.edges[edgeIndex];
-      var a = edge.before !== null &&
-        Object.prototype.hasOwnProperty.call(visible.positions, edge.before) &&
-        visible.positions[edge.before];
-      var b = edge.after !== null &&
-        Object.prototype.hasOwnProperty.call(visible.positions, edge.after) &&
-        visible.positions[edge.after];
-      var line = svg("line", {
-        x1: a ? a.x + 120 : 20, y1: a ? a.y + 55 : 25,
-        x2: b ? b.x + 120 : 20, y2: b ? b.y : height - 25, "class": edge.kind
-      });
-      line.appendChild(svg("title", {}, JSON.stringify(edge))); graph.appendChild(line);
+      graph.appendChild(directedEdge(view.edges[edgeIndex], visible.positions, height));
     });
     nodes.forEach(function (pair) {
       var key = pair[0], nav = pair[1].navigation, p = visible.positions[key];
-      var group = svg("g", {tabindex: 0, role: "button", "aria-label": nav.label});
+      var group = svg("g", {
+        tabindex: 0, role: "button", "aria-label": nav.label, "data-node-id": key
+      });
       group.appendChild(svg("rect", {
         x: p.x, y: p.y, width: 250, height: 60, rx: 5, "class": nav.support
       }));

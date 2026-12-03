@@ -243,6 +243,76 @@ def test_javascript_syntax_only_not_browser_acceptance():
     assert result.returncode == 0, result.stderr
 
 
+def svg_helpers(expression):
+    """Exercise the shipped JS helpers, not a Python reimplementation or pixels."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node unavailable; SVG DOM checks also run in the isolated browser smoke")
+    helpers = SCRIPT[SCRIPT.index("  function svg(") : SCRIPT.index("  async function inspect(")]
+    mock_dom = """
+    var ns = 'http://www.w3.org/2000/svg';
+    var document = {createElementNS: function(namespace, tag) {
+      return {tag: tag, attributes: {}, children: [],
+        setAttribute: function(key, value) {this.attributes[key] = String(value);},
+        appendChild: function(child) {this.children.push(child);}};
+    }};
+    """
+    result = subprocess.run(
+        [node],
+        input=mock_dom + helpers + "\nprocess.stdout.write(JSON.stringify(" + expression + "));",
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+@pytest.mark.parametrize(
+    "a,b,expected",
+    [
+        ({"x": 40, "y": 70}, {"x": 340, "y": 70}, [294, 100, 336, 100]),
+        ({"x": 340, "y": 70}, {"x": 40, "y": 70}, [336, 100, 294, 100]),
+        ({"x": 40, "y": 70}, {"x": 40, "y": 180}, [165, 134, 165, 176]),
+        ({"x": 40, "y": 180}, {"x": 40, "y": 70}, [165, 176, 165, 134]),
+        (None, None, [20, 30, 20, 470]),
+    ],
+)
+def test_arrow_coordinates_follow_direction_and_clear_node_borders(a, b, expected):
+    line = svg_helpers(f"edgeCoordinates({json.dumps(a)}, {json.dumps(b)}, 500)")
+    assert [line[key] for key in ("x1", "y1", "x2", "y2")] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("kind", ["data", "control"])
+@pytest.mark.parametrize("before,after", [("a", "b"), (None, "b"), ("a", "off-page")])
+def test_svg_edges_have_end_markers_and_preserve_original_relations(kind, before, after):
+    edge = {"kind": kind, "before": before, "after": after, "relation_ids": ["r1", "r2"]}
+    positions = {"a": {"x": 40, "y": 70}, "b": {"x": 340, "y": 180}}
+    line, definitions = svg_helpers(
+        f"[directedEdge({json.dumps(edge)}, {json.dumps(positions)}, 500), edgeDefinitions()]"
+    )
+    assert line["tag"] == "line"
+    assert json.loads(line["children"][0]["textContent"]) == edge
+    attributes = line["attributes"]
+    assert attributes["marker-end"] == f"url(#m3-arrow-{kind})"
+    assert "marker-start" not in attributes
+    marker = next(m for m in definitions["children"] if m["attributes"]["id"] == f"m3-arrow-{kind}")
+    assert marker["tag"] == "marker"
+    assert marker["attributes"]["orient"] == "auto"
+    assert marker["attributes"]["markerUnits"] == "userSpaceOnUse"
+    assert marker["attributes"]["refX"] == "11"
+    assert marker["children"][0]["attributes"]["d"] == "M0,-5 L11,0 L0,5 Z"
+    start = [float(attributes[key]) for key in ("x1", "y1")]
+    end = [float(attributes[key]) for key in ("x2", "y2")]
+    if before is None:
+        assert start == [20, 30]
+    else:
+        assert start[0] > 290 or start[1] > 130
+    if after == "off-page":
+        assert end == [20, 470]
+    else:
+        assert end[0] < 340 or end[1] < 180
+
+
 @pytest.mark.parametrize(
     "content,error",
     [

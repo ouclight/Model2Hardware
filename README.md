@@ -22,6 +22,14 @@ M1-D01～D06 已确认执行，M2 C 已实现逻辑计算量核算，并接入�
 
 [首版开发方案与开发条件评估](docs/MVP_DEVELOPMENT_PLAN.md)包含范围、模块设计、实施里程碑、验收标准和待核验事项。
 
-[M3 交互与离线导出规格](docs/M3_INTERACTION_EXPORT_SPEC.md)中的建议已采纳，D01～D06、只读层级图、节点详情、大图加载、离线一致性及验收清单成为执行基线；下一步为 M3 A 数据与导出骨架。当前未实现 Web/HTML，也未改变现有契约或安装新依赖。
+[M3 A 数据与导出骨架](docs/M3A_EXPORT_SPEC.md)已实现，可用下列独立脚本导出离线 HTML；不改变现有产品 CLI 或契约。各模板版本的自动化与浏览器核验记录见规格，完整交互与本地服务留 M3 B。
+
+```bash
+.venv/bin/python scripts/export_m3.py outputs/m2c3/kimi3_decode.json --output-dir outputs/m3/kimi3_decode_m3a_arrows
+```
+
+随后用浏览器打开输出目录中的 `report.html`。当前仅为 M3 A 数据检查预览，不代表全模型语义或人工图形验收完成；详见[交互与导出规格](docs/M3_INTERACTION_EXPORT_SPEC.md)。
+
+本机已有带箭头的独立预览 `outputs/m3/kimi3_decode_m3a_arrows.html`；旧报告不覆盖，修改代码后须重新导出才会更新画面。
 
 [M0 核验与复现](evals/m0/README.md)说明 KIMI 3 固定快照的采集、离线检查与结果路径。[公开来源资料](sources/README.md)存放目录与 `outputs/` 分离：原始缓存和分析产物不入 Git，来源清单和工具入库。

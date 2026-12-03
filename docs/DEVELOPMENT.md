@@ -164,4 +164,23 @@ M1-D01～D06 已确认为执行基线，不再等待用户重新选择。数据�
 
 M2 后续补齐 B 的依赖/格式证据、接入权重存储元数据并完成 C 的资源核算。M3 再提供本地 Web 与离线交互 HTML。不得为了让测试通过，将未知精度、算子、运行时行为或器件参数填成默认事实。
 
-[M3 交互与导出规格](M3_INTERACTION_EXPORT_SPEC.md)中的建议已由用户采纳，M3-D01～D06 不再待选择确认：先只读浏览现有 Artifact，按 A/B/C 分批实现数据与导出骨架、交互和离线验收。当前仅完成决策同步，尚无 Web 启动/HTML 导出命令；M3 A 开始时需细化新增入口的参数、错误码、覆盖规则与内部展示格式，并在对应接口实现前评审。采用标准库本地服务和原生 JS/SVG，无需为本次确认安装 Node、FastAPI 或 GPU 运行时依赖；浏览器兼容性与性能仍待实际验证。
+[M3 交互与导出规格](M3_INTERACTION_EXPORT_SPEC.md)中的建议已采纳。[M3 A](M3A_EXPORT_SPEC.md)独立开发导出入口已获确认并实现；不改变已有产品 CLI/Artifact，不要求安装 Node、FastAPI 或 GPU 运行时。本地受限服务和完整交互仍留 M3 B，当前没有产品 Web 启动命令。
+
+## 导出 M3 A 数据检查预览
+
+在仓库根目录运行，INPUT 必须是完整 Artifact JSON，而不是 Scenario 文件：
+
+```bash
+.venv/bin/python scripts/export_m3.py tests/fixtures/synthetic_decode.json --output-dir outputs/m3/synthetic_m3a_arrows
+.venv/bin/python scripts/export_m3.py outputs/m2c3/kimi3_decode.json --output-dir outputs/m3/kimi3_decode_m3a_arrows
+```
+
+目录包含 `report.html`、`analysis.json`、`nodes.csv` 和 `export_manifest.json`。浏览器直接打开 HTML；远程 SSH 场景可下载该 HTML 到本机，无需复制来源缓存或启动服务器。它包含完整数据，可下钻、返回、按类别/ID 检查记录，并下载原始 JSON/CSV；搜索、缩放、分类详情和抽屉还未实现。
+
+当前带方向箭头的 KIMI 独立预览副本为 `outputs/m3/kimi3_decode_m3a_arrows.html`；实线表示数据流、虚线表示控制依赖，箭头指向消费者/后继。旧目录中的 HTML 不会随代码修改自动更新。本次因磁盘空间不足，完整新包暂存私有临时盘，只把独立 HTML 与清单副本保留到 `outputs/m3/`；空间充足后可用上面命令重新生成持久化四文件包，详情见 M3 A 规格。
+
+退出 0 只表示导出成功，2 为输入/参数错误，3 为文件错误。输入上限 256 MiB。输出目录需新建；已有目录只有四文件全部相同时接受复跑，不覆盖不同内容、不接受符号链接。升级导出器后请用新输出目录；不要为重跑而删除旧分析。当前 C3 JSON/CSV 约 232 MiB，加 HTML 后约 248 MiB，请预留额外空间及约 2 GiB 进程内存。
+
+开发浏览器检查使用隔离安装的 Playwright 1.56.0，不是项目依赖。使用该隔离环境的 Python 运行 `evals/m3/browser_smoke.py REPORT_DIR --browser chromium`（或 `firefox`），只复制 HTML 到临时目录、禁用网络、核验层级/记录/箭头方向/下载字节及错误提示。可用 `--screenshots outputs/m3/review` 产出人工审阅截图，`--result-json outputs/m3/validation/新的文件名.json` 保存结果；结果文件不可覆盖，勿放入四文件报告目录。下载失败会记录失败并退出 1，不作为全部通过。它不执行像素比对、不宣布图像验收；实际规模、版本与本轮剩余下载问题见 M3 A 规格。
+
+测试机磁盘紧张时，先确认私有临时位置有空间，再给测试命令设置 `TMPDIR`、`XDG_CONFIG_HOME`、`XDG_CACHE_HOME` 和 `PLAYWRIGHT_BROWSERS_PATH`，不要修改全局环境或系统权限。报告生成不需要这些测试工具。导出清单不回写浏览器通过状态，验证记录以 HTML 哈希关联，避免破坏确定性。

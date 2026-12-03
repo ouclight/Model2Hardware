@@ -2055,3 +2055,82 @@ MVP 必须实现版本化 `DeviceCatalog`、`DeviceRecord` 和 `RecommendationRe
 - 本轮只完成决策落档，不暗示已启动 M3 A 编码或已存在新的可执行命令；没有创建外部 Page 或启动其他代理，保留所有前序未提交变更。
 
 ---
+
+### 2026-12-03 15:28 | Implement M3 A 数据与导出骨架及中断恢复
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户授权实施 M3 A，并确认独立开发脚本与隔离浏览器测试。实现展示索引、完整证据去重、数值文本、层级依赖投影和确定性分块离线包，生成小型夹具及真实 C3 报告。额度中断后按用户要求恢复，完成全量数据核对、工程回归及两种浏览器的离线功能验证。
+
+#### 改动的文件
+
+- `src/model2hardware/presentation.py`、`report_bundle.py`、`_report_assets.py` — 内部展示记录、确定性布局与离线预览；不重算模型指标。
+- `scripts/export_m3.py`、`tests/test_presentation.py`、`tests/test_report_bundle.py` — 已确认入口及 37 项新增测试。
+- `evals/m3/browser_smoke.py` — 隔离 Playwright 离线测试脚本，不纳入产品依赖；截图仅供人工审阅。
+- `docs/M3A_EXPORT_SPEC.md`、M3 总规格、开发方案、开发说明、README、AGENTS — 同步实际入口与实施/验收边界；遵循仓库文档格式，不创建外部 Page。
+
+#### 当前状态
+
+✅ M3 A 实现与自动化技术核验完成，可进入 M3 B。M3 B/C 未完成，完整 M3 与人工图审仍待验收，M0/M2 未因此关闭；本条已在同一轮收尾时补充最终结果。
+
+#### 验收情况
+
+- 最终 `make check`：394 项通过（新增 37 项），Ruff/格式与 mypy 通过；浏览器脚本另行 Ruff 检查。未修改产品 CLI、schema、锁文件或 CI。
+- 真实输入 SHA-256：`e13f5ef2734d29241e73c09e608fb92046a454806ea225b2075417d5e44dd692`。18392 节点、18954 Tensor、18142 storage、98563 指标、23561 数据关系全量核对通过；138 个无 Tensor 引用 storage 保留。
+- HTML 16068512 B、启动索引 116868 B、487 块；内嵌下载/伴随 JSON/CSV 与 C3 原产物逐字节一致，重复导出相同。复跑约 30.21 s，峰值 RSS 1701000 KiB；不是推理时延。
+- Chromium 141.0.7390.37、Firefox 142.0.1 的仅 HTML/断网小图与大包启动、下钻、返回、记录、JSON/CSV 下载和缺少 API/损坏块的显式失败均通过，外部页面请求及控制台错误为 0。四份结果位于 `outputs/m3/validation/`；截图 `outputs/m3/review/chromium-00.png`～`09.png` 已生成供人工审阅，AI 未读取，没有人工图像验收；CI 未推。
+- 真实 HTML 哈希 `fff171050e4e315ff8a810148f5b8a0071f8f7801e342dda7ff8e0cd336df105`；本次新上下文启动约 Chromium 0.3726 s / Firefox 0.3271 s，100 节点阶段视图 1702 个 SVG 元素，不全图展开。测量条件、缓存/内存口径见规格，不是跨机器性能保证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 开发入口 `.venv/bin/python scripts/export_m3.py INPUT --output-dir DIRECTORY`，出口 0/2/3，256 MiB 输入，拒绝不同内容覆盖；内部 `m3-view-1-experimental` 不是产品契约。产物 `outputs/m3/synthetic_m3a/` 与 `outputs/m3/kimi3_decode_m3a/` 不入库。
+- 本轮中断后发现根分区对普通用户可用空间为 0，连沙箱读取也无法启动；共享目录仍无写权限，未擅自改权限。用户批准迁移临时工具，最终使用当前账号私有内存目录 `/run/user/113707/model2hardware-m3-4LETRM/`。原 `/tmp/model2hardware-m3-browser-omQZhx` 仅为本次工具，已移入其 `tools/`；没有删除模型资料或既有分析产物。
+- 用户释放约 2.5 GB 后空间再次快速归零；本次 pytest 根分区临时目录仅约 38 MB，不足以解释变化，未扫描或清理其他任务。后续检查尽量将 TMPDIR/浏览器配置缓存指向私有临时盘，并持续核对可用空间后再编辑文件。
+- 用户再次释放后确认约 9 GB，恢复本轮收尾；空间仍动态变化，不把本次恢复视为永久解决容量问题。没有迁移项目源码、模型资料或既有 outputs。
+- 隔离 Playwright 1.56.0、Chromium 141.0.7390.37、Firefox 142.0.1 已下载；官方默认入口低速，停止该独立下载进程组后改用官方 Microsoft 分发入口。浏览器路径为上述临时目录的 `verified-browsers/`，工具 Python 为 `tools/venv/bin/python`；不保证重启后保留。
+- Chromium crashpad 需要可写配置目录；在测试命令中临时设 `XDG_CONFIG_HOME` / `XDG_CACHE_HOME`，不修改用户全局设置。真实图 MLA 标签为“潜空间 NoPE MLA”，不能在测试中假设完整标签正好是“MLA”。
+- 截图受 `.aiignore` 限制，不读取图像，不宣布图审；M3 B 再实现搜索/缩放/分类详情/抽屉与受限本地服务，M3 C 完整验收。C4 运行时审计没有混入旧 C3 数据。
+
+---
+
+### 2026-12-03 16:39 | Fix M3 A 连线方向箭头
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+针对用户预览中“连线没有箭头”的反馈，确认原始关系已包含方向，缺口在 SVG 渲染。补充数据/控制终点箭头、图例及卡片边框外的端点裁切，保留入口/出口、跨页和反向连线方向；不修改模型关系或数值。按文档编写技能沿用仓库文档和日志格式，记录实际测试范围与剩余问题，不创建外部 Page。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — SVG marker、方向图例、端点几何与节点 DOM 标识。
+- `tests/test_report_bundle.py` — 新增 11 项箭头方向、数据/控制、边界与跨页回归检查。
+- `evals/m3/browser_smoke.py` — 增加真实 DOM 的箭头/端点/线型核验，下载显式使用临时目录；下载失败保存结果并返回 1，不能伪装全流程通过。
+- `docs/M3A_EXPORT_SPEC.md`、`docs/DEVELOPMENT.md`、`README.md` — 补充修复约定、新预览位置、重新导出命令与核验边界。
+- `AI_WORKLOG.md` — 追加本条；保留既有未提交改动，没有提交或推送。
+
+#### 当前状态
+
+✅ 箭头修复与新的独立 KIMI HTML 已交付；不自动启动 M3 B。人工图形验收仍待用户。Chromium 本轮真实大包下载取消，箭头检查通过不等于该轮完整功能检查通过。
+
+#### 验收情况
+
+- `make check`：405 项通过，Ruff/格式与 mypy 通过；浏览器脚本另行 Ruff/格式检查。未修改 schema、已有 CLI、依赖、锁文件或 CI。
+- 原小图与新增 7 节点合成图在 Chromium 141.0.7390.37 / Firefox 142.0.1 均通过离线功能检查；后者由原夹具增加 `op1` / `op2`，数据边 `matmul → op1`、控制边 `op1 → op2`，保持 synthetic 用途。产物 `outputs/m3/synthetic_m3a_arrows/`、`directed_synthetic_m3a_arrows/`，数值不混入 KIMI。
+- 真实图两浏览器均完成 10 个容器的箭头定义、颜色/线型、方向和端点检查。Decode 的 600 条合并边中，438 条内部边、162 条边界边。Firefox 完成 JSON/CSV 下载及失败路径检查；Chromium 的 JSON/CSV 下载均报 `canceled`，结果明确为 `functional_checks_failed`、退出 1，具体原因未确认；没有把同时存在的低磁盘空间直接认定为已证实根因。
+- 新 KIMI HTML：16070329 B，SHA-256 `671f1ea56650254c906d28e0a77fca068039f641a6616ccf4bb66276166b790a`。JSON/CSV 与原 C3 摘要一致；重复四文件导出逐字节相同，旧报告未覆盖。
+- 六份浏览器记录为 `outputs/m3/validation/{synthetic,directed,kimi3_decode}-arrows-{chromium,firefox}.json`，按 HTML 哈希追溯。人工审阅截图位于 `review-arrows/`、`review-arrows-directed/` 等输出子目录；AI 未读取截图或宣布图像验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 新预览为 `outputs/m3/kimi3_decode_m3a_arrows.html`。必须打开新文件；旧 `outputs/m3/kimi3_decode_m3a/report.html` 仍无箭头，不会随代码自动更新。
+- 开场根分区又只剩约 92 MiB，过程中约 37～104 MiB，无法再保存约 248 MiB 完整新包。经工具授权把本次完整测试包生成在 `/run/user/113707/model2hardware-m3-4LETRM/kimi3_decode_m3a_arrows/`，仅复制独立 HTML 和清单回仓库；没有迁移/删除既有分析结果。临时目录可能随重启消失，但仓库输出目录中的 HTML 可独立使用并含完整数值。
+- 清单副本是 `outputs/m3/validation/kimi3_decode-arrows-export_manifest.json`；其中相对文件名对应临时四文件包，不是 validation 目录。空间充足后用 `scripts/export_m3.py` 导出到新 `outputs/m3/kimi3_decode_m3a_arrows/`，不要删除旧包来绕过覆盖检查。
+- 根分区空间请求已向用户提出，但本次通过私有临时盘完成了预览交付，不再以等待空间作为箭头修复阻塞。后续大文件生成仍需先核对容量；Chromium 下载取消需单独复核，勿沿用上一版通过记录掩盖本轮失败。
+- 只改变渲染模板摘要，不改变展示格式/Artifact schema、分析完整性、逻辑关系或 200 节点/600 边阈值；直线绕障、缩放与密集图可读性留在 M3 B，不把终点裁切称为已实现完整连线路由。
+
+---

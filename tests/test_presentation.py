@@ -199,3 +199,34 @@ def test_empty_unused_tensor_still_has_relation(payload):
         r == {"before": None, "after": None, "kind": "data", "tensor_id": "x"}
         for r in view.records["relation"].values()
     )
+
+
+@pytest.mark.parametrize("status", ["conditional", "unresolved", "unsupported"])
+def test_static_binding_conditions_and_multi_node_lookup(payload, status):
+    binding = {
+        "node_ids": ["linear", "matmul"],
+        "framework": "vllm",
+        "version": "0.34.0",
+        "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+        "status": status,
+        "symbols": ["synthetic.static_symbol"],
+        "primitives": ["synthetic.collective"],
+        "conditions": {"backend": {"value": None, "reason": "测试中未知"}},
+        "reason": "合成静态绑定，不是执行证据",
+        "evidence": payload["scenario"]["evidence"],
+    }
+    payload["runtime_bindings"] = [binding]
+    view = build_presentation(Artifact.model_validate(payload))
+    for node_id in binding["node_ids"]:
+        assert view.records["node"][node_id]["binding_ids"] == ["binding-00000000"]
+    assert expand(view.records["binding"]["binding-00000000"], view.records["evidence"]) == binding
+
+
+@pytest.mark.parametrize("value", [None, []])
+def test_unknown_and_scalar_shape_are_not_conflated(payload, value):
+    payload["ir"]["tensors"][0]["shape"] = {
+        "value": value,
+        "reason": "未知" if value is None else None,
+    }
+    view = build_presentation(Artifact.model_validate(payload))
+    assert view.records["tensor"]["x"]["shape"] == payload["ir"]["tensors"][0]["shape"]
