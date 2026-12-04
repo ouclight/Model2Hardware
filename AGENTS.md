@@ -35,6 +35,7 @@ Python 编写的大语言模型推理—硬件映射与分析工具，分析对�
 - 用户于 2026-12-03 采纳 M3 规格并授权 M3 A，见 `docs/M3_INTERACTION_EXPORT_SPEC.md` / `docs/M3A_EXPORT_SPEC.md`。独立开发入口 `scripts/export_m3.py INPUT --output-dir DIRECTORY` 已确认并实现，展示索引/确定性布局/分块离线预览使用现有 C3 部分 Artifact，产物在 `outputs/m3/`。全量数据/确定性及 Chromium、Firefox 小图/大包离线功能核验通过，完整交互及受限本地服务留 M3 B；完整 M3/人工图审仍待验收。不得在显示层重算资源、合并 C4 审计值或将已知小计当完整总量；不修改产品 schema/CLI。内部格式为实验版本，不是稳定接口。用户允许隔离临时浏览器测试，不等于允许新增产品依赖或 AI 宣布图形验收。
 - 交付形态：本地 Web 应用，并可导出可离线浏览的交互 HTML。
 - 2026-12-04 用户将本次 M3 B 范围限定为离线 HTML，本地服务顺延，不创建 `serve_m3.py`。本批导航/检索/历史、分类详情、Tensor/storage、缩放/平移/抽屉与下载实现及技术回归完成，见 `docs/M3B_INTERACTION_SPEC.md`。最终报告在 `outputs/m3b/kimi3_decode_m3b/`，内部分别为 `m3-view-2-experimental` / `m3-export-2-experimental`；导出脚本旧回执 scope 保持兼容，不用于判断模板版本。M3 C、HTTP 模式和人工图审未完成，不修改产品契约或将 C4 值混入 C3。旧报告/中间调试文件不覆盖。
+- 2026-12-04 M3 C 离线自动化技术核验完成，结果与人工签核入口见 `docs/M3C_ACCEPTANCE.md` / `docs/M3C_REVIEW_GUIDE.md`。新增开发审计 `evals/m3/audit_delivery.py`，产物在 `outputs/m3c/`；全字段、重复导出、双浏览器大小图与边界用例通过，工程检查 467 项通过。HTML 与当前 `previews/kimi3-decode.html` 字节相同，不改模板、产品契约或数值。A12 人工图审仍待 Reviewer，HTTP 顺延；不据此关闭 M0/M2/M4/M5。浏览器脚本增强了边界夹具断言，复跑请重新生成隔离夹具，不套用旧夹具。
 - MVP 首个对外场景：KIMI 3 的 Decode 分析；Prefill 后续按需实现，不作为首版验收条件。对外支持声明须注明模型快照及 Decode 阶段。
 - 首个目标参照模型：KIMI 3；`KIMI-3.1-运算图.html` 用作展示、交互与差异核对参考。用户已确认该文件参照的模型权重为 KIMI 3，文件名及正文中的 K3.1 标注不得用来改写目标模型身份。实际采用的官方仓库、revision 和不可变 commit SHA 仍须通过快照核验，不得直接将示例中的 K3.1 仓库标注作为 KIMI 3 已核验来源。
 - 参考图来源：用户说明 `KIMI-3.1-运算图.html` 是借助大模型参照 `运算图的画法.html` 生成的，可能混入 DeepSeek 的执行路径。它不是独立的模型结构证据；必须从 KIMI 固定快照的官方配置、权重元数据及对应实现建立路径，再与图核对。不得仅因图中出现某节点就纳入 KIMI，也不得仅因模块与 DeepSeek 同名就将其删除。

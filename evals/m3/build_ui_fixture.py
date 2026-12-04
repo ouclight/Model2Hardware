@@ -13,6 +13,7 @@ from model2hardware.report_bundle import build_bundle, sha256, write_bundle
 def fixture():
     root = Path(__file__).resolve().parents[2]
     payload = json.loads((root / "tests/fixtures/synthetic_decode.json").read_text())
+    payload["scenario"]["target_tokens_per_second"] = 10.125
     ir = payload["ir"]
     template = ir["nodes"][-1]
     for index in range(225):
@@ -22,8 +23,24 @@ def fixture():
     ir["nodes"][5].update(
         support="unsupported",
         unsupported_reason="合成未支持算子",
-        label='不支持 <script>alert("x")</script> 算子',
+        label='不支持 <script>alert("x")</script> 算子 <img src="https://example.invalid/image">',
     )
+    for reference in (
+        "javascript:alert(1)",
+        "data:text/html,<script>alert(1)</script>",
+        "file:///synthetic-only/not-a-real-file",
+        "https://synthetic:example@example.invalid/",
+        "//example.invalid/protocol-relative",
+        "https://example.invalid/reference",
+    ):
+        ir["nodes"][5]["evidence"].append(
+            {
+                "status": "conditional",
+                "reference": reference,
+                "explanation": "合成链接安全用例",
+                "assumptions": [],
+            }
+        )
     ir["dependencies"] = [{"before": "op-000", "after": "op-224", "reason": "合成跨页控制"}]
     ir["tensors"][0].update(role="state_input")
     ir["tensors"][0]["shape"] = {"value": [1, 2**53 + 1], "reason": None}

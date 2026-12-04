@@ -1,4 +1,4 @@
-"""M3 B functional checks in isolated Playwright; never pixel/visual acceptance."""
+"""M3 B/C functional checks in isolated Playwright; never pixel/visual acceptance."""
 
 import argparse
 import json
@@ -86,6 +86,37 @@ def exercise(page, artifact, screenshot_dir, browser_name):
     page.locator("#zoom-in").click()
     assert page.locator("#zoom-label").inner_text() == "125.0%"
     saved_zoom = page.locator("#zoom-label").inner_text()
+    # Use actual pointer events on empty canvas, not a programmatic scroll as proof of panning.
+    pan = page.locator("#canvas").evaluate("""canvas => {
+      const axes = [['scrollLeft', 'scrollWidth', 'clientWidth', 'x'],
+        ['scrollTop', 'scrollHeight', 'clientHeight', 'y']];
+      const axis = axes.find(a => canvas[a[1]] - canvas[a[2]] > 100);
+      if (!axis) return null;
+      canvas[axis[0]] = 50;
+      const r = canvas.getBoundingClientRect();
+      for (let y = r.y + 45; y < r.y + canvas.clientHeight - 20; y += 23) {
+        for (let x = r.x + 45; x < r.x + canvas.clientWidth - 20; x += 23) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && canvas.contains(hit) && !hit.closest('g[data-node-id], line'))
+            return {x, y, property: axis[0], axis: axis[3], before: canvas[axis[0]]};
+        }
+      }
+      throw new Error('no empty canvas point found for pointer test');
+    }""")
+    if pan:
+        page.mouse.move(pan["x"], pan["y"])
+        page.mouse.down()
+        page.mouse.move(
+            pan["x"] - (30 if pan["axis"] == "x" else 0),
+            pan["y"] - (30 if pan["axis"] == "y" else 0),
+            steps=3,
+        )
+        page.mouse.up()
+        pan["after"] = page.locator("#canvas").evaluate("(c, key) => c[key]", pan["property"])
+        assert abs(pan["after"] - pan["before"] - 30) <= 1, pan
+    if artifact["purpose"] != "synthetic_contract_test":
+        assert pan, "real phase must exercise pointer panning"
+    result["pointer_pan"] = pan
     page.locator("#back").click()
     ready(root)
     page.locator("#history-back").click()
@@ -93,8 +124,25 @@ def exercise(page, artifact, screenshot_dir, browser_name):
     page.wait_for_function("() => document.getElementById('zoom-label').textContent === '125.0%'")
     assert page.locator("#zoom-label").inner_text() == saved_zoom
     assert page.locator("#metric-select").input_value() == "logical_read"
+    if pan:
+        page.wait_for_function(
+            "p => Math.abs(document.getElementById('canvas')[p.property] - p.after) <= 1",
+            arg=pan,
+        )
     page.locator("#history-forward").click()
     ready(root)
+    expected_fit = page.evaluate("""() => {
+      const c = document.getElementById('canvas');
+      const g = document.getElementById('graph').viewBox.baseVal;
+      const z = Math.max(0.02, Math.min(1, (c.clientWidth - 12) / g.width,
+        (c.clientHeight - 12) / g.height));
+      return (z * 100).toFixed(1) + '%';
+    }""")
+    page.locator("#fit").click()
+    assert page.locator("#zoom-label").inner_text() == expected_fit
+    assert page.locator("#canvas").evaluate("c => c.scrollLeft === 0 && c.scrollTop === 0")
+    page.locator("#zoom-reset").click()
+    assert page.locator("#zoom-label").inner_text() == "100.0%"
     # Lazy tree expansion and actual layer IDs, not parsed ID naming conventions.
     page.locator("#tree .tree-row button").first.click()
     page.wait_for_function("() => document.querySelectorAll('#tree li').length > 1")
@@ -178,17 +226,42 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         visits.append(
             {"id": node["id"], "seconds": round(time.perf_counter() - start, 4), "arrows": arrows}
         )
+        if screenshot_dir:
+            screenshot_dir.mkdir(parents=True, exist_ok=True)
+            filename = f"{browser_name}-{number:02}-node.png"
+            page.screenshot(path=str(screenshot_dir / filename))
+            visits[-1]["node_screenshot"] = filename
         if page.locator("#graph line").count():
+            edge = json.loads(page.locator("#graph line title").first.text_content())
             page.locator("#graph line").first.focus()
             page.keyboard.press("Enter")
             page.wait_for_function(
                 "() => document.getElementById('detail-title').textContent.startsWith('合并依赖')"
             )
             assert "完整原始关系" in page.locator("#detail-content").inner_text()
-        if screenshot_dir:
-            screenshot_dir.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=str(screenshot_dir / f"{browser_name}-{number:02}.png"))
+            visits[-1]["edge_relation_ids"] = edge["relation_ids"]
+            if screenshot_dir:
+                filename = f"{browser_name}-{number:02}-edge.png"
+                page.screenshot(path=str(screenshot_dir / filename))
+                visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
+    if artifact["purpose"] != "synthetic_contract_test":
+        detail_samples = [("node", next(n["id"] for n in nodes if n["support"] == "unsupported"))]
+        for role in ("state_input", "state_output", "weight"):
+            tensor = next((t for t in artifact["ir"]["tensors"] if t["role"] == role), None)
+            if tensor:
+                detail_samples.append(("tensor", tensor["id"]))
+        if orphan_ids:
+            detail_samples.append(("storage", sorted(orphan_ids)[0]))
+        result["review_details"] = []
+        for number, (kind, key) in enumerate(detail_samples):
+            inspect(kind, key)
+            item = {"kind": kind, "id": key}
+            if screenshot_dir:
+                filename = f"{browser_name}-detail-{number:02}.png"
+                page.screenshot(path=str(screenshot_dir / filename))
+                item["screenshot"] = filename
+            result["review_details"].append(item)
     if (artifact["analysis"] or {}).get("formula_version") == "synthetic-ui-test":
         # Independent expected values, not derived by parsing the rendered metric JSON.
         inspect("node", "matmul")
@@ -223,8 +296,19 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         assert "[1, 9007199254740993]" in page.locator("#detail-content").inner_text()
         assert "不添加下一步回边" in page.locator("#detail-content").inner_text()
         inspect("node", "op-000")
-        assert page.locator("#detail-content script").count() == 0
+        assert page.locator("#detail-content script, #detail-content img").count() == 0
         assert '<script>alert("x")</script>' in page.locator("#detail-content").inner_text()
+        links = page.locator("#detail-content a").evaluate_all(
+            "nodes => nodes.map(n => ({href: n.href, target: n.target, rel: n.rel}))"
+        )
+        assert links == [
+            {
+                "href": "https://example.invalid/reference",
+                "target": "_blank",
+                "rel": "noopener noreferrer",
+            }
+        ]
+        assert "10.125" in page.locator("#scenario-summary").inner_text()
         descend("linear")
         assert page.locator("#graph rect").count() == 200
         page.locator("#next").click()
@@ -257,6 +341,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
             "scalar_unknown_shape",
             "alias",
             "injection_as_text",
+            "unsafe_links_not_activated",
+            "noninteger_target_rate",
             "graph_pagination",
             "cross_page_control",
             "nested_edge_tensors",
@@ -284,6 +370,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         "tree",
         "breadcrumbs",
         "zoom",
+        "fit_and_reset",
         "history",
         "filter_preserves_metrics",
         "search_and_paging",

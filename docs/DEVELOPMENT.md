@@ -190,3 +190,21 @@ M2 后续补齐 B 的依赖/格式证据、接入权重存储元数据并完成 
 边界夹具由 `.venv/bin/python evals/m3/build_ui_fixture.py outputs/m3b/新的夹具目录` 生成，只用于 UI 测试，不是模型证据。导出脚本的兼容性回执 `scope=m3a_developer_preview` 保持不变；以清单中的 `m3-export-2-experimental` / `m3-view-2-experimental` 判断本批渲染格式，不将回执的旧名称当成软件验收状态。
 
 测试机磁盘紧张时，先确认私有临时位置有空间，再给测试命令设置 `TMPDIR`、`XDG_CONFIG_HOME`、`XDG_CACHE_HOME` 和 `PLAYWRIGHT_BROWSERS_PATH`，不要修改全局环境或系统权限。报告生成不需要这些测试工具。导出清单不回写浏览器通过状态，验证记录以 HTML 哈希关联，避免破坏确定性。
+
+## M3 C 交付核验与人工审阅
+
+[M3 C 验收记录](M3C_ACCEPTANCE.md)汇总 A01～A12、双浏览器记录与剩余关口。[人工审阅指南](M3C_REVIEW_GUIDE.md)提供精确节点 ID、JSON 数值对照和截图索引。当前 `outputs/m3c/kimi3_decode_m3c/` 四文件与 M3 B 最终包一致；共享预览无需更新。
+
+新增开发审计命令不需要模型来源、浏览器或新依赖：
+
+```bash
+.venv/bin/python evals/m3/audit_delivery.py outputs/m3c/kimi3_decode_m3c --output outputs/m3c/validation/新的审计文件.json
+.venv/bin/ruff check evals/m3/*.py
+.venv/bin/ruff format --check evals/m3/*.py
+```
+
+审计检查全量原始字段、展示记录、块/文件摘要及内嵌下载；结果必须是报告目录外的新文件。退出 0 仅表示交付数据一致，1 表示审计失败；不是模型公式或人工图形验收。`review_items` 含审阅摘录和原始 JSON 指针，输出是内部开发记录，不是稳定产品接口。
+
+Ruff 命令需显式展开脚本文件；只传 `evals/m3` 目录会被项目 include 范围跳过，不能将“未找到 Python 文件”视为脚本检查通过。
+
+M3 C 的边界夹具新增非整数速率及危险链接用例。请用当前 `evals/m3/build_ui_fixture.py` 生成新的夹具目录，再用隔离浏览器运行交互检查；不要对旧 M3 B 夹具套用新增断言。真实图的交互脚本现含原生指针平移、视口恢复、适应图检查，并分别保存节点详情与边详情截图。截图仍由 Reviewer 查看，HTTP 模式不计为本次通过项。
