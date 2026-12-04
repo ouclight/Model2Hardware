@@ -45,7 +45,7 @@ def check_arrows(page):
         const a = cards.get(edge.before), b = cards.get(edge.after);
         const start = a ? {x: a.x + a.width / 2, y: a.y + a.height / 2} : {x: 20, y: 30};
         const end = b ? {x: b.x + b.width / 2, y: b.y + b.height / 2} :
-          {x: 20, y: graph.height.baseVal.value - 30};
+          {x: 20, y: graph.viewBox.baseVal.height - 30};
         const x1 = line.x1.baseVal.value, y1 = line.y1.baseVal.value;
         const x2 = line.x2.baseVal.value, y2 = line.y2.baseVal.value;
         const dx = end.x - start.x, dy = end.y - start.y;
@@ -126,12 +126,14 @@ def main():
             start = time.perf_counter()
             page.goto(copied.as_uri(), wait_until="load", timeout=120000)
             page.wait_for_function(
-                "document.getElementById('status').textContent.includes('M3 A 已加载')",
+                "() => document.getElementById('status').textContent.includes('已加载')",
                 timeout=120000,
             )
             result["startup_seconds"] = round(time.perf_counter() - start, 4)
 
             def inspect(kind, key):
+                if page.locator("#advanced").count():
+                    page.locator("#advanced").evaluate("node => node.open = true")
                 page.locator("#record-kind").select_option(kind)
                 page.locator("#record-id").fill(key)
                 old = page.locator("#detail").inner_text()
@@ -144,6 +146,12 @@ def main():
                     arg={"old": old, "kind": kind, "key": key},
                     timeout=30000,
                 )
+                if page.locator("#detail-content").count():
+                    page.wait_for_function(
+                        "key => document.getElementById('detail-content').dataset.recordId === key",
+                        arg=key,
+                        timeout=30000,
+                    )
                 return json.loads(page.locator("#detail").inner_text())
 
             visits = []
@@ -204,7 +212,10 @@ def main():
                 timeout=30000,
             )
             result["downloads"] = {}
-            for button, name in (("download-json", "analysis.json"), ("download-csv", "nodes.csv")):
+            downloads = [("download-json", "analysis.json"), ("download-csv", "nodes.csv")]
+            if page.locator("#download-html").count():
+                downloads.append(("download-html", "report.html"))
+            for button, name in downloads:
                 start = time.perf_counter()
                 with page.expect_download(timeout=120000) as waiting:
                     page.locator("#" + button).click()
@@ -243,7 +254,7 @@ def main():
             missing = negative.new_page()
             missing.goto(copied.as_uri())
             missing.wait_for_function(
-                "document.getElementById('status').textContent.includes('缺少原生 gzip')"
+                "() => document.getElementById('status').textContent.includes('缺少原生 gzip')"
             )
             negative.close()
             text = copied.read_text(encoding="utf-8")
@@ -259,7 +270,7 @@ def main():
             damaged = negative.new_page()
             damaged.goto(corrupt.as_uri())
             damaged.wait_for_function(
-                "document.getElementById('status').textContent.includes('压缩数据校验失败')"
+                "() => document.getElementById('status').textContent.includes('压缩数据校验失败')"
             )
             negative.close()
             result["negative_checks"] = {

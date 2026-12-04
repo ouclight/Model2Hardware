@@ -134,6 +134,20 @@ def test_injection_is_only_data_and_csp_hashes_match(payload):
     assert "textContent" in SCRIPT
 
 
+def test_html_download_recipe_reconstructs_exact_bytes_without_dom_serialization(payload):
+    files = bundle(payload)
+    parsed, bootstrap, _, _, _ = decode_report(files["report.html"])
+    parts = [bootstrap["html_prefix"]]
+    for key in ["bootstrap", *sorted(bootstrap["blocks"])]:
+        parts.append(
+            f'<script type="application/octet-stream" id="{key}">{parsed.blocks[key]}</script>\n'
+        )
+    parts.append(f"<script>{parsed.executables[0]}</script></body></html>\n")
+    assert "".join(parts).encode() == files["report.html"]
+    assert "document.currentScript.textContent" in SCRIPT
+    assert "outerHTML" not in SCRIPT
+
+
 def test_utf16_ranges_and_small_chunks(payload, monkeypatch):
     monkeypatch.setattr("model2hardware.report_bundle.TARGET_CHUNK_BYTES", 128)
     for key in ("node.Z", "node.z", "__proto__", "constructor"):

@@ -1,0 +1,117 @@
+import json
+import re
+import shutil
+import subprocess
+
+import pytest
+
+from model2hardware._report_assets import SCRIPT
+from model2hardware._report_ui import HTML_BODY
+
+
+def evaluate_format(expression):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Optional Node check; browser checks exercise the real DOM separately")
+    helpers = SCRIPT[SCRIPT.index("  function prettyKnown(") : SCRIPT.index("  function compact(")]
+    result = subprocess.run(
+        [node],
+        input=helpers + "\nconsole.log(JSON.stringify(" + expression + "));",
+        text=True,
+        capture_output=True,
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+@pytest.mark.parametrize(
+    "metric,expected",
+    [
+        (None, "尚未提供该指标"),
+        ({"status": "known", "value": "0", "unit": "B"}, "0 B"),
+        (
+            {"status": "known", "value": "9007199254740993", "unit": "FLOPs"},
+            "9007199254740993 FLOPs",
+        ),
+        ({"status": "unknown", "reason": "布局未核验"}, "未知；布局未核验"),
+        ({"status": "unsupported", "reason": "未知算子"}, "尚不支持；未知算子"),
+        (
+            {"status": "incomplete", "known_subtotal": "0", "unit": "B", "reason": "总量未知"},
+            "总量未知；已知小计 0 B；总量未知",
+        ),
+        (
+            {"status": "incomplete", "known_subtotal": None, "unit": "B", "reason": "未闭合"},
+            "总量未知；未闭合",
+        ),
+    ],
+)
+def test_metric_display_never_turns_unknown_into_zero(metric, expected):
+    assert evaluate_format(f"metricText({json.dumps(metric)})") == expected
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        ({"value": [], "reason": None}, "[]"),
+        ({"value": None, "reason": "未确认"}, "未知：未确认"),
+        ({"value": ["1", "9007199254740993"], "reason": None}, "[1, 9007199254740993]"),
+        ({"value": "BF16", "reason": None}, "BF16"),
+    ],
+)
+def test_shapes_and_precisions_stay_exact(value, expected):
+    assert evaluate_format(f"prettyKnown({json.dumps(value)})") == expected
+
+
+def test_interaction_uses_native_controls_and_no_eval_or_html_injection():
+    for identifier in (
+        "search-form",
+        "layer-jump",
+        "history-back",
+        "history-forward",
+        "close-details",
+        "zoom-in",
+        "fit",
+        "status-filter",
+        "metric-select",
+        "edge-list",
+    ):
+        assert f'id="{identifier}"' in HTML_BODY
+    assert "innerHTML" not in SCRIPT
+    assert "eval(" not in SCRIPT
+    assert "fetch(" not in SCRIPT
+    assert "noopener noreferrer" in SCRIPT
+    assert "data-record-id" in SCRIPT
+    # Embedded JS is not reformatted by Ruff; a newline here silently returns undefined.
+    assert not re.search(r"\breturn[ \t]*\n", SCRIPT)
+
+
+def test_nested_pagination_renders_before_fragment_is_connected():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Optional Node check; real browsers also check nested lists")
+    helper = SCRIPT[SCRIPT.index("  function paged(") : SCRIPT.index("  async function pathTo(")]
+    setup = """
+    var listGenerations = new WeakMap();
+    function element(tag, text) {
+      return {tag:tag, text:text, isConnected:false, children:[],
+        appendChild: function(child) { this.children.push(child); }};
+    }
+    function clear(node) { node.children = []; }
+    function button(text, action) { return element('button', text); }
+    var document = {createDocumentFragment: function() { return element('fragment'); }};
+    """
+    check = """
+    (async function() {
+      var parent = element('div');
+      await paged(parent, ['outer'], async function(list) {
+        var row = element('div'); list.appendChild(row);
+        await paged(row, ['nested evidence'], async function(nested, item) {
+          nested.appendChild(element('p', item));
+        });
+      });
+      console.log(JSON.stringify(parent));
+    })().catch(function(e) { console.error(e); process.exitCode = 1; });
+    """
+    result = subprocess.run([node], input=setup + helper + check, text=True, capture_output=True)
+    assert result.returncode == 0, result.stderr
+    assert '"text":"nested evidence"' in result.stdout

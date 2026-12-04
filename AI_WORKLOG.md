@@ -2134,3 +2134,46 @@ MVP 必须实现版本化 `DeviceCatalog`、`DeviceRecord` 和 `RecommendationRe
 - 只改变渲染模板摘要，不改变展示格式/Artifact schema、分析完整性、逻辑关系或 200 节点/600 边阈值；直线绕障、缩放与密集图可读性留在 M3 B，不把终点裁切称为已实现完整连线路由。
 
 ---
+
+### 2026-12-04 08:56 | Implement M3 B 离线交互及额度中断恢复
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+复核中断状态，确认 M3 B 代码草稿尚有类型检查和浏览器回归未完成，继续补齐层级导航、检索、历史/视口、分类详情、Tensor/storage 与离线导出。用户本轮明确选择“本次先只完成离线 HTML”，因此本地服务顺延；沿用文档编写技能和仓库格式同步规格、开发说明与交接记录，未创建外部 Page。
+
+#### 改动的文件
+
+- `src/model2hardware/presentation.py`、`report_bundle.py` — 新增搜索、层号、容器边界和后代绑定索引，报告信息与完整 HTML 字节重建；内部实验格式升级为第 2 版，产品契约不变。
+- `src/model2hardware/_report_assets.py`、新增 `_report_ui.py` — 共用离线加载器、三栏/抽屉界面、导航检索、分页、分类详情、缩放平移、依赖与别名追溯。保留方向箭头及所有未知状态。
+- `tests/test_presentation_interaction.py`、`test_report_ui.py`、`test_report_bundle.py` — 新增 19 项索引、边界/绑定、精度状态、嵌套分页与原始 HTML 下载回归。
+- `evals/m3/browser_smoke.py`、新增 `browser_interaction.py` / `build_ui_fixture.py` — 双浏览器功能检查和隔离边界夹具；不加入项目依赖。
+- `docs/M3B_INTERACTION_SPEC.md`、M3 总规格、开发方案、开发说明、README、AGENTS — 记录本次离线范围、最新报告、复现方式及本地服务顺延。
+- 删除本次尚未接入/未验证的 `local_server.py` 草稿；没有删除既有实现、模型资料或输出。服务可按规格重新实现，不创建 `serve_m3.py`。
+
+#### 当前状态
+
+✅ M3 B 本次离线范围实现与自动化技术核验完成。完整 M3 C、HTTP 服务/模式与人工图审未完成；不宣称 M0/M2 已关闭或 M4 需求分析已实现。
+
+#### 验收情况
+
+- `make check`：424 项通过，Ruff/格式、mypy 通过；`evals/m3/` 另行 Ruff/格式检查通过。产品 CLI、schema、锁文件、依赖和 CI 未改；未提交或推送。
+- 真实 C3 输入 SHA-256 `e13f5ef2734d29241e73c09e608fb92046a454806ea225b2075417d5e44dd692`。全量 18392 节点、18954 Tensor、18142 storage、98563 指标、23561 关系与原始字段对应；138 个孤立 storage 保留。检索 ID、所有容器边界输入输出与父子关系核验通过；JSON/CSV 与原 C3 逐字节一致，四文件重复导出一致。
+- 最终 `outputs/m3b/kimi3_decode_m3b/report.html` 为 17414994 B，SHA-256 `887352aaeb3d2f656067b94dd3dd25219f2c3f7a852526dd736c0e28bb452179`；556 个块，启动索引 139448 B。单页最多 200 节点/600 合并边，不全量 SVG 展开。
+- Chromium 141.0.7390.37 / Firefox 142.0.1 均通过最终小图下载/错误路径、边界夹具交互、真实 KIMI 交互与完整 HTML/JSON/CSV 下载字节核验。外部页面请求与控制台错误均为 0；八份最终记录位于 `outputs/m3b/validation/final-*.json`。缺少原生解压和损坏块显式失败。
+- 真实交互覆盖 KDA、MLA、MoE、AttnRes、层 0/24/92，smoke 另含层 1；边界夹具包含多精度、大整数、标量/未知 shape、跨步别名、226 个子算子分页、跨页控制和多节点条件绑定。合成值不写入 KIMI。
+- 已生成 `outputs/m3b/review-final/` 的两浏览器模块及窄屏截图，按验证记录的 visits 对应节点与原始 JSON；AI 未读取图片、不进行像素比对，图像目检待人工。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 本轮用户明确顺延本地服务，不再等待新服务脚本参数确认；不能把离线范围通过称为 HTTP 安全核验通过。后续可进入 M3 C 离线交付审阅，服务何时恢复另行决定。
+- 最新入口仍为 `scripts/export_m3.py`，兼容回执 `scope=m3a_developer_preview` 未改；实际渲染格式看清单 `m3-view-2-experimental` / `m3-export-2-experimental`。旧报告与中间 `dev` / `offline` 包保留，只有最终路径及匹配哈希的记录代表本次交付。
+- 原生 file 链接不能可靠触发“保存 HTML”；最终用内嵌原始前缀、数据块及当前渲染源码拼接 Blob，逐字节重建，不获取 file URL，也不序列化已变化的 DOM。两浏览器完整 HTML 哈希已核对。
+- 嵌套分页的父项可能仍位于 DocumentFragment，不能因 `isConnected=false` 就忽略其 Tensor/证据。采用分页实例令牌处理替换；异步 UI 动作串行以免导航/历史状态混杂。内嵌 JS 换行曾触发 return 自动分号，已修复并加断言，未沿用出错版本的报告或通过记录。
+- Playwright 在严格 CSP 下的轮询条件应传函数而非反复 eval 的字符串表达式；修测试，不放宽产品 CSP。窄屏测试先关闭抽屉再验证打开动作，避免抽屉遮挡触发按钮。
+- M3 A 曾有 Chromium 大包下载取消，本轮已在空间充足且下载位于私有临时盘条件下复验成功；不能据此断言过去的根因是磁盘。开场根分区约 175 GB 可用，未清理其他任务或迁移用户资料。
+- 浏览器仍使用已授权 `/run/user/113707/model2hardware-m3-4LETRM/` 隔离工具，可能随重启失效。截图只供 Reviewer。直线布局未实现绕障；密集图可读性、完整验收签核继续留 M3 C，不把 UI 完成当作模型数值完整。
+
+---

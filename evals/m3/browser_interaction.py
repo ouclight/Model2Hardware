@@ -1,0 +1,378 @@
+"""M3 B functional checks in isolated Playwright; never pixel/visual acceptance."""
+
+import argparse
+import json
+import shutil
+import tempfile
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from browser_smoke import check_arrows, digest
+from playwright.sync_api import sync_playwright
+
+
+def exercise(page, artifact, screenshot_dir, browser_name):
+    nodes = artifact["ir"]["nodes"]
+    root = artifact["scenario"]["id"]
+    containers = [n for n in nodes if n["kind"] in ("layer_group", "module")]
+    operator = next(n for n in nodes if n["kind"] == "operator")
+    result = {}
+
+    def ready(key):
+        page.wait_for_function(
+            "key => document.getElementById('detail-content').dataset.recordId === key && "
+            "document.getElementById('detail-content').getAttribute('aria-busy') === 'false'",
+            arg=key,
+            timeout=60000,
+        )
+
+    def inspect(kind, key):
+        page.locator("#advanced").evaluate("node => node.open = true")
+        page.locator("#record-kind").select_option(kind)
+        page.locator("#record-id").fill(key)
+        page.locator("#inspect").click()
+        ready(key)
+        return json.loads(page.locator("#detail").inner_text())
+
+    def descend(key):
+        inspect("node", key)
+        page.locator("#descend").click()
+        page.wait_for_function(
+            "key => document.getElementById('scope').textContent.endsWith(' · ' + key)",
+            arg=key,
+        )
+        ready(key)
+
+    def search(query, category, orphan=False):
+        page.locator("#search-query").fill(query)
+        page.locator("#search-kind").select_option(category)
+        page.locator("#orphan-only").set_checked(orphan)
+        page.locator("#search-submit").click()
+        page.wait_for_function(
+            "() => document.getElementById('search-progress').textContent.startsWith('匹配 ')",
+            timeout=60000,
+        )
+        page.wait_for_function(
+            "() => document.querySelector('#search-results .pager') !== null", timeout=60000
+        )
+
+    ready(root)
+    status = page.locator("#report-status").inner_text()
+    assert artifact["semantic_coverage"] in status
+    if artifact["purpose"] == "synthetic_contract_test":
+        assert "合成测试，不是 KIMI 模型结果" in status
+    assert page.locator("#graph rect").count() == 1
+    # Native keyboard selection and explicit descend, not only scripting internal state.
+    page.locator("#graph g[data-node-id]").first.focus()
+    page.keyboard.press("Enter")
+    phase = next(n["id"] for n in nodes if n["kind"] == "phase")
+    ready(phase)
+    page.locator("#descend").click()
+    ready(phase)
+    page.wait_for_function(
+        "key => document.getElementById('scope').textContent.endsWith(' · ' + key)", arg=phase
+    )
+    result["phase_arrows"] = check_arrows(page)
+    assert page.locator("#graph rect").count() <= 200
+    # Metric filters must not change the parent record.
+    parent_record = page.locator("#detail").inner_text()
+    page.locator("#status-filter").select_option("unsupported")
+    page.wait_for_timeout(100)
+    assert page.locator("#detail").inner_text() == parent_record
+    assert "隐藏" in page.locator("#filter-notice").inner_text()
+    page.locator("#reset-filter").click()
+    page.locator("#metric-select").select_option("logical_read")
+    page.locator("#zoom-in").click()
+    assert page.locator("#zoom-label").inner_text() == "125.0%"
+    saved_zoom = page.locator("#zoom-label").inner_text()
+    page.locator("#back").click()
+    ready(root)
+    page.locator("#history-back").click()
+    ready(phase)
+    page.wait_for_function("() => document.getElementById('zoom-label').textContent === '125.0%'")
+    assert page.locator("#zoom-label").inner_text() == saved_zoom
+    assert page.locator("#metric-select").input_value() == "logical_read"
+    page.locator("#history-forward").click()
+    ready(root)
+    # Lazy tree expansion and actual layer IDs, not parsed ID naming conventions.
+    page.locator("#tree .tree-row button").first.click()
+    page.wait_for_function("() => document.querySelectorAll('#tree li').length > 1")
+    layer = next(n for n in nodes if n["kind"] == "layer_group")
+    page.locator("#layer-jump").select_option(layer["id"])
+    ready(layer["id"])
+    # Search includes every hit, returns parent paths, can locate a leaf.
+    search(operator["id"], "node")
+    matches = page.locator("#search-results [data-result-id]")
+    assert matches.count() > 0
+    target = page.locator("#search-results [data-result-id]").evaluate_all(
+        "nodes => nodes.map(n => n.getAttribute('data-result-id'))"
+    )
+    assert operator["id"] in target
+    for row in matches.all():
+        if row.get_attribute("data-result-id") == operator["id"]:
+            row.locator("button").first.click()
+            break
+    ready(operator["id"])
+    assert "身份与语义" in page.locator("#detail-content").inner_text()
+    for title in ("计算特征", "访存特征", "需求与预算", "运行时对照", "器件适配建议", "依据与限制"):
+        assert title in page.locator("#detail-content").inner_text()
+    assert "未提供" in page.locator("#detail-content").inner_text()
+    if artifact["analysis"] is None:
+        assert "尚无资源分析" in status
+        assert "尚未提供该指标" in page.locator("#detail-content").inner_text()
+    # Tensor endpoint -> node -> storage/alias navigation.
+    tensor = artifact["ir"]["tensors"][0]
+    search(tensor["id"], "tensor")
+    for row in page.locator("#search-results [data-result-id]").all():
+        if row.get_attribute("data-result-id") == tensor["id"]:
+            row.locator("button").first.click()
+            break
+    ready(tensor["id"])
+    detail = page.locator("#detail-content")
+    assert "stored shape" in detail.inner_text()
+    assert "累加 dtype" in detail.inner_text()
+    detail.get_by_role("button", name=tensor["storage_id"], exact=True).click()
+    ready(tensor["storage_id"])
+    assert "引用与别名 Tensor" in detail.inner_text()
+    orphan_ids = {s["id"] for s in artifact["ir"]["storages"]} - {
+        t["storage_id"] for t in artifact["ir"]["tensors"]
+    }
+    search("", "storage", orphan=True)
+    assert f"匹配 {len(orphan_ids)} 项" in page.locator("#search-progress").inner_text()
+    if orphan_ids:
+        page.locator("#search-results [data-result-id] button").first.click()
+        page.wait_for_function(
+            "() => document.getElementById('detail-content').textContent"
+            ".includes('无 Tensor 引用；模块归属未在契约中表达')"
+        )
+    # Full search result paging; must not truncate or create one enormous DOM.
+    search("", "node")
+    assert f"匹配 {len(nodes)} 项" in page.locator("#search-progress").inner_text()
+    assert page.locator("#search-results [data-result-id]").count() <= 20
+    if len(nodes) > 20:
+        before = page.locator("#search-results [data-result-id]").first.get_attribute(
+            "data-result-id"
+        )
+        page.locator("#search-results .pager").get_by_role("button", name="下一组").click()
+        page.wait_for_function(
+            "before => document.querySelector('#search-results [data-result-id]')"
+            ".dataset.resultId !== before",
+            arg=before,
+        )
+    visits = []
+    selected = containers[:2]
+    if artifact["purpose"] != "synthetic_contract_test":
+        selected = [
+            n
+            for n in nodes
+            if n["kind"] == "layer_group" and n["layer_indices"] in ([0], [24], [92])
+        ]
+        for label in ("KDA", "MLA", "MoE", "AttnRes"):
+            selected.append(next(n for n in nodes if n["kind"] == "module" and label in n["label"]))
+    for number, node in enumerate(selected):
+        start = time.perf_counter()
+        descend(node["id"])
+        arrows = check_arrows(page)
+        assert page.locator("#graph rect").count() <= 200
+        visits.append(
+            {"id": node["id"], "seconds": round(time.perf_counter() - start, 4), "arrows": arrows}
+        )
+        if page.locator("#graph line").count():
+            page.locator("#graph line").first.focus()
+            page.keyboard.press("Enter")
+            page.wait_for_function(
+                "() => document.getElementById('detail-title').textContent.startsWith('合并依赖')"
+            )
+            assert "完整原始关系" in page.locator("#detail-content").inner_text()
+        if screenshot_dir:
+            screenshot_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(screenshot_dir / f"{browser_name}-{number:02}.png"))
+    result["visits"] = visits
+    if (artifact["analysis"] or {}).get("formula_version") == "synthetic-ui-test":
+        # Independent expected values, not derived by parsing the rendered metric JSON.
+        inspect("node", "matmul")
+        text = page.locator("#detail-content").inner_text()
+        for expected in (
+            "9007199254740993 FLOPs",
+            "0 FLOPs",
+            "0 MAC",
+            "BF16",
+            "FP32",
+            "总量未知；已知小计 0 B",
+            "未知；合成缺口",
+            "尚不支持；合成缺口",
+            "0.000125 s",
+            "synthetic_collective",
+            "未知：合成未知条件",
+        ):
+            assert expected in text, expected
+        # Nested binding/evidence lists must render even while their row is in a fragment.
+        binding = (
+            page.locator("#detail-content section")
+            .filter(has=page.get_by_role("heading", name="直接绑定", exact=True))
+            .last
+        )
+        assert binding.get_by_role("button", name="不支持 <script>", exact=False).count() == 1
+        assert "假设" in binding.inner_text()
+        inspect("tensor", "scalar-inner")
+        assert "[]" in page.locator("#detail-content").inner_text()
+        inspect("tensor", "w")
+        assert "未知：合成未知逻辑形状" in page.locator("#detail-content").inner_text()
+        inspect("tensor", "x")
+        assert "[1, 9007199254740993]" in page.locator("#detail-content").inner_text()
+        assert "不添加下一步回边" in page.locator("#detail-content").inner_text()
+        inspect("node", "op-000")
+        assert page.locator("#detail-content script").count() == 0
+        assert '<script>alert("x")</script>' in page.locator("#detail-content").inner_text()
+        descend("linear")
+        assert page.locator("#graph rect").count() == 200
+        page.locator("#next").click()
+        page.wait_for_function(
+            "() => document.getElementById('page-label').textContent === '第 2 / 2 页'"
+        )
+        assert page.locator("#graph rect").count() == 26
+        check_arrows(page)
+        page.locator("#previous").click()
+        page.wait_for_function(
+            "() => document.getElementById('page-label').textContent === '第 1 / 2 页'"
+        )
+        control = page.locator("#graph line.control").first
+        control.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "() => document.getElementById('detail-content').textContent.includes('合成跨页控制')"
+        )
+        assert "scalar-inner" not in page.locator("#detail-content").inner_text()
+        data = page.locator("#graph line.data").first
+        data.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_function(
+            "() => document.getElementById('detail-content').textContent.includes('逻辑 shape')"
+        )
+        result["boundary_checks"] = [
+            "exact_integers",
+            "precision_and_status",
+            "nested_binding_evidence",
+            "scalar_unknown_shape",
+            "alias",
+            "injection_as_text",
+            "graph_pagination",
+            "cross_page_control",
+            "nested_edge_tensors",
+        ]
+    # Drawer is a responsive presentation of the same detail, with keyboard close and focus return.
+    page.set_viewport_size({"width": 680, "height": 900})
+    page.keyboard.press("Escape")
+    page.locator("#show-details").click()
+    assert page.locator("#close-details").evaluate("node => document.activeElement === node")
+    page.keyboard.press("Escape")
+    assert not page.locator("#detail-panel").is_visible()
+    page.locator("#show-details").click()
+    assert page.locator("#detail-panel").is_visible()
+    if screenshot_dir:
+        page.screenshot(path=str(screenshot_dir / f"{browser_name}-narrow.png"))
+    page.keyboard.press("Escape")
+    page.set_viewport_size({"width": 1600, "height": 1000})
+    page.locator("#report-info").click()
+    assert "输入 SHA-256" in page.locator("#detail-content").inner_text()
+    assert "export_manifest.json" in page.locator("#detail-content").inner_text()
+    result["functional_checks"] = [
+        "keyboard_selection",
+        "descend",
+        "layer_jump",
+        "tree",
+        "breadcrumbs",
+        "zoom",
+        "history",
+        "filter_preserves_metrics",
+        "search_and_paging",
+        "tensor_storage_links",
+        "orphan_storage",
+        "classified_details",
+        "edge_relations",
+        "responsive_drawer",
+        "report_info",
+    ]
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report_dir", type=Path)
+    parser.add_argument("--browser", required=True, choices=["chromium", "firefox"])
+    parser.add_argument("--url", help="optional loopback report URL; default copies HTML offline")
+    parser.add_argument("--result-json", type=Path, required=True)
+    parser.add_argument("--screenshots", type=Path)
+    args = parser.parse_args()
+    artifact = json.loads((args.report_dir / "analysis.json").read_text())
+    if args.url and urlsplit(args.url).hostname not in ("127.0.0.1", "localhost"):
+        parser.error("only loopback HTTP URLs are accepted")
+    with tempfile.TemporaryDirectory(prefix="m3b-browser-") as temporary, sync_playwright() as p:
+        copied = Path(temporary) / "report.html"
+        shutil.copyfile(args.report_dir / "report.html", copied)
+        options = {"headless": True, "downloads_path": str(Path(temporary) / "downloads")}
+        if args.browser == "chromium":
+            options["channel"] = "chromium"
+        browser = getattr(p, args.browser).launch(**options)
+        context = browser.new_context(
+            offline=not args.url, viewport={"width": 1600, "height": 1000}
+        )
+        page = context.new_page()
+        errors, external = [], []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on(
+            "console",
+            lambda message: errors.append(message.text) if message.type == "error" else None,
+        )
+        origin = urlsplit(args.url).netloc if args.url else None
+        page.on(
+            "request",
+            lambda request: external.append(request.url)
+            if request.url.startswith(("http:", "https:"))
+            and urlsplit(request.url).netloc != origin
+            else None,
+        )
+        start = time.perf_counter()
+        page.goto(args.url or copied.as_uri(), timeout=120000)
+        page.wait_for_function(
+            "() => document.getElementById('status').textContent.includes('M3 B 已加载')",
+            timeout=120000,
+        )
+        result = {
+            "browser": args.browser,
+            "browser_version": browser.version,
+            "html_sha256": digest(args.report_dir / "report.html"),
+            "mode": "http" if args.url else "file",
+            "startup_seconds": round(time.perf_counter() - start, 4),
+            "visual_acceptance": "requires_human_review",
+        }
+        try:
+            result.update(exercise(page, artifact, args.screenshots, args.browser))
+        except Exception:
+            print(
+                json.dumps(
+                    {
+                        "url": page.url,
+                        "status": page.locator("#status").text_content(),
+                        "search": page.locator("#search-progress").text_content(),
+                        "errors": errors,
+                        "external": external,
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            raise
+        assert not errors, errors
+        assert not external, external
+        result.update(status="interaction_checks_passed", errors=errors, external_requests=external)
+        browser.close()
+    args.result_json.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    with args.result_json.open("x", encoding="utf-8") as stream:
+        stream.write(text)
+    print(text, end="")
+
+
+if __name__ == "__main__":
+    main()

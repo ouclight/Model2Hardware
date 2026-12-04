@@ -1,4 +1,4 @@
-"""Deterministic M3 A offline bundles; no server and no upstream code execution."""
+"""Deterministic offline bundles; no upstream code execution or model recomputation."""
 
 import base64
 import gzip
@@ -24,7 +24,7 @@ from model2hardware.presentation import (
     compact_json,
 )
 
-EXPORT_VERSION = "m3-export-1-experimental"
+EXPORT_VERSION = "m3-export-2-experimental"
 TARGET_CHUNK_BYTES = 256 * 1024
 MAX_BLOCK_BYTES = 8 * 1024 * 1024
 FILES = frozenset({"analysis.json", "nodes.csv", "report.html", "export_manifest.json"})
@@ -117,12 +117,12 @@ def build_bundle(artifact: Artifact, *, input_sha256: str) -> dict[str, bytes]:
         }
     bootstrap = {
         "export_version": EXPORT_VERSION,
+        "input_sha256": input_sha256,
         "index_block": index_block,
         "blocks": blocks.metadata,
         "downloads": downloads,
         "max_block_bytes": MAX_BLOCK_BYTES,
     }
-    bootstrap_b64 = base64.b64encode(compact_json(bootstrap)).decode("ascii")
     script_hash = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
     style_hash = base64.b64encode(hashlib.sha256(CSS.encode()).digest()).decode()
     csp = (
@@ -134,13 +134,20 @@ def build_bundle(artifact: Artifact, *, input_sha256: str) -> dict[str, bytes]:
         f'<script type="application/octet-stream" id="{key}">{encoded}</script>'
         for key, encoded in blocks.encoded.items()
     )
-    html = (
+    prefix = (
         '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
-        "<title>Model2Hardware · M3 A 数据预览</title>"
+        "<title>Model2Hardware · Decode 工作负载分析</title>"
         f"<style>{CSS}</style></head><body>{HTML_BODY}"
-        f'<script type="application/octet-stream" id="bootstrap">{bootstrap_b64}</script>\n'
+    )
+    # The renderer can reconstruct the exact original file without fetching file://,
+    # serializing a mutated DOM, or recursively embedding the report in itself.
+    bootstrap["html_prefix"] = prefix
+    bootstrap_b64 = base64.b64encode(compact_json(bootstrap)).decode("ascii")
+    html = (
+        prefix
+        + f'<script type="application/octet-stream" id="bootstrap">{bootstrap_b64}</script>\n'
         f"{data_tags}\n<script>{SCRIPT}</script></body></html>\n"
     )
     files["report.html"] = html.encode("utf-8")

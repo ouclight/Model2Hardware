@@ -13,7 +13,7 @@ from typing import Any
 
 from model2hardware.contracts import Artifact
 
-VIEW_VERSION = "m3-view-1-experimental"
+VIEW_VERSION = "m3-view-2-experimental"
 PAGE_SIZE = 200
 EDGE_LIMIT = 600
 type Record = dict[str, Any]
@@ -107,7 +107,18 @@ def build_presentation(artifact: Artifact) -> Presentation:
     """Keep all records, including unsupported operators and unreferenced storage."""
     pool = EvidencePool()
     records: dict[str, dict[str, Record]] = {
-        kind: {} for kind in ("node", "tensor", "storage", "binding", "relation", "view")
+        kind: {}
+        for kind in (
+            "node",
+            "tensor",
+            "storage",
+            "binding",
+            "relation",
+            "view",
+            "search_node",
+            "search_tensor",
+            "search_storage",
+        )
     }
     nodes = {node.id: node for node in artifact.ir.nodes}
     children: dict[str, list[str]] = {key: [] for key in nodes}
@@ -127,16 +138,24 @@ def build_presentation(artifact: Artifact) -> Presentation:
         for metric in artifact.analysis.metrics:
             metrics[metric.node_id].append(pool.encode(metric.model_dump(mode="json")))
     bindings: dict[str, list[str]] = defaultdict(list)
+    descendant_bindings: dict[str, set[str]] = defaultdict(set)
     for i, binding in enumerate(artifact.runtime_bindings):
         key = f"binding-{i:08d}"
         records["binding"][key] = pool.encode(binding.model_dump(mode="json"))
         for node_id in binding.node_ids:
             bindings[node_id].append(key)
+            for parent_id in ancestors[node_id]:
+                descendant_bindings[parent_id].add(key)
     inputs: dict[str, list[str]] = defaultdict(list)
     outputs: dict[str, list[str]] = defaultdict(list)
     storage_tensors: dict[str, list[str]] = defaultdict(list)
     for tensor in artifact.ir.tensors:
         records["tensor"][tensor.id] = pool.encode(tensor.model_dump(mode="json"))
+        records["search_tensor"][tensor.id] = {
+            "id": tensor.id,
+            "owner_id": tensor.producer or next(iter(tensor.consumers), None),
+            "role": tensor.role,
+        }
         if tensor.storage_id is not None:
             storage_tensors[tensor.storage_id].append(tensor.id)
         if tensor.producer is not None:
@@ -148,6 +167,11 @@ def build_presentation(artifact: Artifact) -> Presentation:
             "storage": pool.encode(storage.model_dump(mode="json")),
             "tensor_ids": sorted(storage_tensors[storage.id]),
         }
+        records["search_storage"][storage.id] = {
+            "id": storage.id,
+            "category": storage.category,
+            "orphan": not storage_tensors[storage.id],
+        }
     for key, node in nodes.items():
         records["node"][key] = {
             "node": pool.encode(node.model_dump(mode="json")),
@@ -155,6 +179,18 @@ def build_presentation(artifact: Artifact) -> Presentation:
             "input_tensor_ids": sorted(inputs[key]),
             "output_tensor_ids": sorted(outputs[key]),
             "binding_ids": bindings[key],
+            "descendant_binding_ids": sorted(descendant_bindings[key]),
+            "boundary_input_tensor_ids": [],
+            "boundary_output_tensor_ids": [],
+        }
+        records["search_node"][key] = {
+            "id": key,
+            "label": node.label,
+            "operator": node.operator,
+            "kind": node.kind,
+            "parent_id": node.parent_id,
+            "support": node.support,
+            "layer_indices": [str(i) for i in node.layer_indices],
         }
 
     def add_relation(before: str | None, after: str | None, **fields: Any) -> None:
@@ -181,13 +217,25 @@ def build_presentation(artifact: Artifact) -> Presentation:
     for container, values in children.items():
         if not values:
             continue
-        edges = [
+        edges: list[Record] = [
             {"before": before, "after": after, "kind": kind, "relation_ids": relation_ids}
             for (before, after, kind), relation_ids in sorted(
                 groups[container].items(), key=lambda pair: tuple(item or "" for item in pair[0])
             )
         ]
         records["view"][container] = {"edges": edges, **_layout(values, edges)}
+        for field, endpoint in (
+            ("boundary_input_tensor_ids", "before"),
+            ("boundary_output_tensor_ids", "after"),
+        ):
+            records["node"][container][field] = sorted(
+                {
+                    records["relation"][key]["tensor_id"]
+                    for edge in edges
+                    if edge["kind"] == "data" and edge[endpoint] is None
+                    for key in edge["relation_ids"]
+                }
+            )
     summary = pool.encode(
         artifact.model_dump(mode="json", exclude={"ir", "analysis", "runtime_bindings"})
     )
@@ -217,6 +265,13 @@ def build_presentation(artifact: Artifact) -> Presentation:
         "summary": summary,
         "page_size": PAGE_SIZE,
         "edge_limit": EDGE_LIMIT,
+        "layers": [
+            {"id": key, "label": node.label, "indices": [str(i) for i in node.layer_indices]}
+            for key, node in sorted(
+                nodes.items(), key=lambda pair: (pair[1].layer_indices, pair[0])
+            )
+            if node.kind == "layer_group"
+        ],
         "nodes": {
             key: {
                 "label": node.label,

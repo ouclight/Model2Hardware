@@ -164,23 +164,25 @@ M1-D01～D06 已确认为执行基线，不再等待用户重新选择。数据�
 
 M2 后续补齐 B 的依赖/格式证据、接入权重存储元数据并完成 C 的资源核算。M3 再提供本地 Web 与离线交互 HTML。不得为了让测试通过，将未知精度、算子、运行时行为或器件参数填成默认事实。
 
-[M3 交互与导出规格](M3_INTERACTION_EXPORT_SPEC.md)中的建议已采纳。[M3 A](M3A_EXPORT_SPEC.md)独立开发导出入口已获确认并实现；不改变已有产品 CLI/Artifact，不要求安装 Node、FastAPI 或 GPU 运行时。本地受限服务和完整交互仍留 M3 B，当前没有产品 Web 启动命令。
+[M3 交互与导出规格](M3_INTERACTION_EXPORT_SPEC.md)中的建议已采纳。[M3 B](M3B_INTERACTION_SPEC.md)沿用 M3 A 独立开发导出入口；不改变已有产品 CLI/Artifact，不要求安装 Node、FastAPI 或 GPU 运行时。2026-12-04 用户选择本次只完成离线 HTML，本地服务顺延，当前没有产品 Web 启动命令。
 
-## 导出 M3 A 数据检查预览
+## 导出 M3 B 离线交互报告
 
 在仓库根目录运行，INPUT 必须是完整 Artifact JSON，而不是 Scenario 文件：
 
 ```bash
-.venv/bin/python scripts/export_m3.py tests/fixtures/synthetic_decode.json --output-dir outputs/m3/synthetic_m3a_arrows
-.venv/bin/python scripts/export_m3.py outputs/m2c3/kimi3_decode.json --output-dir outputs/m3/kimi3_decode_m3a_arrows
+.venv/bin/python scripts/export_m3.py tests/fixtures/synthetic_decode.json --output-dir outputs/m3b/synthetic_m3b
+.venv/bin/python scripts/export_m3.py outputs/m2c3/kimi3_decode.json --output-dir outputs/m3b/kimi3_decode_m3b
 ```
 
-目录包含 `report.html`、`analysis.json`、`nodes.csv` 和 `export_manifest.json`。浏览器直接打开 HTML；远程 SSH 场景可下载该 HTML 到本机，无需复制来源缓存或启动服务器。它包含完整数据，可下钻、返回、按类别/ID 检查记录，并下载原始 JSON/CSV；搜索、缩放、分类详情和抽屉还未实现。
+目录包含 `report.html`、`analysis.json`、`nodes.csv` 和 `export_manifest.json`。浏览器直接打开 HTML；远程 SSH 场景可只下载该 HTML 到本机，无需复制来源缓存或启动服务器。它包含完整数据，支持层级树、零基层号跳转、ID/名称/operator 检索、状态筛选、面包屑/历史返回、缩放/平移/适应图、分类详情与窄屏抽屉。点击连线查看真实依赖及 Tensor；选择 storage 清单可检索全部记录，包括无 Tensor 引用的项。
 
-当前带方向箭头的 KIMI 独立预览副本为 `outputs/m3/kimi3_decode_m3a_arrows.html`；实线表示数据流、虚线表示控制依赖，箭头指向消费者/后继。旧目录中的 HTML 不会随代码修改自动更新。本次因磁盘空间不足，完整新包暂存私有临时盘，只把独立 HTML 与清单副本保留到 `outputs/m3/`；空间充足后可用上面命令重新生成持久化四文件包，详情见 M3 A 规格。
+当前报告为 `outputs/m3b/kimi3_decode_m3b/report.html`；实线表示数据流、虚线表示控制依赖，箭头指向消费者/后继。单页最多 200 个节点、600 条合并边，完整依赖列表保留未绘制项。保存完整 HTML 不保存当前选择/视口，而是下载原报告字节；JSON/CSV 也不经浏览器重算或重序列化。来源和数值摘要可离线查看，包含 HTML 哈希的完整清单仍为随附 `export_manifest.json`。
 
 退出 0 只表示导出成功，2 为输入/参数错误，3 为文件错误。输入上限 256 MiB。输出目录需新建；已有目录只有四文件全部相同时接受复跑，不覆盖不同内容、不接受符号链接。升级导出器后请用新输出目录；不要为重跑而删除旧分析。当前 C3 JSON/CSV 约 232 MiB，加 HTML 后约 248 MiB，请预留额外空间及约 2 GiB 进程内存。
 
-开发浏览器检查使用隔离安装的 Playwright 1.56.0，不是项目依赖。使用该隔离环境的 Python 运行 `evals/m3/browser_smoke.py REPORT_DIR --browser chromium`（或 `firefox`），只复制 HTML 到临时目录、禁用网络、核验层级/记录/箭头方向/下载字节及错误提示。可用 `--screenshots outputs/m3/review` 产出人工审阅截图，`--result-json outputs/m3/validation/新的文件名.json` 保存结果；结果文件不可覆盖，勿放入四文件报告目录。下载失败会记录失败并退出 1，不作为全部通过。它不执行像素比对、不宣布图像验收；实际规模、版本与本轮剩余下载问题见 M3 A 规格。
+开发浏览器检查使用隔离安装的 Playwright 1.56.0，不是项目依赖。使用该隔离环境的 Python 运行 `evals/m3/browser_smoke.py REPORT_DIR --browser chromium`（或 `firefox`），只复制 HTML 到临时目录、禁用网络、核验层级/记录/箭头方向、HTML/JSON/CSV 下载字节及错误提示。`browser_interaction.py` 另验搜索、历史、筛选、详情与抽屉，要求 `--result-json`。可用 `--screenshots outputs/m3b/review-final` 产出人工审阅截图，`--result-json outputs/m3b/validation/新的文件名.json` 保存结果；结果文件不可覆盖，勿放入四文件报告目录。失败不会标为通过；截图不用于自动像素验收。最终版本双浏览器大包下载已复验通过，不能据此追溯改写 M3 A 的历史失败记录。
+
+边界夹具由 `.venv/bin/python evals/m3/build_ui_fixture.py outputs/m3b/新的夹具目录` 生成，只用于 UI 测试，不是模型证据。导出脚本的兼容性回执 `scope=m3a_developer_preview` 保持不变；以清单中的 `m3-export-2-experimental` / `m3-view-2-experimental` 判断本批渲染格式，不将回执的旧名称当成软件验收状态。
 
 测试机磁盘紧张时，先确认私有临时位置有空间，再给测试命令设置 `TMPDIR`、`XDG_CONFIG_HOME`、`XDG_CACHE_HOME` 和 `PLAYWRIGHT_BROWSERS_PATH`，不要修改全局环境或系统权限。报告生成不需要这些测试工具。导出清单不回写浏览器通过状态，验证记录以 HTML 哈希关联，避免破坏确定性。
