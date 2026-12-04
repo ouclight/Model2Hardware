@@ -12,6 +12,8 @@ M1-D01～D06 已确认执行，M2 C 已实现逻辑计算量核算，并接入�
 
 开发检查统一使用 `make check`；M2 前完整离线预检使用 `make preflight`（Python/依赖、测试、静态检查、M0 来源与元数据）。命令固定使用仓库 `.venv`，不受当前 Conda 激活状态影响。
 
+跨服务器协作请使用[协同开发与环境恢复说明](docs/REPRODUCIBILITY.md)：Git 共享代码、规格、场景基线、工作日志及白名单中的 213 份小型公开来源原文件；`repro/` 保存依赖版本快照和约 8 MiB 的完整来源包。首次建立 `.venv` 并运行 `scripts/source_bundle.py restore` 补齐资料；日常按变更更新环境/来源并检查，不重复全量恢复。不上传虚拟环境、完整权重、私有数据或 `outputs/`。
+
 有固定公开来源缓存时，可运行 M2 部分分析；`20` 只是显式演示目标：
 
 ```bash
@@ -30,6 +32,8 @@ M1-D01～D06 已确认执行，M2 C 已实现逻辑计算量核算，并接入�
 
 随后用浏览器打开输出目录中的 `report.html`，远程 SSH 用户可只下载这一文件到本机。无需服务器或网络；可保存完整 HTML、下载原始 JSON/CSV。界面保留 `partial / not_verified`，不代表全模型语义或人工图形验收完成；详见[交互与导出规格](docs/M3_INTERACTION_EXPORT_SPEC.md)。
 
-最新报告为 `outputs/m3b/kimi3_decode_m3b/report.html`。旧 M3 A 报告及中间调试包保留，修改代码后须向新目录重新导出才会更新画面。完整 M3 C 交付核验与人工图审仍待完成。
+跨服务器直接审阅使用 [previews/kimi3-decode.html](previews/kimi3-decode.html)。提交并推送后，服务器 A 执行 `git pull --ff-only` 即可取得这一独立报告，无需安装 Python 或重新计算；下载到有浏览器的机器打开，不是在 GitHub 文件页运行。版本、场景及校验方法见 [预览交付说明](previews/README.md)。
 
-[M0 核验与复现](evals/m0/README.md)说明 KIMI 3 固定快照的采集、离线检查与结果路径。[公开来源资料](sources/README.md)存放目录与 `outputs/` 分离：原始缓存和分析产物不入 Git，来源清单和工具入库。
+该预览对应 `outputs/m3b/kimi3_decode_m3b/report.html`。旧 M3 A 报告及中间调试包保留在本机 `outputs/`；原 `temp/` 两份重复副本已移除。修改代码不会自动更新共享预览，须重新导出并显式更新精选报告及摘要。完整 M3 C 交付核验与人工图审仍待完成。
+
+[M0 核验与复现](evals/m0/README.md)说明 KIMI 3 固定快照的采集、离线检查与结果路径。[公开来源资料](sources/README.md)存放目录与 `outputs/` 分离：小型配置/源码/许可按白名单直接入 Git，大体积元数据通过 `repro/` 专用公开包同步；除 `previews/` 精选报告外，分析产物不入库。

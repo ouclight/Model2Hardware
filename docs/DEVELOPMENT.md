@@ -6,6 +6,8 @@ M2 前环境检查已于 2026-11-30 通过。日常在仓库根目录运行 `mak
 
 ## 建立环境
 
+跨服务器重放当前版本优先按[迁移与恢复说明](REPRODUCIBILITY.md)操作：`repro/` 提供用户已批准的完整包版本快照和带哈希公开来源备份。下述常规安装只固定直接依赖，不保证传递依赖与旧环境完全一致。
+
 支持范围为 Python 3.12.x，包元数据明确限制 `>=3.12,<3.13`。使用仓库内虚拟环境，不安装 vLLM、PyTorch 或模型权重；已有可用 `.venv` 时不重复创建：
 
 ```bash
@@ -19,7 +21,7 @@ python3.12 -m venv .venv
 
 `.vscode/settings.json` 提供工作区默认 `.venv` 和 pytest 配置，不修改 IDE 全局设置。若 VS Code 或兼容 IDE 先前已选择其他解释器，请执行一次 **Python: Select Interpreter**，选择本仓库 `.venv/bin/python`。已有选择不会被 `defaultInterpreterPath` 自动覆盖，见 [VS Code 官方设置说明](https://code.visualstudio.com/docs/python/settings-reference)。命令行验证不依赖 IDE 选择。
 
-当前直接依赖固定为 Pydantic 2.12.5；开发检查为 pytest 8.4.2、ruff 0.14.10、mypy 1.19.1；构建使用 setuptools 80.9.0、wheel 0.45.1。构建工具也列入 dev 安装，保证标准安装后可离线构建。版本写入 `pyproject.toml`，不使用“最新版”的隐式语义。未创建依赖锁或 CI 配置；直接依赖固定不等于完整传递依赖锁定，换环境后须重新执行 preflight。M3 已采纳标准库受限本地服务，不引入 FastAPI；FastAPI 留待 M4 分析接口联调评审，matplotlib 待需要静态绘图时再引入。
+当前直接依赖固定为 Pydantic 2.12.5；开发检查为 pytest 8.4.2、ruff 0.14.10、mypy 1.19.1；构建使用 setuptools 80.9.0、wheel 0.45.1。构建工具也列入 dev 安装，保证标准安装后可离线构建。版本写入 `pyproject.toml`，不使用“最新版”的隐式语义。2026-12-04 经用户许可新增 `repro/requirements-dev-py312.txt`，记录全部直接/传递包及安装工具版本；它不是带 wheel 哈希的跨平台锁，未改 CI，换环境后须重新执行 preflight。M3 已采纳标准库受限本地服务，不引入 FastAPI；FastAPI 留待 M4 分析接口联调评审，matplotlib 待需要静态绘图时再引入。
 
 安装需要访问包索引；安装后本节命令均离线运行。只校验合成夹具时不需要 `sources/`。如构建依赖已预装，可使用 `--no-build-isolation --no-deps -e .` 离线安装项目本身，但这不代替依赖安装。
 
@@ -49,7 +51,7 @@ python3.12 -m venv .venv
 
 `valid` 仅针对结构约束。发现无法解析的算子时可保留 `unsupported` 节点，成功摘要会列出其 ID；不能据此声称模型语义完整。JSON Schema 只描述字段约束，单靠其他工具的 Schema 校验不能检查引用、循环和跨字段语义，仍须调用本项目校验器。
 
-默认不覆盖不同内容的既有输出；同路径、同字节重复导出可成功。输出为 UTF-8、排序键、固定缩进与尾换行；不增加当前时间或随机标识。`outputs/` 全部被 Git 忽略，不能提交生成 Schema 或分析产物。M2 C 增加指标后，真实 JSON 约 160 MiB，CLI 单文件输入上限由 B 阶段的 128 MiB 提高为 256 MiB，仍拒绝超限输入；未改变 JSON schema 或截断图。
+默认不覆盖不同内容的既有输出；同路径、同字节重复导出可成功。输出为 UTF-8、排序键、固定缩进与尾换行；不增加当前时间或随机标识。`outputs/` 全部被 Git 忽略，不提交生成 Schema 或整批分析产物；仅用户批准的 [previews 精选 HTML](../previews/README.md)可作为审阅交付副本入库。M2 C 增加指标后，真实 JSON 约 160 MiB，CLI 单文件输入上限由 B 阶段的 128 MiB 提高为 256 MiB，仍拒绝超限输入；未改变 JSON schema 或截断图。
 
 退出码 `0` 成功、`2` 参数/JSON/契约错误、`3` I/O 错误。错误以 JSON 写入 stderr，字段错误给出位置与类别，不回显完整输入；`--help` 为普通帮助文本。不同输出冲突时另选输出文件，保留原文件进行比较。
 
@@ -178,6 +180,8 @@ M2 后续补齐 B 的依赖/格式证据、接入权重存储元数据并完成 
 目录包含 `report.html`、`analysis.json`、`nodes.csv` 和 `export_manifest.json`。浏览器直接打开 HTML；远程 SSH 场景可只下载该 HTML 到本机，无需复制来源缓存或启动服务器。它包含完整数据，支持层级树、零基层号跳转、ID/名称/operator 检索、状态筛选、面包屑/历史返回、缩放/平移/适应图、分类详情与窄屏抽屉。点击连线查看真实依赖及 Tensor；选择 storage 清单可检索全部记录，包括无 Tensor 引用的项。
 
 当前报告为 `outputs/m3b/kimi3_decode_m3b/report.html`；实线表示数据流、虚线表示控制依赖，箭头指向消费者/后继。单页最多 200 个节点、600 条合并边，完整依赖列表保留未绘制项。保存完整 HTML 不保存当前选择/视口，而是下载原报告字节；JSON/CSV 也不经浏览器重算或重序列化。来源和数值摘要可离线查看，包含 HTML 哈希的完整清单仍为随附 `export_manifest.json`。
+
+通过 GitHub 在另一台机器审阅时，直接使用 [previews/kimi3-decode.html](../previews/kimi3-decode.html)。在仓库根目录执行 `sha256sum -c previews/SHA256SUMS` 后用浏览器打开；不需要先恢复环境、来源缓存或全部输出。该副本只在显式交付时更新，流程与当前基线见 [预览说明](../previews/README.md)。
 
 退出 0 只表示导出成功，2 为输入/参数错误，3 为文件错误。输入上限 256 MiB。输出目录需新建；已有目录只有四文件全部相同时接受复跑，不覆盖不同内容、不接受符号链接。升级导出器后请用新输出目录；不要为重跑而删除旧分析。当前 C3 JSON/CSV 约 232 MiB，加 HTML 后约 248 MiB，请预留额外空间及约 2 GiB 进程内存。
 

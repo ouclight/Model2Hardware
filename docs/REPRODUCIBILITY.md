@@ -1,0 +1,161 @@
+# 跨服务器协同开发与环境恢复
+
+目标是两台服务器能以已提交版本为交接点，接续同一开发任务，并复现同一分析链路。同步开发代码、规格与工作日志、非敏感场景/测试基线、依赖版本、固定模型资料及精选审阅 HTML。用户已于 2026-12-04 批准公开资料备份与依赖快照，并批准用受控 `previews/` 交付可在服务器 A 直接查看的报告。
+
+服务器 A 暂按可联网的 Linux x86_64 准备。首次需要 `git clone`，已有克隆才使用 `git pull --ff-only`。只查看精选 HTML 时，拉取后可直接用浏览器打开；接续开发或重算分析时，仍需安装 Python、重建虚拟环境、恢复来源并验收，Git 不会自动安装环境。
+
+这不是整机镜像：不包含操作系统、全局 Conda、CUDA、IDE/AI 工具账号、SSH 凭据或历史输出目录。当前开发不需要 GPU、PyTorch、可运行的 vLLM 或完整模型权重。服务器 A 尚未实机验收；不同 OS、架构或 Python 二进制构建需重新核验。
+
+## 哪些文件进入 GitHub
+
+| 类别 | 提交内容 | 恢复用途 |
+| --- | --- | --- |
+| 项目代码 | `src/`、`scripts/`、`tests/`、`evals/`、`catalog/` 及已有报告/绘图代码 | 实现、测试、公式与开发入口 |
+| 工程与协作 | `pyproject.toml`、`Makefile`、`.vscode/settings.json`、`.gitignore`、`.aiignore`、`.gitattributes`、`AGENTS.md`、`AI_WORKLOG.md`、`README.md`、`docs/` | 安装、检查、已确认决策与交接 |
+| 参考资料 | 根目录两份参考 HTML、`sources/README.md`、M0 来源清单、M2 profile | 设计参考和不可变来源身份；参考图不是模型事实依据 |
+| 环境快照 | `repro/environment.json`、`repro/requirements-*.txt` | 记录当前系统/工具与全部已安装 Python 包版本 |
+| 可直接审阅的上游资料 | `sources/.gitignore` 白名单中的 213 份配置/官方实现/vLLM 源码/说明/许可证 | 约 3.5 MiB，随 Git 原样同步，可直接浏览与比较；不能原地改写固定快照 |
+| 公开来源备份 | `repro/kimi3-c7945ea0/sources.zip`、`bundle.json`、`repro/licenses/` | 离线恢复原始配置、官方实现、索引、96 个权重头部、API 元数据及运行时源码子集 |
+| 精选审阅报告 | `previews/kimi3-decode.html`、`previews/README.md`、`previews/SHA256SUMS` | 在 A 直接离线浏览；当前 HTML 约 16.6 MiB，不另同步整批输出 |
+
+继续排除 `.venv/`、`.browser-venv/`、`sources/` 中未列入白名单的文件、`outputs/`、`repro/local/`、`.local-tools/`、缓存、wheel 下载、浏览器二进制、完整权重和所有敏感路径。不要用 `git add -f` 绕过规则。完整备份包有意保留已直接同步原文件的副本，以维持原哈希与独立恢复能力；不是两套可各自修改的来源。
+
+报告交接已从 `temp/` 改为受控 `previews/`。移除的两份旧 HTML 均已与本机 `outputs/m3/` 中的副本核对一致，恢复路径见 [预览说明](../previews/README.md)。删除须随本次变更提交后才会在 A 生效；未改写历史，旧提交中的报告仍可恢复。除明确批准的精选报告外，不得把生成物搬到其他目录规避 `outputs/` 规则。
+
+## 日常协同开发
+
+首次到另一台服务器时执行后面的完整环境恢复。完成首次配置后，日常不必重复下载或重建全部环境：
+
+1. 开始工作前检查 `git status --short`，先保存并处理自己的未提交工作，再在对应任务分支执行 `git pull --ff-only`。不能用强制覆盖消除两台机器的差异。
+2. 结束工作前运行相关检查，将代码、测试、规格和本轮 `AI_WORKLOG.md` 一起提交到任务分支并 push。未提交或未 push 的工作不会出现在另一台；AI 对话本身也不会自动同步，关键决定和待办须写进文档。
+3. 换机后确认所接续任务的 commit 一致。只有代码变化时运行 `make check`；依赖声明/版本快照变化时，按审阅后的清单更新本机 `.venv`，出现多余旧依赖或版本冲突则另建干净环境；来源包/白名单变化时，使用对应版本的恢复工具并运行 `make preflight`。
+4. 两台同时开发不同任务时使用独立任务分支，按项目规则审阅合并后接续；不要把某台服务器的目录当成可以直接覆盖另一台的主副本。
+
+需要协作的手写、非敏感场景输入放入 `evals/`，测试夹具与验收基线放入 `tests/` / `evals/`，记录公式、输入参数和结果摘要/哈希。人工审阅结论进入文档或评审记录。准备交付审阅的非敏感 HTML 按下一节同步；其他报告/截图单独分享或备份。代码更新后旧 HTML 不会自动更新，须重新导出。
+
+上游源码只用于静态对照，不能因为进入 Git 就执行、安装或编辑它。新增/更换来源应一并审阅不可变版本、收据、许可、备份包与逐文件白名单；现有恢复工具针对当前固定基线，不是自动更新到最新模型的工具。
+
+## 在服务器 A 查看报告
+
+确认当前服务器已提交并推送预览文件后，在 A 的对应任务分支、无未处理本地修改的仓库根目录执行：
+
+```bash
+git pull --ff-only
+sha256sum -c previews/SHA256SUMS
+```
+
+校验成功后用浏览器打开 `previews/kimi3-decode.html`。若 A 也没有图形桌面，可通过 IDE 文件下载功能将这个 HTML 下载到有浏览器的电脑。无需 Python、模型缓存、额外 JSON/CSV 或 Web 服务；直接在 GitHub 文件页查看并不是运行交互报告。
+
+当前预览为 M3 B 的 C3 部分分析，包含完整内嵌数值和下载功能，仍标为 `partial / not_verified`。查看 [预览说明](../previews/README.md)中的代码版本、B/S/速度目标和哈希，不把共享报告称为完整模型或人工图审已验收。HTML 内含完整分析数据，提交前须确认内容符合仓库读者的访问范围。
+
+发布下一份审阅报告时，先导出到新的 `outputs/` 目录，核对其 `export_manifest.json`，再将选定 HTML 原样复制到固定预览路径，同次更新 README 和 `SHA256SUMS`，运行检查后一起提交。只更新交付版本，不同步每次调试；不自动发布或推送。固定文件名替换仍会累积 Git 历史，不能靠删除 `temp/` 或换名消除历史体积；后续若改用 Release 附件，需另行下载而非普通 pull。
+
+## 环境版本与空间
+
+当前基准为 CPython 3.12.14、Ubuntu 20.04.6 x86_64、glibc 2.31、zlib 1.3.2。直接和传递依赖共 18 个包均按当前 `.venv` 记录，含 pip/构建工具；没有升级任何包或更改 `pyproject.toml`。该记录是精确版本清单，不是带 wheel 哈希的跨平台锁或离线软件仓库。安装方式依据 [pip 可重复安装说明](https://pip.pypa.io/en/stable/topics/repeatable-installs/)。
+
+先提供可用的 Python 3.12.14 和 `venv` 支持；不要求复制旧服务器的 Conda 路径。其他 3.12.x 属项目支持范围，但不等于与本次解释器版本一致。旧 `.venv` 含绝对路径且依赖基础解释器，换机必须重新创建，见 [Python venv 文档](https://docs.python.org/3.12/library/venv.html)。
+
+Git 和 GNU Make 用于日常流程。Node 仅用于若干 JavaScript 单测，缺少时会明确 skip，不阻止产品运行；原机器观察到的 Node 10.19.0 不是建议安装的版本。需要复验全部 JS 用例时在 A 提供受支持的 Node 并重新测试。可选 Playwright 工具单独安装，不加入产品环境。
+
+建议把整个克隆目录建在服务器 A 的持久大容量磁盘，初始预留至少 10 GiB 磁盘及 8 GiB 可用内存作为开发余量，后续按输出保留数量增加；这是运维建议，不是性能保证。来源展开约 135 MiB；当前真实 C3 JSON 为 171445506 B（约 164 MiB），报告另含 CSV/HTML，导出过程曾使用约 1.7 GiB 峰值 RSS。不要把 `sources/` 或输出目录链接到其他盘来绕过检查，相关工具会拒绝符号链接路径。
+
+## 公开来源包与许可
+
+备份包为 8,439,839 B（约 8.05 MiB），展开 141,847,776 B，包含原 M0 清单的 311 个文件和另行登记的两份许可证。每一项按来源清单验证大小和 SHA-256；原始 M0 收据保持不变，补充许可不改变产品模型快照。包不包含 `.safetensors` 权重 payload。
+
+模型固定为 `moonshotai/Kimi-K3@c7945ea0e737dcaddd22c68ddb7639b1407c081c`；运行时固定为 `vllm@62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`（v0.34.0）。逐项 URL/范围/哈希在原 M0 清单，包的哈希在 `bundle.json`。保留原始 API JSON 很重要：重新请求 API 即使使用固定模型 SHA，统计字段仍可能变化，不能保证旧收据逐字节一致。
+
+KIMI 原始 `LICENSE` 随模型资料完整保留，是 **Kimi K3 License**，不可标成 MIT；其中商业使用条件应由发布者按实际用途审阅。vLLM 的 Apache-2.0 许可证和其内嵌 flash-linear-attention 的 MIT 许可证保存于 `repro/licenses/` 并随包恢复，来源见 [许可收据](../repro/licenses/provenance.json)。两份文件已与固定 runtime 文件树中的 Git blob SHA-1 比对；原有逐文件版权/许可注释保持原样。备份包只是未修改的源码子集，不是完整上游发布物，也不改变本项目自身许可。
+
+当前压缩包低于 GitHub 普通 Git 的单文件限制，无需 Git LFS。后续增大时须重评估，不把完整权重或浏览器塞入仓库，见 [GitHub 大文件说明](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)。恢复时须同时保留包、收据和许可证目录，不能只转发 ZIP。
+
+## 服务器 A 的恢复步骤
+
+在新克隆或已拉取本次提交的仓库根目录执行。确认当前版本含 `repro/`，不要回退到 `environment.json` 的 `code_before_recovery_kit`：它仅记录整理前的起点，不含恢复材料。审阅后记录实际 Git commit，后续以该 commit 重放，不依赖移动的分支头。
+
+```bash
+git rev-parse HEAD
+df -h .
+python3.12 --version
+python3.12 -m venv .venv
+.venv/bin/python -m pip --isolated --disable-pip-version-check install --no-cache-dir --no-deps --index-url https://pypi.org/simple -r repro/requirements-dev-py312.txt
+.venv/bin/python -m pip --disable-pip-version-check install --no-build-isolation --no-deps -e .
+.venv/bin/python -m pip check
+.venv/bin/python scripts/source_bundle.py verify
+.venv/bin/python scripts/source_bundle.py restore
+make preflight
+```
+
+只在尚无 `.venv` 的新工作副本执行创建步骤。若已有本地改动或不同环境，先保留它们再使用新的克隆目录，不能直接覆盖。若 PyPI 不可达，使用团队审核的镜像或单独保存的同平台 wheelhouse；不要偷偷取消版本约束或自动升级后仍称为原环境。
+
+`source_bundle.py` 仅依赖标准库，可在安装第三方包之前用 Python 3.12 运行。`verify` 不写 `sources/`；`restore` 拒绝路径穿越、符号链接、额外/重复文件、大小/哈希不符和不同内容覆盖。先验证全部 ZIP 成员和已有目标，再逐文件原子发布；不是跨文件事务，磁盘失败可留下已校验的部分文件，解决容量后原命令可安全重跑。工具不联网、不执行上游源码，退出码 0 成功、1 校验/I/O 失败、2 参数错误；产品 CLI 不变。
+
+`make preflight` 包括测试、Ruff/mypy 和 M0 静态审计。所有 311 个原始来源应核验一致，695 项静态审计应通过；这不表示模型语义、物理访存或 M3 图像验收已完成。VS Code 手动确认解释器为新仓库 `.venv/bin/python`。
+
+重建现有演示链路，使用新目录保留旧输出：
+
+```bash
+.venv/bin/model2hardware build-kimi3 --target-tokens-per-second 20 --history-tokens 4096 --output outputs/restored/kimi3_decode.json --nodes-csv outputs/restored/kimi3_decode.nodes.csv
+.venv/bin/model2hardware validate outputs/restored/kimi3_decode.json
+.venv/bin/python scripts/audit_kimi3_baseline.py outputs/restored/kimi3_decode.json --profile evals/m2/kimi3_runtime_baseline.json --output outputs/restored/runtime_baseline_audit.json --csv outputs/restored/runtime_baseline_audit.csv
+.venv/bin/python scripts/export_m3.py outputs/restored/kimi3_decode.json --output-dir outputs/restored/kimi3_m3b
+```
+
+`20` 是本次演示输入而非产品默认目标；B=1，单步 Decode，历史 S=4096。预期仍为 `partial/not_verified`，C4 独立审计不合入 C3。原 C3 JSON SHA-256 为 `e13f5ef2734d29241e73c09e608fb92046a454806ea225b2075417d5e44dd692`；M3 B HTML 为 `887352aaeb3d2f656067b94dd3dd25219f2c3f7a852526dd736c0e28bb452179`。这些只对相同代码、输入与序列化/压缩条件成立，后续代码升级需重新建立基线。zlib 不同可能只改变压缩后的 HTML 字节，须先独立比较解压后的 JSON/CSV，不能因此篡改数值或旧哈希。
+
+## 可选浏览器功能验收
+
+不迁移临时路径 `/run/user/...`；它可能随重启消失。在 A 另建测试环境，安装已记录的 Playwright 及浏览器：
+
+```bash
+python3.12 -m venv .browser-venv
+.browser-venv/bin/python -m pip --isolated --disable-pip-version-check install --no-cache-dir --no-deps --index-url https://pypi.org/simple -r repro/requirements-browser-py312.txt
+mkdir -p .local-tools/browsers .local-tools/tmp .local-tools/config .local-tools/cache
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.local-tools/browsers"
+export TMPDIR="$PWD/.local-tools/tmp"
+export XDG_CONFIG_HOME="$PWD/.local-tools/config"
+export XDG_CACHE_HOME="$PWD/.local-tools/cache"
+.browser-venv/bin/python -m playwright install chromium firefox
+.browser-venv/bin/python evals/m3/browser_smoke.py outputs/restored/kimi3_m3b --browser chromium --result-json outputs/restored/browser-smoke-chromium.json
+.browser-venv/bin/python evals/m3/browser_smoke.py outputs/restored/kimi3_m3b --browser firefox --result-json outputs/restored/browser-smoke-firefox.json
+.browser-venv/bin/python evals/m3/browser_interaction.py outputs/restored/kimi3_m3b --browser chromium --result-json outputs/restored/browser-interaction-chromium.json
+.browser-venv/bin/python evals/m3/browser_interaction.py outputs/restored/kimi3_m3b --browser firefox --result-json outputs/restored/browser-interaction-firefox.json
+```
+
+上述变量仅在当前测试 shell 生效，不写全局 shell 配置。原验证浏览器版本为 Chromium 141.0.7390.37 / Firefox 142.0.1；安装后须核对实际版本。浏览器下载与 Linux 原生库依赖不在 Git 包内，若提示缺库，由管理员按 A 的发行版处理；不默认执行提权系统安装。浏览器功能通过也不能代替人工图形审阅。
+
+## 上传与后续维护
+
+本轮只准备本地文件，不创建远程仓库、不提交或推送。先审阅差异，再将本轮明确文件及 `repro/` 纳入一个提交；不要使用含私有文件的全目录压缩包，也不要强制添加忽略项。提交前检查 `git diff --cached --stat`、`git diff --cached --check` 和待提交文件清单；涉及公开 GitHub 仓库时同时审阅项目公开范围和第三方许可。
+
+在符合项目分支规范的分支上，审阅后可手动暂存本次文件；以下命令不是自动执行步骤：
+
+```bash
+git add .aiignore .gitattributes .gitignore AGENTS.md AI_WORKLOG.md README.md docs/DEVELOPMENT.md docs/REPRODUCIBILITY.md evals/m0/README.md scripts/source_bundle.py tests/test_source_bundle.py tests/test_preview_delivery.py sources repro previews
+git add -u -- temp/report.html temp/kimi3_decode_m3a_arrows.html
+git diff --cached --stat
+git diff --cached --check
+```
+
+`git add sources repro` 遵守两级白名单，不会把大索引/头部/API 原文件或 `repro/local/` 临时安装材料加入提交。原文件预期仅 213 项，加 `sources/README.md` 和 `sources/.gitignore`；`previews/` 仅三份白名单文件。`git add -u -- temp/...` 仅用于此次迁移，记录两份旧文件的删除，后续不重复执行。不要漏掉新建的 `sources.zip`、`bundle.json` 或许可证收据；缺任一项都不能用脚本恢复。
+
+在本机完成 commit/push 后，A 从同一分支 clone/pull，再核对 `git rev-parse HEAD` 一致。后续开发可正常 pull 更新代码，但只有在明确更新依赖、来源或恢复基线时才修改相应快照；每次都保留来源哈希与变更原因。
+
+`scripts/source_bundle.py pack` 可从已核验缓存重新打包，默认拒绝覆盖不同内容。变更基线时需新建版本目录并更新明确的 Git 忽略例外、许可收据和测试，不能自动覆盖旧包。ZIP 内成员时间固定、名称排序；同一输入及 zlib 环境下可重复打包。哈希提供完整性校验，不代替对 Git 提交来源的信任。
+
+恢复开发环境不等于保存所有旧报告、浏览器验收截图或未提交草稿。`previews/` 只交付选定的非敏感审阅报告；其余需要原样保留时另做受控数据备份。本方案可重新生成当前分析链路，不能恢复所有历史输出。若 A 完全离线，还需另存 Python 安装介质、同平台 wheels、浏览器及所需系统包，本轮不把它们加入 Git。
+
+## 本机隔离恢复验证
+
+2026-12-04 使用仅含 Git 已跟踪/待提交文件的临时副本验证，未复制原 `.venv`、`sources/` 或 `outputs/`。保留了此前已跟踪的 `temp/` 文件，但恢复与构建命令未使用它们。使用相同基础 Python 新建虚拟环境，从公开 PyPI 下载的固定版本 wheels 安装；随后从 ZIP 离线恢复来源。
+
+- 原工作区 `make check` 与隔离副本 `make preflight` 均通过：445 个测试，Ruff/格式检查及 mypy；新增备份测试 21 项。
+- 313 个包成员校验通过；其中原 M0 的 311 项哈希一致，695/695 项静态审计通过。
+- 重建真实 C3、执行 C4 独立审计及导出 M3 B 成功；C3 JSON/CSV、M3 B 四文件与既有交付逐字节相同。
+- 重新打包的 ZIP 和 `bundle.json` 逐字节相同；18 个依赖版本与原环境一致，原 M0 收据 SHA-256 未改变。
+- 未更改产品代码/schema/CLI、`pyproject.toml` 或 CI。没有在服务器 A 实际运行，没有重新执行浏览器功能测试或人工图审，不声称整机或浏览器原生依赖已恢复。
+
+简要验证记录保存在本机 `outputs/repro/2026-12-04/verification.json`（不入库），上述结论与步骤随本文入库。隔离副本和重复打包的临时产物在核验后清理；公开 wheels 保留在忽略的 `repro/local/wheelhouse/`（约 35 MiB），可供另行离线备份，不作为 Git 交付内容。
+
+随后按协同开发需求放开原文件白名单，新增 4 项 Git 规则测试；再次运行 `make preflight`，449 项测试、Ruff/mypy、311 项来源哈希及 695 项静态审计通过。Git 可见的原文件恰为 213 项、3632885 B，逐项与收据一致；大索引/头部/API 与敏感/本机路径继续忽略。补充两份已核验许可证到原目录，未更改已有上游文件、来源包或原收据。本次规则调整未重新执行隔离安装、浏览器测试或图像验收。

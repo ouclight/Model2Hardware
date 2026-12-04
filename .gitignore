@@ -1,8 +1,26 @@
-# Generated analysis products are never committed (AGENTS.md).
+# Full analysis outputs stay local; only selected review copies below are tracked.
 /outputs/
-# Public upstream caches are readable by AI but are not vendored into Git.
+# User-approved review delivery: exact filenames only, not all generated reports.
+/previews/*
+!/previews/README.md
+!/previews/SHA256SUMS
+!/previews/kimi3-decode.html
+# Only receipt-allowlisted public configs/code are tracked (see sources/.gitignore).
+# Large metadata and other downloads remain in the approved repro/ bundle only.
 /sources/*
 !/sources/README.md
+!/sources/.gitignore
+!/sources/models/
+!/sources/runtimes/
+
+# Local migration staging, package downloads and browser tools are not Git backups.
+/repro/local/
+/repro/**/*.zip
+!/repro/kimi3-c7945ea0/sources.zip
+/.browser-venv/
+/.local-tools/
+/.cache/
+/temp/
 
 # Private data and local credentials must not be committed.
 .env

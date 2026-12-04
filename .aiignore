@@ -16,4 +16,5 @@ outputs/private/
 *.jpg
 __pycache__/
 .venv/
+.browser-venv/
 *.pyc

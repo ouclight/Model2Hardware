@@ -1,0 +1,28 @@
+{
+  "captured_on": "2026-12-04",
+  "scope": "development_and_static_analysis_not_a_system_image",
+  "code_before_recovery_kit": "57546877230da4770156b1903382d6ce5f885dd8",
+  "python": "3.12.14",
+  "python_implementation": "CPython",
+  "os": "Ubuntu 20.04.6 LTS",
+  "architecture": "x86_64",
+  "libc": "glibc 2.31",
+  "zlib_runtime": "1.3.2",
+  "git": "2.25.1",
+  "make": "4.2.1",
+  "optional_node_observed": "10.19.0",
+  "optional_browser_test": {
+    "playwright": "1.56.0",
+    "chromium": "141.0.7390.37",
+    "firefox": "142.0.1"
+  },
+  "requirements": "repro/requirements-dev-py312.txt",
+  "optional_browser_requirements": "repro/requirements-browser-py312.txt",
+  "notes": [
+    "Use the eventual Git commit containing this kit, not code_before_recovery_kit, to restore.",
+    "Recreate .venv with an installed Python 3.12 interpreter; do not copy it.",
+    "Observed OS and tool versions are not a recommendation to install obsolete releases.",
+    "Node is optional for JS unit checks; browsers and their native dependencies are separate.",
+    "HTML gzip bytes can differ across zlib versions; compare uncompressed JSON/CSV separately."
+  ]
+}

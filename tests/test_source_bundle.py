@@ -1,0 +1,257 @@
+import hashlib
+import importlib.util
+import io
+import json
+import stat
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).parents[1]
+SPEC = importlib.util.spec_from_file_location("source_bundle", REPO / "scripts/source_bundle.py")
+assert SPEC is not None and SPEC.loader is not None
+BUNDLE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = BUNDLE
+SPEC.loader.exec_module(BUNDLE)
+
+
+@pytest.fixture
+def tiny_bundle(tmp_path):
+    entries = {}
+    for name, data in [
+        ("models/synthetic/config.json", b"{}\n"),
+        ("runtimes/x/test.py", b"# data\n"),
+    ]:
+        path = tmp_path / "input" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        entries[name] = BUNDLE.Entry(name, len(data), hashlib.sha256(data).hexdigest(), path)
+    bundle = tmp_path / "bundle"
+    identity = {"receipt_sha256": "a" * 64, "licenses_sha256": "b" * 64}
+    BUNDLE.pack(entries, bundle, identity)
+    return entries, bundle, identity
+
+
+def test_roundtrip_deterministic_and_preserves_unrelated_files(tiny_bundle, tmp_path):
+    entries, bundle, identity = tiny_bundle
+    before = {p.name: p.read_bytes() for p in bundle.iterdir()}
+    BUNDLE.pack(entries, bundle, identity)
+    assert before == {p.name: p.read_bytes() for p in bundle.iterdir()}
+    restored = tmp_path / "restored"
+    restored.mkdir()
+    (restored / "README.md").write_text("keep")
+    for _ in range(2):
+        BUNDLE.restore(entries, bundle, identity, restored)
+    for name, entry in entries.items():
+        assert (restored / name).read_bytes() == entry.source.read_bytes()
+    assert (restored / "README.md").read_text() == "keep"
+
+
+def test_conflict_preflight_writes_nothing(tiny_bundle, tmp_path):
+    entries, bundle, identity = tiny_bundle
+    target = tmp_path / "restored"
+    last_name = list(entries)[-1]
+    path = target / last_name
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"user data")
+    with pytest.raises(ValueError, match="mismatch"):
+        BUNDLE.restore(entries, bundle, identity, target)
+    assert path.read_bytes() == b"user data"
+    assert not (target / list(entries)[0]).exists()
+
+
+@pytest.mark.parametrize("name", ["../escape", "/absolute", "a/../x", "a//x", "a\\x", "C:/x", "."])
+def test_rejects_unsafe_paths(tmp_path, name):
+    with pytest.raises(ValueError):
+        BUNDLE.safe_path(tmp_path, name)
+
+
+def test_rejects_symlinked_parent(tiny_bundle, tmp_path):
+    entries, bundle, identity = tiny_bundle
+    target = tmp_path / "restored"
+    target.mkdir()
+    (target / "models").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+    with pytest.raises(ValueError, match="Symlinks"):
+        BUNDLE.restore(entries, bundle, identity, target)
+    assert not (target / "runtimes").exists()
+
+
+def test_bad_archive_hash_writes_nothing(tiny_bundle, tmp_path):
+    entries, bundle, identity = tiny_bundle
+    path = bundle / "sources.zip"
+    path.write_bytes(path.read_bytes() + b"tampered")
+    with pytest.raises(ValueError, match="mismatch"):
+        BUNDLE.restore(entries, bundle, identity, tmp_path / "restored")
+    assert not (tmp_path / "restored").exists()
+
+
+def test_receipt_identity_must_match(tiny_bundle):
+    entries, bundle, identity = tiny_bundle
+    with pytest.raises(ValueError, match="identity"):
+        BUNDLE.restore(entries, bundle, {**identity, "receipt_sha256": "c" * 64}, None)
+
+
+@pytest.mark.parametrize("kind", ["extra", "missing", "duplicate", "symlink", "content", "size"])
+def test_rejects_invalid_members(tiny_bundle, kind):
+    entries, _, _ = tiny_bundle
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, "w") as archive:
+        for i, (name, entry) in enumerate(entries.items()):
+            if kind == "missing" and i == 0:
+                continue
+            info = zipfile.ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = (stat.S_IFREG | 0o644) << 16
+            data = entry.source.read_bytes()
+            if i == 0:
+                if kind == "symlink":
+                    info.external_attr = (stat.S_IFLNK | 0o777) << 16
+                if kind == "content":
+                    data = b"x" * len(data)
+                if kind == "size":
+                    data += b"x"
+            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+        if kind == "extra":
+            archive.writestr("../escape", b"bad")
+        if kind == "duplicate":
+            with pytest.warns(UserWarning):
+                archive.writestr(list(entries)[0], b"{}\n")
+    with zipfile.ZipFile(stream) as archive, pytest.raises(ValueError):
+        BUNDLE.verify_archive(archive, entries)
+
+
+def test_changed_source_or_existing_bundle_cannot_be_overwritten(tiny_bundle):
+    entries, bundle, identity = tiny_bundle
+    first = next(iter(entries.values()))
+    first.source.write_bytes(b"changed")
+    before = (bundle / "sources.zip").read_bytes()
+    with pytest.raises(ValueError):
+        BUNDLE.pack(entries, bundle, identity)
+    assert (bundle / "sources.zip").read_bytes() == before
+    with pytest.raises(ValueError):
+        BUNDLE.write_new(bundle / "sources.zip", b"overwrite")
+    assert (bundle / "sources.zip").read_bytes() == before
+
+
+def test_repository_receipt_mapping_matches_m0(tmp_path):
+    spec = importlib.util.spec_from_file_location("m0_layout", REPO / "evals/m0/evidence_layout.py")
+    assert spec is not None and spec.loader is not None
+    layout = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(layout)
+    manifest = json.loads((REPO / BUNDLE.RECEIPT).read_bytes())
+    entries, _ = BUNDLE.load_entries(REPO, tmp_path)
+    assert len(entries) == 313  # 311 original files + 2 separately recorded licenses.
+    for row in manifest["files"]:
+        expected = layout.source_path(tmp_path, manifest, row["path"])
+        assert expected == tmp_path / BUNDLE.source_relative(manifest, row["path"])
+    for entry in entries.values():
+        assert entry.path.startswith(("models/moonshotai/Kimi-K3/", "runtimes/vllm/"))
+        assert not entry.path.endswith(".safetensors")
+
+
+def test_pins_cover_direct_and_build_dependencies():
+    import tomllib
+
+    config = tomllib.loads((REPO / "pyproject.toml").read_text())
+    pins = set((REPO / "repro/requirements-dev-py312.txt").read_text().splitlines())
+    expected = (
+        config["project"]["dependencies"]
+        + config["project"]["optional-dependencies"]["dev"]
+        + config["build-system"]["requires"]
+    )
+    assert set(expected) <= pins
+    for line in pins:
+        if line and not line.startswith("#"):
+            assert "==" in line and "@" not in line and "/" not in line
+
+
+def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
+    entries, _ = BUNDLE.load_entries(REPO, tmp_path)
+    expected = {
+        name
+        for name in entries
+        if "/headers/" not in name
+        and "/metadata/" not in name
+        and not name.endswith("/model.safetensors.index.json")
+    }
+    allowed = {
+        line[2:]
+        for line in (REPO / "sources/.gitignore").read_text().splitlines()
+        if line.startswith("!/") and line not in {"!/.gitignore", "!/README.md"}
+    }
+    assert expected == allowed
+    assert len(allowed) == 213
+
+
+def git_ignore_patterns(paths):
+    result = subprocess.run(
+        ["git", "check-ignore", "--no-index", "--stdin", "-z", "-v"],
+        input="\0".join(paths).encode() + b"\0",
+        cwd=REPO,
+        capture_output=True,
+        check=False,
+    )
+    assert result.returncode in {0, 1}, result.stderr
+    fields = result.stdout.decode().rstrip("\0").split("\0")
+    assert len(fields) % 4 == 0
+    return {fields[i + 3]: fields[i + 2] for i in range(0, len(fields), 4)}
+
+
+def test_git_exposes_readable_sources_but_not_large_metadata(tmp_path):
+    entries, _ = BUNDLE.load_entries(REPO, tmp_path)
+    paths = ["sources/" + name for name in entries]
+    patterns = git_ignore_patterns(paths)
+    assert set(patterns) == set(paths)
+    exposed = {name for name, pattern in patterns.items() if pattern.startswith("!")}
+    assert len(exposed) == 213
+    for name in paths:
+        bulky = (
+            "/headers/" in name
+            or "/metadata/" in name
+            or name.endswith("/model.safetensors.index.json")
+        )
+        assert (name in exposed) != bulky
+
+
+def test_git_keeps_unknown_sources_and_local_sensitive_files_ignored():
+    paths = [
+        "sources/models/future/model/config.json",
+        "sources/runtimes/vllm/new-snapshot/unknown.py",
+        "sources/models/moonshotai/Kimi-K3/c7945ea0e737dcaddd22c68ddb7639b1407c081c/.env",
+        "sources/private/unlisted.txt",
+        ".env",
+        "credentials/token.json",
+        "data/private/request.json",
+        "outputs/private/request.json",
+        "outputs/shared-report.html",
+        ".venv/lib/test.py",
+        ".browser-venv/lib/test.py",
+        ".local-tools/browser/test",
+        "repro/local/wheelhouse/package.whl",
+    ]
+    patterns = git_ignore_patterns(paths)
+    assert set(patterns) == set(paths)
+    assert all(not pattern.startswith("!") for pattern in patterns.values())
+
+
+def test_git_preserves_upstream_bytes_without_weakening_project_checks():
+    base = "sources/models/moonshotai/Kimi-K3/c7945ea0e737dcaddd22c68ddb7639b1407c081c/"
+    paths = [base + "LICENSE", base + "configuration_kimi_k3.py", base + "config.json"]
+    paths.append("src/model2hardware/contracts.py")
+    result = subprocess.run(
+        ["git", "check-attr", "-z", "text", "whitespace", "--", *paths],
+        cwd=REPO,
+        check=True,
+        capture_output=True,
+    )
+    fields = result.stdout.decode().rstrip("\0").split("\0")
+    values = {(fields[i], fields[i + 1]): fields[i + 2] for i in range(0, len(fields), 3)}
+    for name in paths[:3]:
+        assert values[name, "text"] == "unset"
+    for name in paths[:2]:
+        assert values[name, "whitespace"] == "unset"
+    assert values[paths[2], "whitespace"] == "unspecified"
+    assert values[paths[3], "whitespace"] == "unspecified"

@@ -17,11 +17,13 @@
 .venv/bin/python -m unittest discover -s evals/m0 -p 'test_*.py' -v
 ```
 
-核验脚本会重写指定目录下同名的五个分析文件；如需保留先前分析结果，使用新的 `--report-directory`。来源缓存和 `outputs/` 的分析产物不提交 Git，来源收据和复现工具入库。允许 AI 读取非敏感分析结果；`outputs/private/`、私有输入和密钥等仍禁止读取。
+核验脚本会重写指定目录下同名的五个分析文件；如需保留先前分析结果，使用新的 `--report-directory`。来源缓存中已核验的小型配置/源码/许可按 `sources/.gitignore` 白名单入库，大体积元数据由 `repro/` 包恢复；`outputs/` 分析产物不提交 Git。来源收据和复现工具入库。允许 AI 读取非敏感分析结果；`outputs/private/`、私有输入和密钥等仍禁止读取。
 
 ## 新环境采集与归档
 
-Git clone 不带原始缓存。缺少本地资料时，先在新临时目录采集以下固定版本，静态审阅后归档。收据包含获取时间和可能变化的 API 统计字段，新采集应使用新的收据目录，不能覆盖历史收据。
+Git clone 带白名单中的小型来源原文件，但不带大索引/头部/API 工作缓存；恢复当前基线时运行 `.venv/bin/python scripts/source_bundle.py restore`，由 `repro/` 公开备份包校验已有文件并补齐资料，见[协同开发与恢复说明](../../docs/REPRODUCIBILITY.md)。这样保留旧 API JSON 与原始收据的字节一致性。
+
+需要新的来源观测而非重放旧基线时，再在新临时目录采集以下固定版本，静态审阅后归档。收据包含获取时间和可能变化的 API 统计字段，新采集应使用新的收据目录，不能覆盖历史收据。
 
 ```bash
 m0_evidence_dir=$(mktemp -d /tmp/model2hardware-m0-XXXXXX)
