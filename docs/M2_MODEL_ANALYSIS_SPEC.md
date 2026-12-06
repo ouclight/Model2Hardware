@@ -128,6 +128,8 @@ F-C-ROLLUP-1 按直接子节点汇总可相加的指标，不再累加所有后�
 
 开发入口 `scripts/audit_kimi3_baseline.py`，新产物 `outputs/m2c4/`。报告的 selected 只在开发审计中生效，不改变旧 `Scenario`、产品 CLI、schema、IR 或 AnalysisResult。状态池/临时峰值及未闭合的激活/index 格式继续未知；报告不能与 C3 参数小计叠加。产品新 plan/条件和容量范围表达仍按接口关口评审，M2 继续 partial。
 
+2026-12-06：已按用户要求编写 [运行时基线产品接入规格草案](M2_RUNTIME_INTEGRATION_SPEC.md)，以 KDA 状态、指定副本和递推访问为首批范围，建议使用显式新 plan 和 `outputs/m2c5/`。接口决策 RI-D01～D06 待评审；本次仅交付规格，未开始 C5 实现或改变上述产物。
+
 ## 输入与来源边界
 
 - 模型固定 `moonshotai/Kimi-K3@c7945ea0e737dcaddd22c68ddb7639b1407c081c`；运行时证据固定 vLLM v0.34.0 的 `62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`。

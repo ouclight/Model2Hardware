@@ -32,6 +32,7 @@ Python 编写的大语言模型推理—硬件映射与分析工具，分析对�
 - M2 C 第二批接入固定索引与 96 个权重头部，实现在 `checkpoint.py` / `weight_binding.py`，新产物使用 `outputs/m2c2/`。checkpoint 与 IR 权重已关联；开发对账由 `scripts/audit_kimi3_storage.py` 导出 JSON/CSV。仅证据明确的 A_log、dt_bias、路由 correction bias 填入未分片 FP32 参数容量，其余运行格式、cache/state、访问与峰值仍未知；不把 checkpoint 字节填入运行时字段，不宣称 M2 全量验收，不改变 schema/产品 CLI。
 - M2 C 第三批由 `runtime_layout.py` 补充布局/物化条件及有限真实图访问计划，产物使用 `outputs/m2c3/`，开发审计入口为 `scripts/audit_kimi3_runtime.py`。新增 KDA FP32 卷积基本参数容量；条件化卷积/norm 副本用独立未知 storage 并归属对应模块，不能漏计或默认分配。参数必要逻辑读取不计 kernel 分块重复加载；MLA 加载期权重视图不收每 token 转换流量。Triton recurrence 条件计划尚未激活，不自动选择 backend、dtype、TP/EP 或状态池；总容量/总流量仍未知，不是 HBM、临时峰值或 M2 全量验收。
 - 用户于 2026-12-02 整组采纳运行时基线 R01～R13，见 `docs/M2_RUNTIME_BASELINE_PROPOSAL.md`，不再待选值确认。C 第四批先由 `runtime_baseline.py` / `scripts/audit_kimi3_baseline.py` 实施独立 profile 校验和 KDA 开发报告，产物使用 `outputs/m2c4/`；见 `docs/M2_RUNTIME_BASELINE_SPEC.md`。有效状态 payload 不等于完整池容量；selected 仅在审计中生效，不改旧 Scenario/schema/CLI/指标。Q01～Q05、产品新 plan/条件与容量范围的接口评审继续保留，不把配置采纳当作全模型核验。
+- 2026-12-06 用户授权编写运行时基线产品接入规格，第一批为 KDA，草案见 `docs/M2_RUNTIME_INTEGRATION_SPEC.md`。建议显式新 plan、保留旧默认、状态容量用 incomplete 小计、融合访问唯一归属到既有叶节点；注意 `recurrent_write` 在 recurrence 子树之外。RI-D01～D06 待评审，`--runtime-profile` 和 `outputs/m2c5/` 仅为待实施方案，本次未授权实现、未改变产品契约或结果；R01～R13 不重新选值。
 - 用户于 2026-12-03 采纳 M3 规格并授权 M3 A，见 `docs/M3_INTERACTION_EXPORT_SPEC.md` / `docs/M3A_EXPORT_SPEC.md`。独立开发入口 `scripts/export_m3.py INPUT --output-dir DIRECTORY` 已确认并实现，展示索引/确定性布局/分块离线预览使用现有 C3 部分 Artifact，产物在 `outputs/m3/`。全量数据/确定性及 Chromium、Firefox 小图/大包离线功能核验通过，完整交互及受限本地服务留 M3 B；完整 M3/人工图审仍待验收。不得在显示层重算资源、合并 C4 审计值或将已知小计当完整总量；不修改产品 schema/CLI。内部格式为实验版本，不是稳定接口。用户允许隔离临时浏览器测试，不等于允许新增产品依赖或 AI 宣布图形验收。
 - 交付形态：本地 Web 应用，并可导出可离线浏览的交互 HTML。
 - 2026-12-04 用户将本次 M3 B 范围限定为离线 HTML，本地服务顺延，不创建 `serve_m3.py`。本批导航/检索/历史、分类详情、Tensor/storage、缩放/平移/抽屉与下载实现及技术回归完成，见 `docs/M3B_INTERACTION_SPEC.md`。最终报告在 `outputs/m3b/kimi3_decode_m3b/`，内部分别为 `m3-view-2-experimental` / `m3-export-2-experimental`；导出脚本旧回执 scope 保持兼容，不用于判断模板版本。M3 C、HTTP 模式和人工图审未完成，不修改产品契约或将 C4 值混入 C3。旧报告/中间调试文件不覆盖。
@@ -74,9 +75,11 @@ Python 编写的大语言模型推理—硬件映射与分析工具，分析对�
 3. 读当前任务的 issue / SPEC（如果有）
 4. 不确定的地方写进 issue 提问，不要自行假设
 
-## 做完事（每次必做）
+## 开发工作记录
 
-在 `AI_WORKLOG.md` 追加一条记录，格式见该文件模板。**不写就不算做完。**
+完成与软件开发直接相关的工作后，在 `AI_WORKLOG.md` 按模板追加记录：包括需求与设计决策、代码/测试/规格变更、验证结果、影响开发复现的环境配置，以及技术阻塞和后续待办。
+
+单纯的 Git 提交、推送、拉取、身份认证、文件同步等非开发操作不记入工作日志；此类日志清理也不另追加操作记录。同一任务兼有开发与事务性操作时，只记录开发内容及必要的技术结论，不记录操作流水。
 
 ## 目录
 
