@@ -119,6 +119,38 @@ _CORE = r"""
     var line = svg("line", attributes);
     line.appendChild(svg("title", {}, JSON.stringify(edge))); return line;
   }
+  function routedEdge(edge, positions, height) {
+    var a = edge.before !== null && Object.prototype.hasOwnProperty.call(positions, edge.before)
+      && positions[edge.before];
+    var b = edge.after !== null && Object.prototype.hasOwnProperty.call(positions, edge.after) &&
+      positions[edge.after];
+    var d;
+    if (a && b) {
+      var startX = a.x + 125, startY = a.y + 60, endX = b.x + 125, endY = b.y;
+      if (b.y > a.y + 60) {
+        if (Math.abs(startX - endX) < 1) {
+          d = "M" + startX + " " + startY + " L" + endX + " " + endY;
+        } else {
+          var midY = startY + (endY - startY) / 2;
+          d = "M" + startX + " " + startY + " V" + midY + " H" + endX + " V" + endY;
+        }
+      } else {
+        var side = endX >= startX ? 1 : -1;
+        var laneX = side > 0 ? Math.max(a.x + 250, b.x + 250) + 16 :
+          Math.min(a.x, b.x) - 16;
+        var sy = a.y + 30, ey = b.y + 30;
+        d = "M" + (side > 0 ? a.x + 250 : a.x) + " " + sy + " H" + laneX +
+          " V" + ey + " H" + (side > 0 ? b.x + 250 : b.x);
+      }
+    } else {
+      var start = a ? {x: a.x + 125, y: a.y + 60} : {x: 20, y: 30};
+      var end = b ? {x: b.x + 125, y: b.y} : {x: 20, y: height - 30};
+      d = "M" + start.x + " " + start.y + " L" + end.x + " " + end.y;
+    }
+    var path = svg("path", {d: d, "class": "edge " + edge.kind,
+      "marker-end": "url(#m3-arrow-" + edge.kind + ")"});
+    path.appendChild(svg("title", {}, JSON.stringify(edge))); return path;
+  }
   function saveBlob(parts, name) {
     var url = URL.createObjectURL(new Blob(parts, {type: "application/octet-stream"}));
     var link = document.createElement("a"); link.href = url; link.download = name;

@@ -2952,3 +2952,41 @@ P1 第二批完成；`outputs/ui-comparison/candidate-p1-2.html` 已导出。分
 
 ---
 
+
+### 2026-12-07 | Implement 正交边路径与模块边保留
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+把模块间边从直线改为正交路径：向下依赖从源卡片底部到目标顶部；回边/侧向依赖走左右 lane；边界边保留入口/出口端点。默认仍保留全部模块前后依赖（600 条），选中节点高亮相关边、淡化其他边；焦点边仍为可选降噪模式。更新浏览器脚本选择器为 `path.edge`，新增 `routedEdge` 单测。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — 新增 `routedEdge` 正交路径。
+- `src/model2hardware/_report_ui.py` — 绘制改用 `routedEdge`；`applyEdgeFocus`/`highlight` 改为 `path[data-edge-index]`；新增 path 样式。
+- `tests/test_report_bundle.py` — 新增 `routedEdge` 返回 path 的测试。
+- `evals/m3/browser_interaction.py` — 边选择器改为 `#graph path.edge`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B，SHA-256 `7d3dc2d9…`。分组概览/折叠、复杂绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：模块边 600 条、焦点边 24 条、层类型跳转 Layer 1、无控制台错误；边为 `path.edge`。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 正交路径是基础绕行，不是完整障碍物避让；密集区域仍可能重叠，下一步可做 lane 分配/边聚合。
+- 模块前后依赖必须默认可见；焦点边只是可选降噪，不要改回默认。
+- 单元测试仍保留 `directedEdge` 的 line 测试；浏览器实际使用 `routedEdge` path，选择器已更新。
+- 下一步：分组概览/折叠、复杂绕障、完整人工图审。
+
+---
+

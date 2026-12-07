@@ -172,6 +172,12 @@ svg g.related rect.node-card { stroke: var(--accent-ink); }
 svg line.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
 svg line.dimmed { opacity: .16; }
 svg line.module-edge:not(.related):not(.dimmed) { opacity: .55; }
+svg path.edge { fill: none; stroke: #64748b; stroke-width: 1.4; cursor: pointer; }
+svg path.edge.control { stroke: var(--fam-attention); stroke-dasharray: 5 4; }
+svg path.edge:focus { stroke: var(--accent); stroke-width: 3; }
+svg path.edge.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
+svg path.edge.dimmed { opacity: .16; }
+svg path.edge.module-edge:not(.related):not(.dimmed) { opacity: .55; }
 .detail-summary { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface-2); padding: 10px 12px; margin-bottom: 10px; }
 .detail-summary h2 { margin: 0 0 2px; font-size: 15px; }
@@ -640,7 +646,7 @@ UI_SCRIPT = r"""
       group.classList.toggle("selected", group.getAttribute("data-node-id") === selected);
       group.classList.remove("related");
     });
-    graph.querySelectorAll("line[data-edge-index]").forEach(function (line) {
+    graph.querySelectorAll("path[data-edge-index]").forEach(function (line) {
       line.classList.remove("related", "dimmed");
     });
     if (!selected || !currentView) return;
@@ -652,7 +658,7 @@ UI_SCRIPT = r"""
         if (edge.after) neighbors.add(edge.after);
       }
     });
-    graph.querySelectorAll("line[data-edge-index]").forEach(function (line) {
+    graph.querySelectorAll("path[data-edge-index]").forEach(function (line) {
       if (related.has(line.getAttribute("data-edge-index"))) line.classList.add("related");
       else line.classList.add("dimmed");
     });
@@ -666,7 +672,7 @@ UI_SCRIPT = r"""
     var selectedInView = selected &&
       Object.prototype.hasOwnProperty.call(visible.positions, selected);
     var lines = [];
-    el("graph").querySelectorAll("line[data-edge-index]").forEach(function (line) {
+    el("graph").querySelectorAll("path[data-edge-index]").forEach(function (line) {
       lines.push(line);
     });
     var chosen = lines.filter(function (line) {
@@ -774,17 +780,17 @@ UI_SCRIPT = r"""
         !ids.has(edge.before)) ||
           (Object.prototype.hasOwnProperty.call(visible.positions, edge.after) &&
             !ids.has(edge.after))) return;
-      var line = directedEdge(edge, visible.positions, graphHeight);
-      line.setAttribute("data-edge-index", String(edgeIndex));
-      line.setAttribute("tabindex", 0); line.setAttribute("role", "button");
-      line.setAttribute("aria-label", edge.kind + " 依赖：" + (edge.before || "入口") + " → " +
+      var edgePath = routedEdge(edge, visible.positions, graphHeight);
+      edgePath.setAttribute("data-edge-index", String(edgeIndex));
+      edgePath.setAttribute("tabindex", 0); edgePath.setAttribute("role", "button");
+      edgePath.setAttribute("aria-label", edge.kind + " 依赖：" + (edge.before || "入口") + " → " +
         (edge.after || "出口"));
-      line.addEventListener("click", function () { run(function () { return edgeDetails(edge);
+      edgePath.addEventListener("click", function () { run(function () { return edgeDetails(edge);
         }); });
-      line.addEventListener("keydown", function (event) {
+      edgePath.addEventListener("keydown", function (event) {
         if (event.key === "Enter" || event.key === " ") { event.preventDefault(); run(function ()
           { return edgeDetails(edge); }); }
-      }); graph.appendChild(line);
+      }); graph.appendChild(edgePath);
     });
     kept.forEach(function (pair) {
       var key = pair[0], value = pair[1], nav = value.navigation, p = visible.positions[key],
