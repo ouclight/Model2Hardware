@@ -2653,3 +2653,38 @@ RI-D01～D06 全部采纳，不再待用户选值或重复确认。C5 接入尚�
 - Q01～Q05 和 M4 需求反推/预算、完整 kernel/collective 绑定仍独立推进。本批没有将 Token/s 换成预测时延，也没有改变旧默认计划、schema 或独立 C4 审计边界。
 
 ---
+
+### 2026-12-07 | Plan/Implement UI 优化分支与交接记录
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求为页面优化创建独立分支，避免干扰在 `main` 上做 M2 补充的同事。整理 ByHand DiagramView 的实际参考内容、UI 范围/非范围、文件所有权、数据不变承诺、比对方案、验证门槛及与 M2 的协作规则，形成分支交接文档。本轮未修改 UI 代码，未改 `main`，未更新 `previews/`。
+
+#### 改动的文件
+
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 新增分支交接：目标 A/B、ByHand 参考、范围/非范围、文件所有权、设计方向、P0/P1 工作包、比对方案、合并门槛、M2 协作边界、当前状态。
+- `AI_WORKLOG.md` — 追加本条开发记录；保留既有历史。
+- 分支 `feat/m3-ui-optimization` — 从本地 `main` `8f37b12` 创建；`main` 未修改。
+
+#### 当前状态
+
+分支与交接文档已完成；UI 代码尚未开始。本机仍无 `.venv`、无 `outputs/`；本次 `git fetch origin` 因本机代理 `127.0.0.1:7897` 不可达失败，`origin/main` 引用仍为 `8f37b12`。合并前必须重新 fetch 并同步最新 `origin/main`。视觉方向（浅色专业/深色/紧凑/保持现状）待用户确认。
+
+#### 验收情况
+
+- 只读核对 `main` 工作树干净，分支创建成功；未运行 pytest、`make check`、`make preflight`、模型重建或浏览器。
+- 未修改产品代码、schema、CLI、依赖、锁文件、CI、来源资料或 `previews/`。
+- 交接文档记录的是 ByHand 页面实际可见内容：`DiagramView` 的分组/折叠、节点/边类型、浮动缩放、全屏、论文方向、设计令牌/模块族色；明确不照搬黄色主色、代码/图 split、稀疏密度和分组数值合成。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- UI 分支只改 `_report_ui.py`、`_report_assets.py`、`presentation.py`（仅展示布局）、UI 测试与 M3 文档；不改 `contracts.py`、`kimi3.py`、`resource_*`、`runtime_*`、`scenarios.py`、`snapshots.py`、`cli.py`、schema、依赖或 `previews/`。
+- 旧 C3/C4/M3 JSON/CSV/HTML 与 M1 Schema 必须字节兼容；UI 不重算数值、不合并 C4、不隐藏 unknown/unsupported。
+- M2 同事在 `main` 工作时，UI 分支定期 `git merge origin/main`；M2 改动优先保留，不 force push；若 `presentation.py`/M3 文档冲突，先同步再改。
+- 比对材料放 `outputs/ui-comparison/`，不入 Git；`previews/` 仅在人工批准后单独更新。
+- 下一步：恢复 `.venv`/`outputs`、重新 fetch origin、确认视觉方向，再做 P0（设计令牌、顶栏、卡片、浮动缩放/全屏、详情折叠）。
+
+---

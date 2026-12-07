@@ -1,0 +1,143 @@
+# UI 优化分支交接
+
+日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建，尚未开始 UI 代码改造；等待视觉方向确认与环境恢复。**
+
+本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
+
+## 分支与基线
+
+| 项目 | 值 |
+| --- | --- |
+| 分支 | `feat/m3-ui-optimization` |
+| 创建基线 | 本地 `main` = `8f37b12b4f20f3a8623aa34fe75c746df6532a55` |
+| 远端同步 | 本次 `git fetch origin` 与 `git push` 均因本机代理 `127.0.0.1:7897` 不可达而失败；`origin/main` 引用仍为 `8f37b12`，分支 `feat/m3-ui-optimization` 目前仅在本地。配置代理/认证后需重新 fetch、push，并在合并前同步最新 `origin/main` |
+| `main` 状态 | 未修改；UI 工作全部在本分支 |
+| 预览 | `previews/kimi3-decode.html` 仍是旧 M3（`887352aa…`），本分支不自动替换 |
+
+## 目标与非目标
+
+目标（来自用户反馈）：
+
+- **A：图太乱、密集边不可读**；
+- **B：视觉风格土、信息层级弱**。
+
+参考页面：`https://pro.byhand.ai/d/qwen4-35b-a3b?code=pytorch&einsum=no&fit=open`。已实际分析其 `DiagramView`、CSS 设计令牌与图/视口数据模型，可借鉴：
+
+- 分组/块优先，可折叠（`block` / `group` / `collapse`）；
+- 节点类型 `tensor/op/call/loop`、边类型 `slice/stack/carry/last` 的显式区分；
+- 焦点/追踪模式（`hot` / `lit` / `tracing` / `following`）；
+- 浮动缩放 pill（`− 100% +`、`+/-/0`、Ctrl+wheel、pinch）；
+- 全屏图模式（`diagram-alone`）；
+- 论文方向切换（bottom-up）；
+- 设计令牌（颜色/字号/圆角/间距）、模块族颜色、IBM Plex 风格字体、light/dark；
+- 显式错误/草稿状态（`bh-failed` / `draft` / `problem`）。
+
+不直接照搬：黄色主色、代码/图 split、稀疏图密度、把分组汇总成数值、外部字体/框架。
+
+非目标：
+
+- 不重算资源、不修改 Artifact/JSON/CSV/指标；
+- 不合并 C4 审计值、不隐藏 unknown/unsupported/incomplete；
+- 不修改产品 schema/CLI/依赖/锁文件/CI；
+- 不自动更新 `previews/`；
+- 不引入 React/D3/CDN/远程字体；
+- 不做 Prefill、Profiling、硬件选型或时延预测。
+
+## 文件所有权
+
+**可以改：**
+
+- `src/model2hardware/_report_ui.py`
+- `src/model2hardware/_report_assets.py`
+- `src/model2hardware/presentation.py`（仅展示索引/布局，需在提交说明中单独标注）
+- `tests/test_report_ui.py`、`tests/test_presentation.py`、`tests/test_report_bundle.py`
+- `evals/m3/browser_interaction.py`
+- `docs/M3B_INTERACTION_SPEC.md`、`docs/M3C_ACCEPTANCE.md`、`docs/M3C_REVIEW_GUIDE.md`
+- 本文件与 `AI_WORKLOG.md`
+
+**不要改：**
+
+- `contracts.py`、`kimi3.py`、`kimi3_ops.py`
+- `resource_analysis.py`、`resource_rules.py`
+- `runtime_*.py`、`weight_binding.py`、`scenarios.py`、`snapshots.py`
+- `cli.py`（UI 优化不需要改产品 CLI）
+- `pyproject.toml`、`Makefile`、CI、`previews/`
+
+数据不变承诺：旧 C3/C4/M3 JSON/CSV/HTML 与 M1 Schema 必须保持字节兼容；UI 只改变展示与交互，不改变分析数值。
+
+## 设计方向（待用户确认）
+
+推荐：**浅色专业仪表盘 + 分层图 + 焦点模式**。
+
+- 背景 `#F6F8FB`、白色面板、深色文字、细线、轻阴影；
+- 主色蓝/青，琥珀仅用于选中/警告；
+- 状态色 known / incomplete / unknown / unsupported；
+- 模块族色：KDA / MLA / MoE / AttnRes / Norm / 输出；
+- 12px 卡片、pill 控件、8px 间距网格；
+- 系统字体 + 等宽数字/ID，不引入外部字体；
+- 顶部轻量摘要条，不做大面积深色 header。
+
+备选：深色技术风、高密度紧凑风、保持现有配色只改布局。确认方向后再进入 P0 代码改造。
+
+## 工作包
+
+### P0（先做，低风险）
+
+- 设计令牌与状态/族色；
+- 顶部摘要卡（节点/Tensor/storage/unsupported/根小计）；
+- 节点卡片：kind/族色、状态徽章、指标迷你条；
+- 浮动缩放 pill、快捷键、全屏图；
+- 详情摘要 + 折叠；
+- 边图例/过滤 chips。
+
+### P1（第二批）
+
+- 分组概览 + 折叠（层类型/模块组，仅导航，不合成指标）；
+- 焦点/追踪模式；
+- 边聚合 + 完整依赖列表；
+- 论文方向切换；
+- 小地图；
+- 分层布局 + 正交边路由（单独评审、单独图审）。
+
+## 比对方案
+
+产物放 `outputs/ui-comparison/`，不入 Git：
+
+- `baseline-m3.html`：`previews/kimi3-decode.html`，`887352aa…`；
+- `baseline-c5.html`：`outputs/m2c5/fused_access/report/report.html`，`74bf0ee0…`（生成端；本机当前无 `outputs/`）；
+- `candidate.html`：新 UI 导出；
+- `manifest.json`：输入/HTML 哈希、模板版本；
+- `screenshots/`：人工审阅截图，AI 不读取；
+- `notes.md`：A/B 逐项结果与待修项。
+
+浏览器：Chromium / Firefox；1440×1000 与 680×900；仅复制 HTML、断网；无外部请求/控制台错误；键盘、分组、焦点、边过滤、全屏、下载。
+
+## 验证与合并门槛
+
+- `make check` 通过；恢复环境后 `make preflight` 通过；
+- 旧 C3/C4/M3/Schema 字节兼容；
+- 浏览器回归与人工图审通过；
+- 不新增依赖、不 CDN、不隐藏未知状态；
+- `previews/` 只在人工批准后单独更新；
+- 合并前 `git fetch` 并 `git merge origin/main`，保留 M2 改动。
+
+## 与 M2 同事协作
+
+- M2 的模型分析改动优先保留；UI 分支只解决展示层冲突；
+- 若 `main` 也改了 `presentation.py` 或 M3 文档，先同步再改；
+- 不为了让 UI 通过而改 M2 数值/契约；
+- 分支定期 `git merge origin/main`，不 force push 共享历史；
+- 交接摘要：本分支只改 UI 文件，不改 `contracts/kimi3/resource_*/runtime_*/CLI/schema`；旧产物字节兼容。
+
+## 当前状态与下一步
+
+- [x] 创建 `feat/m3-ui-optimization`；
+- [x] 新增本交接文档；
+- [ ] 恢复 `.venv` / `outputs`；本机当前没有 `.venv`、没有 `outputs/`；
+- [ ] 确认视觉方向（浅色专业 / 深色 / 紧凑 / 保持现状）；
+- [ ] P0 设计令牌 + 顶栏 + 卡片 + 缩放/全屏 + 详情；
+- [ ] 导出 candidate 到 `outputs/ui-comparison/`；
+- [ ] 浏览器回归与人工审阅；
+- [ ] 合并后单独更新 `previews/`。
+
+> 本分支的 UI 结论不等于模型数值验收；M0/M2/M4/M5 状态不变。
