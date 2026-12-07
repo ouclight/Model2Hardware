@@ -73,6 +73,7 @@ def test_interaction_uses_native_controls_and_no_eval_or_html_injection():
         "fit",
         "status-filter",
         "metric-select",
+        "edge-filter",
         "edge-list",
     ):
         assert f'id="{identifier}"' in HTML_BODY

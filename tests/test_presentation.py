@@ -230,3 +230,17 @@ def test_unknown_and_scalar_shape_are_not_conflated(payload, value):
     }
     view = build_presentation(Artifact.model_validate(payload))
     assert view.records["tensor"]["x"]["shape"] == payload["ir"]["tensors"][0]["shape"]
+
+
+def test_layout_flows_vertically_by_dependency_rank():
+    edges = [{"before": "a", "after": "b", "kind": "data", "relation_ids": []}]
+    positions = _layout(["a", "b"], edges)["pages"][0]["positions"]
+    assert positions["b"]["y"] > positions["a"]["y"]
+    assert positions["a"]["x"] == positions["b"]["x"]
+
+
+def test_wide_rank_wraps_instead_of_one_horizontal_line():
+    children = [f"n{i}" for i in range(8)]
+    positions = _layout(children, [])["pages"][0]["positions"]
+    assert positions["n0"]["y"] == positions["n5"]["y"]
+    assert positions["n6"]["y"] > positions["n0"]["y"]

@@ -165,6 +165,9 @@ svg circle.node-status.unsupported { fill: var(--unsupported); }
 svg g.selected rect.node-card { stroke: var(--accent); stroke-width: 3; }
 svg g:focus rect.node-card { stroke: var(--accent); stroke-width: 3; }
 svg g:hover rect.node-card { stroke: var(--accent-ink); }
+svg g.related rect.node-card { stroke: var(--accent-ink); }
+svg line.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
+svg line.dimmed { opacity: .16; }
 .detail-summary { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface-2); padding: 10px 12px; margin-bottom: 10px; }
 .detail-summary h2 { margin: 0 0 2px; font-size: 15px; }
@@ -252,7 +255,9 @@ HTML_BODY = """
 <label>卡片指标 <select id="metric-select"><option value="flops">FLOPs</option>
 <option value="resident_capacity">驻留容量</option><option value="logical_read">逻辑读取</option>
 <option value="logical_write">逻辑写入</option><option value="allocated_budget">分配预算</option>
-</select></label></div>
+</select></label>
+<label>边 <select id="edge-filter"><option value="all">全部</option>
+<option value="data">数据</option><option value="control">控制</option></select></label></div>
 <p id="filter-notice" class="muted"></p>
 <p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
 入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。拖动空白处平移，Ctrl+滚轮缩放。</p>
@@ -610,14 +615,36 @@ UI_SCRIPT = r"""
     highlight(); remember();
   }
   function highlight() {
-    el("graph").querySelectorAll("g[data-node-id]").forEach(function (group) {
+    var graph = el("graph");
+    graph.querySelectorAll("g[data-node-id]").forEach(function (group) {
       group.classList.toggle("selected", group.getAttribute("data-node-id") === selected);
+      group.classList.remove("related");
+    });
+    graph.querySelectorAll("line[data-edge-index]").forEach(function (line) {
+      line.classList.remove("related", "dimmed");
+    });
+    if (!selected || !currentView) return;
+    var related = new Set(), neighbors = new Set();
+    currentView.edges.forEach(function (edge, index) {
+      if (edge.before === selected || edge.after === selected) {
+        related.add(String(index));
+        if (edge.before) neighbors.add(edge.before);
+        if (edge.after) neighbors.add(edge.after);
+      }
+    });
+    graph.querySelectorAll("line[data-edge-index]").forEach(function (line) {
+      if (related.has(line.getAttribute("data-edge-index"))) line.classList.add("related");
+      else line.classList.add("dimmed");
+    });
+    graph.querySelectorAll("g[data-node-id]").forEach(function (group) {
+      if (neighbors.has(group.getAttribute("data-node-id"))) group.classList.add("related");
     });
   }
   function snapshot() {
     return {id: current, page: page, selection: selection, zoom: zoom,
       left: el("canvas").scrollLeft, top: el("canvas").scrollTop,
-      filter: el("status-filter").value, metric: el("metric-select").value};
+      filter: el("status-filter").value, metric: el("metric-select").value,
+      edge: el("edge-filter").value};
   }
   function remember() { if (historyPosition >= 0) history[historyPosition] = snapshot(); }
   function historyButtons() {
@@ -680,6 +707,7 @@ UI_SCRIPT = r"""
     var visible = currentView.pages[page], graph = el("graph"), kept =
       visibleNodes.filter(function (pair) { return matchesStatus(pair[1]); });
     var ids = new Set(kept.map(function (pair) { return pair[0]; }));
+    var edgeFilter = el("edge-filter").value;
     clear(graph); graphWidth = 600; graphHeight = 200;
     Object.values(visible.positions).forEach(function (p) {
       graphWidth = Math.max(graphWidth, p.x + 290); graphHeight = Math.max(graphHeight, p.y + 140);
@@ -691,11 +719,13 @@ UI_SCRIPT = r"""
     var drawn = 0;
     visible.edge_indices.forEach(function (edgeIndex) {
       var edge = currentView.edges[edgeIndex];
+      if (edgeFilter !== "all" && edge.kind !== edgeFilter) return;
       if ((Object.prototype.hasOwnProperty.call(visible.positions, edge.before) &&
         !ids.has(edge.before)) ||
           (Object.prototype.hasOwnProperty.call(visible.positions, edge.after) &&
             !ids.has(edge.after))) return;
       var line = directedEdge(edge, visible.positions, graphHeight);
+      line.setAttribute("data-edge-index", String(edgeIndex));
       line.setAttribute("tabindex", 0); line.setAttribute("role", "button");
       line.setAttribute("aria-label", edge.kind + " 依赖：" + (edge.before || "入口") + " → " +
         (edge.after || "出口"));
@@ -736,10 +766,11 @@ UI_SCRIPT = r"""
     setZoom(zoom);
     say("filter-notice", "当前页隐藏 " + (visibleNodes.length - kept.length) + " / " +
       visibleNodes.length + " 个节点；父级汇总不随筛选变化。");
-    say("edge-notice", "当前绘制 " + drawn + " 条合并边；当前页另有 " +
+    say("edge-notice", "当前绘制 " + drawn + " 条合并边（边过滤：" +
+      (edgeFilter === "all" ? "全部" : edgeFilter) + "）；当前页另有 " +
       visible.omitted_drawing_edges +
       " 条因绘制上限未画。完整列表共 " + currentView.edges.length + " 条，含筛选隐藏及页外关系。" +
-      (currentView.projection_cycle ? "投影成环，网格回退，不删边。" : "确定性分层布局。"));
+      (currentView.projection_cycle ? "投影成环，网格回退，不删边。" : "确定竖向分层布局。"));
     clear(el("edges"));
     await paged(el("edges"), currentView.edges, async function (list, edge) {
       var row = element("div", undefined, "entry");
@@ -773,7 +804,7 @@ UI_SCRIPT = r"""
     // Reserve a history slot before rendering so intermediate selection updates cannot overwrite
     // the previous entry.
     history = history.slice(0, position + 1); history.push(null); historyPosition++;
-    zoom = 1; el("status-filter").value = "all";
+    zoom = 1; el("status-filter").value = "all"; el("edge-filter").value = "all";
     await render(id, requestedPage); setZoom(1, 0, 0);
     if (selectedItem) await inspect(selectedItem.kind, selectedItem.id);
     remember(); historyButtons();
@@ -783,6 +814,7 @@ UI_SCRIPT = r"""
     remember(); historyPosition += delta;
     var saved = history[historyPosition];
     el("status-filter").value = saved.filter; el("metric-select").value = saved.metric;
+    el("edge-filter").value = saved.edge || "all";
     await render(saved.id, saved.page);
     if (saved.selection) await inspect(saved.selection.kind, saved.selection.id, false);
     setZoom(saved.zoom, saved.left, saved.top); remember(); historyButtons();
@@ -930,6 +962,7 @@ UI_SCRIPT = r"""
     el("reset-filter").addEventListener("click", function () { el("status-filter").value = "all";
       run(drawGraph); });
     el("metric-select").addEventListener("change", function () { run(drawGraph); });
+    el("edge-filter").addEventListener("change", function () { run(drawGraph); });
     el("zoom-in").addEventListener("click", function () { zoomBy(1.25); });
     el("zoom-out").addEventListener("click", function () { zoomBy(0.8); });
     el("zoom-reset").addEventListener("click", function () { setZoom(1); });

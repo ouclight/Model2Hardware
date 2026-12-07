@@ -2763,3 +2763,42 @@ Candidate 已导出并通过工程/数据审计；浏览器交互与人工图审
 
 ---
 
+
+### 2026-12-07 | Implement P1 竖向布局、边过滤与上下游高亮
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户反馈“不要横着摆放、希望竖着摆放”，把默认图布局从横向分层改为竖向分层；同一 rank 最多 6 列后换行，投影成环仍网格回退。新增边过滤（全部/数据/控制）和选中节点上下游高亮/无关边淡化。导出 P1 candidate 并做工程与数据审计。
+
+#### 改动的文件
+
+- `src/model2hardware/presentation.py` — `_layout` 改为竖向分层；rank 从上到下，同 rank 换行。
+- `src/model2hardware/_report_ui.py` — 新增 `edge-filter`；绘制边过滤；`highlight()` 高亮上下游边/邻接节点并淡化无关边；历史状态保存边过滤。
+- `tests/test_presentation.py` — 新增竖向布局与宽 rank 换行测试。
+- `tests/test_report_ui.py` — 必选控件加入 `edge-filter`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录 P1 第一批范围、candidate 哈希与剩余项。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+P1 第一批完成；`outputs/ui-comparison/candidate-p1.html` 已导出。分组/折叠、小地图、正交边路由/绕障、窄屏专门优化仍属 P1 后续；浏览器与人工图审未做，`previews/` 未更新。
+
+#### 验收情况
+
+- `make check`：601 passed；Ruff/格式/mypy 通过。
+- `audit_delivery.py` 对 P1 candidate：`delivery_data_verified`。
+- P1 candidate：19,428,959 B，SHA-256 `3d6c4ede…`；`analysis.json`/`nodes.csv` 仍与 C5 输入一致，UI 未改数据。
+- 未运行浏览器、未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 竖向布局是默认方向；`edgeCoordinates` 仍使用中心到中心的直线与端点裁切，尚未做正交/绕障路由。
+- 边过滤只影响绘制，不删除完整依赖列表，也不改变数据/指标。
+- 上下游高亮是逻辑依赖高亮，不是执行时间线、HBM 流量或实测。
+- 下一步先让用户查看 `candidate-p1.html` 的竖向效果；确认方向后再决定是否继续分组/折叠/小地图/边路由。
+
+---
+
