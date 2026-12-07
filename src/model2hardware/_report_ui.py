@@ -217,6 +217,26 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
   .toolbar > label { flex: 1 1 45%; }
   #detail-panel { width: 100vw; }
 }
+#workspace { position: relative; --nav-width: 240px; --detail-width: 380px;
+  grid-template-columns: var(--nav-width) minmax(0, 1fr) var(--detail-width); }
+#workspace.detail-closed { grid-template-columns: var(--nav-width) minmax(0, 1fr); }
+.splitter { position: absolute; top: 12px; bottom: 12px; width: 10px; z-index: 6;
+  cursor: col-resize; touch-action: none; }
+.splitter::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px;
+  background: var(--line); border-radius: 2px; }
+.splitter:hover::after, .splitter.dragging::after,
+.splitter:focus-visible::after { background: var(--accent); width: 3px; }
+#split-left { left: calc(12px + var(--nav-width) + 1px); }
+#split-right { right: calc(12px + var(--detail-width) + 1px); }
+#workspace.detail-closed #split-right, body.focus-mode .splitter { display: none; }
+@media (max-width: 1180px) {
+  #workspace, #workspace.detail-closed { grid-template-columns: var(--nav-width) minmax(0, 1fr); }
+  #split-right { display: none; }
+}
+@media (max-width: 700px) {
+  #workspace, #workspace.detail-closed { grid-template-columns: 1fr; }
+  .splitter { display: none; }
+}
 """
 
 HTML_BODY = """
@@ -250,6 +270,8 @@ HTML_BODY = """
 </select></label><button type="submit" id="search-submit" disabled>检索</button></div>
 <label><input id="orphan-only" type="checkbox">仅无 Tensor 引用的 storage</label></form>
 <p id="search-progress" role="status"></p><div id="search-results"></div></aside>
+<div class="splitter" id="split-left" role="separator" aria-orientation="vertical"
+  aria-label="调整导航宽度" tabindex="0"></div>
 <main class="panel" aria-label="语义运算图">
 <nav id="breadcrumbs" aria-label="当前位置"></nav><h2 id="scope">当前层级</h2>
 <div class="toolbar"><button id="history-back" disabled>后退</button>
@@ -286,6 +308,8 @@ HTML_BODY = """
 <details id="edge-list"><summary>完整依赖列表（包含未绘制边）</summary><div
   id="edges"></div></details>
 </main>
+<div class="splitter" id="split-right" role="separator" aria-orientation="vertical"
+  aria-label="调整详情宽度" tabindex="0"></div>
 <aside id="detail-panel" class="panel" aria-label="所选对象详情">
 <div class="toolbar"><h2 id="detail-title">详情</h2><button
   id="close-details">关闭详情</button></div>
@@ -306,7 +330,7 @@ CSV 含来源文本，电子表格导入时请按文本处理。界面只读，�
 UI_SCRIPT = r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
   var zoom = 1, graphWidth = 600, graphHeight = 200, history = [], historyPosition = -1;
-  var selection = null, detailReturnFocus = null;
+  var selection = null, detailReturnFocus = null, splitterState = null;
   var listGenerations = new WeakMap();
   var metricNames = {
     macs: "乘累加 MAC", flops: "浮点运算 FLOPs", special_operations: "特殊操作",
@@ -961,6 +985,79 @@ UI_SCRIPT = r"""
     parent.appendChild(element("pre", JSON.stringify(index.summary.snapshot, null, 2)));
     await evidenceList(block(parent, "场景假设"), index.summary.scenario.evidence);
   }
+  function panelWidth(name) {
+    var raw = getComputedStyle(el("workspace")).getPropertyValue("--" + name + "-width");
+    var value = parseFloat(raw);
+    return Number.isFinite(value) ? value : (name === "nav" ? 240 : 380);
+  }
+  function updateSplitterAria() {
+    var nav = Math.round(panelWidth("nav")), detail = Math.round(panelWidth("detail"));
+    var left = el("split-left"), right = el("split-right");
+    left.setAttribute("aria-valuenow", String(nav));
+    left.setAttribute("aria-valuemin", "180");
+    left.setAttribute("aria-valuemax", "420");
+    right.setAttribute("aria-valuenow", String(detail));
+    right.setAttribute("aria-valuemin", "280");
+    right.setAttribute("aria-valuemax", "640");
+  }
+  function setPanelWidth(kind, value) {
+    var ws = el("workspace"), rect = ws.getBoundingClientRect();
+    var nav = panelWidth("nav"), detail = panelWidth("detail"), minCenter = 320;
+    if (kind === "left") {
+      nav = Math.max(180, Math.min(420, Math.min(value, rect.width - detail - minCenter)));
+    } else {
+      detail = Math.max(280, Math.min(640, Math.min(value, rect.width - nav - minCenter)));
+    }
+    ws.style.setProperty("--nav-width", Math.round(nav) + "px");
+    ws.style.setProperty("--detail-width", Math.round(detail) + "px");
+    updateSplitterAria();
+  }
+  function savePanelWidths() {
+    try {
+      localStorage.setItem("m2h-ui-widths", JSON.stringify({
+        nav: Math.round(panelWidth("nav")), detail: Math.round(panelWidth("detail"))
+      }));
+    } catch (_) { /* file:// may disable storage; resizing still works. */ }
+  }
+  function restorePanelWidths() {
+    try {
+      var saved = JSON.parse(localStorage.getItem("m2h-ui-widths") || "null");
+      if (saved && typeof saved === "object") {
+        if (typeof saved.nav === "number") setPanelWidth("left", saved.nav);
+        if (typeof saved.detail === "number") setPanelWidth("right", saved.detail);
+      }
+    } catch (_) { /* ignore unavailable or malformed storage */ }
+    updateSplitterAria();
+  }
+  function startSplit(kind, event) {
+    event.preventDefault();
+    splitterState = {kind: kind, startX: event.clientX, nav: panelWidth("nav"),
+      detail: panelWidth("detail")};
+    var handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    handle.classList.add("dragging");
+  }
+  function moveSplit(event) {
+    if (!splitterState) return;
+    var delta = event.clientX - splitterState.startX;
+    if (splitterState.kind === "left") {
+      setPanelWidth("left", splitterState.nav + delta);
+    } else {
+      setPanelWidth("right", splitterState.detail - delta);
+    }
+  }
+  function endSplit() {
+    if (!splitterState) return;
+    splitterState = null;
+    el("split-left").classList.remove("dragging");
+    el("split-right").classList.remove("dragging");
+    savePanelWidths();
+  }
+  function resetPanelWidths() {
+    setPanelWidth("left", 240);
+    setPanelWidth("right", 380);
+    savePanelWidths();
+  }
   function setFocusMode(on) {
     var active = !!on;
     document.body.classList.toggle("focus-mode", active);
@@ -1037,6 +1134,23 @@ UI_SCRIPT = r"""
     el("fit").addEventListener("click", fitGraph);
     el("show-details").addEventListener("click", function () { openDetails(true); });
     el("close-details").addEventListener("click", closeDetails);
+    [["split-left", "left"], ["split-right", "right"]].forEach(function (pair) {
+      var handle = el(pair[0]), kind = pair[1];
+      handle.addEventListener("pointerdown", function (event) { startSplit(kind, event); });
+      handle.addEventListener("pointermove", moveSplit);
+      handle.addEventListener("pointerup", endSplit);
+      handle.addEventListener("pointercancel", endSplit);
+      handle.addEventListener("dblclick", resetPanelWidths);
+      handle.addEventListener("keydown", function (event) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        var delta = event.key === "ArrowLeft" ? -10 : 10;
+        if (kind === "left") setPanelWidth("left", panelWidth("nav") + delta);
+        else setPanelWidth("right", panelWidth("detail") - delta);
+        savePanelWidths();
+      });
+    });
+    restorePanelWidths();
     el("focus-mode").addEventListener("click", function () {
       setFocusMode(!document.body.classList.contains("focus-mode"));
     });

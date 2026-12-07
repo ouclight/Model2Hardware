@@ -67,6 +67,8 @@ def test_interaction_uses_native_controls_and_no_eval_or_html_injection():
         "search-form",
         "layer-jump",
         "layer-type",
+        "split-left",
+        "split-right",
         "history-back",
         "history-forward",
         "close-details",

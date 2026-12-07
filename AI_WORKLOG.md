@@ -2990,3 +2990,40 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+
+### 2026-12-07 | Implement 三栏可调宽度
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+为导航栏、中间图、右侧详情增加左右可拖拽分隔条：拖动调整导航/详情宽度，中间栏自动伸缩；支持键盘 `←/→`（每次 10px）、双击重置 240/380、`localStorage` 记忆；窄屏隐藏分隔条。更新候选并 Chrome 实测。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `split-left`/`split-right` DOM/CSS；CSS 变量 `--nav-width`/`--detail-width`；拖拽/键盘/重置/存储逻辑；响应式隐藏规则。
+- `tests/test_report_ui.py` — 必选控件加入两个分隔条。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录可调宽度、Chrome 结果与最终 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-5.html`，19,442,439 B，SHA-256 `8547bd18…`。分组概览/折叠、复杂绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：导航 240→320、详情 380→460；键盘 320→310；双击重置 240/380；680px 分隔条均隐藏；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 宽度用 `#workspace` 的 CSS 变量 `--nav-width` / `--detail-width`；分隔条绝对定位在 12px gap 内，不改变三栏 DOM 结构。
+- 中间栏最小 320px；导航 180–420px、详情 280–640px；窗口过窄时 CSS 媒体查询优先。
+- 宽度存 `localStorage`，仅 UI 状态；不影响 Artifact/数值。
+- 下一步：分组概览/折叠、复杂绕障、完整人工图审。
+
+---
+
