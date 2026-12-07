@@ -76,17 +76,147 @@ details > summary { cursor: pointer; padding: 5px 0; }
   #workspace, #workspace.detail-closed { grid-template-columns: 1fr; }
   #navigation { max-height: 40vh; } header { padding: 12px; } #canvas { height: 55vh; }
 }
+
+/* Light professional dashboard overrides */
+:root {
+  --bg: #f6f8fb; --surface: #ffffff; --surface-2: #f1f5f9;
+  --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --line-strong: #cbd5e1;
+  --accent: #2563eb; --accent-soft: #dbeafe; --accent-ink: #1d4ed8;
+  --known: #15803d; --known-soft: #dcfce7;
+  --incomplete: #b45309; --incomplete-soft: #fef3c7;
+  --unknown: #475569; --unsupported: #b91c1c; --unsupported-soft: #fee2e2;
+  --fam-embedding: #be185d; --fam-attention: #7c3aed; --fam-ff: #0369a1;
+  --fam-norm: #78716c; --fam-output: #0f766e; --fam-structure: #64748b;
+  --radius: 10px; --radius-sm: 6px; --pill: 999px;
+  --shadow: 0 1px 2px rgba(15,23,42,.05), 0 10px 28px rgba(15,23,42,.06);
+  color-scheme: light; color: var(--ink); background: var(--bg);
+  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+}
+body { margin: 0; background: var(--bg); }
+header { background: var(--surface); color: var(--ink); padding: 14px 20px;
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
+.header-main { display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-mark { width: 36px; height: 36px; border-radius: 10px; background: var(--accent);
+  color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700;
+  letter-spacing: .04em; flex: 0 0 auto; }
+h1 { font-size: 20px; line-height: 1.25; margin: 0 0 4px; }
+h2 { font-size: 16px; margin: 8px 0; } h3 { font-size: 14px; margin: 12px 0 6px; }
+button, input, select { padding: 6px 10px; border: 1px solid var(--line-strong);
+  border-radius: var(--pill); background: var(--surface); color: var(--ink); }
+button:hover { background: var(--surface-2); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+summary:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+a { color: var(--accent-ink); }
+.notice { border-left-color: var(--incomplete); background: var(--incomplete-soft);
+  border-radius: var(--radius-sm); }
+#report-status { display: inline-block; margin-top: 4px; padding: 3px 9px;
+  border-radius: var(--pill); background: var(--incomplete-soft); color: var(--incomplete);
+  font-size: 12px; font-weight: 600; }
+#scenario-summary { color: var(--muted); font-size: 12px; }
+#status { color: var(--muted); font-size: 12px; min-height: 20px; }
+.summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px; margin: 10px 0 2px; }
+.summary-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); padding: 8px 10px; min-width: 0; }
+.summary-value { display: block; font-size: 16px; font-weight: 600;
+  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.summary-label { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+#workspace { grid-template-columns: 240px minmax(0, 1fr) 380px; gap: 12px; padding: 12px; }
+.panel { background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); }
+#navigation, #detail-panel { max-height: calc(100vh - 190px); }
+#workspace.detail-closed { grid-template-columns: 240px minmax(0, 1fr); }
+#canvas { height: clamp(360px, 62vh, 760px); background: #fbfdff;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.zoom-pill { display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); }
+.zoom-pill button { border: 0; padding: 4px 8px; background: transparent; }
+#zoom-label { min-width: 44px; text-align: center; color: var(--muted); font-size: 12px;
+  font-variant-numeric: tabular-nums; }
+svg text { fill: var(--ink); }
+svg text.node-title { font-weight: 600; }
+svg text.node-meta, svg text.node-metric { font-size: 11px; fill: var(--muted); }
+svg line { stroke: #64748b; stroke-width: 1.4; }
+svg line.control { stroke: var(--fam-attention); stroke-dasharray: 5 4; }
+svg line:focus { stroke: var(--accent); stroke-width: 3; }
+svg .arrowhead.data { fill: #64748b; }
+svg .arrowhead.control { fill: var(--fam-attention); }
+svg rect.node-card { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; }
+svg rect.node-card.unsupported { fill: var(--unsupported-soft); stroke: var(--unsupported); }
+svg rect.node-card.family-embedding { stroke: var(--fam-embedding); }
+svg rect.node-card.family-attention { stroke: var(--fam-attention); }
+svg rect.node-card.family-ff { stroke: var(--fam-ff); }
+svg rect.node-card.family-norm { stroke: var(--fam-norm); }
+svg rect.node-card.family-output { stroke: var(--fam-output); }
+svg rect.node-card.family-structure { stroke: var(--fam-structure); }
+svg rect.node-stripe { fill: var(--fam-structure); }
+svg rect.node-stripe.family-embedding { fill: var(--fam-embedding); }
+svg rect.node-stripe.family-attention { fill: var(--fam-attention); }
+svg rect.node-stripe.family-ff { fill: var(--fam-ff); }
+svg rect.node-stripe.family-norm { fill: var(--fam-norm); }
+svg rect.node-stripe.family-output { fill: var(--fam-output); }
+svg rect.node-stripe.family-structure { fill: var(--fam-structure); }
+svg circle.node-status { fill: var(--unknown); }
+svg circle.node-status.represented { fill: var(--known); }
+svg circle.node-status.unsupported { fill: var(--unsupported); }
+svg g.selected rect.node-card { stroke: var(--accent); stroke-width: 3; }
+svg g:focus rect.node-card { stroke: var(--accent); stroke-width: 3; }
+svg g:hover rect.node-card { stroke: var(--accent-ink); }
+.detail-summary { border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface-2); padding: 10px 12px; margin-bottom: 10px; }
+.detail-summary h2 { margin: 0 0 2px; font-size: 15px; }
+.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px; margin-top: 8px; }
+.metric-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); padding: 6px 8px; min-width: 0; }
+.metric-card .value { display: block; font-weight: 600; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.metric-card .label { display: block; color: var(--muted); font-size: 11px; }
+.detail-section { border-top-color: var(--line); }
+.badge { background: var(--surface-2); border-radius: var(--pill); font-size: 11px; }
+.badge.incomplete, .badge.unknown, .badge.unsupported {
+  background: var(--incomplete-soft); color: var(--incomplete); }
+.badge.known { background: var(--known-soft); color: var(--known); }
+pre { background: var(--surface-2); border-color: var(--line); border-radius: var(--radius-sm); }
+body.focus-mode header, body.focus-mode #navigation, body.focus-mode #detail-panel,
+body.focus-mode #advanced { display: none; }
+body.focus-mode #workspace { grid-template-columns: 1fr; padding: 8px; }
+body.focus-mode main { border: 0; box-shadow: none; padding: 8px; }
+body.focus-mode #canvas { height: calc(100vh - 150px); }
+@media (max-width: 1180px) {
+  #workspace, #workspace.detail-closed { grid-template-columns: 230px minmax(0, 1fr); }
+  #detail-panel { position: fixed; right: 0; top: 0; bottom: 0; z-index: 5;
+    width: min(460px, 96vw); max-height: 100vh; border-radius: 0;
+    box-shadow: -6px 0 24px rgba(15,23,42,.18); }
+}
+@media (max-width: 700px) {
+  #workspace, #workspace.detail-closed { grid-template-columns: 1fr; }
+  #navigation { max-height: 40vh; }
+  header { padding: 12px; }
+  #canvas { height: 55vh; }
+  .header-main { flex-direction: column; }
+}
 """
 
 HTML_BODY = """
-<header><h1>Model2Hardware · Decode 工作负载分析</h1>
-<div id="report-status"></div><p id="scenario-summary"></p>
-<div id="status" role="status" aria-live="polite">等待本地解压与完整性检查…</div>
+<header>
+<div class="header-main">
+<div class="brand"><span class="brand-mark">M2H</span><div>
+<h1>Model2Hardware · Decode 工作负载分析</h1>
+<div id="report-status"></div></div></div>
 <div class="toolbar" aria-label="数据下载">
 <button id="download-html" disabled>保存完整 HTML</button>
 <button id="download-json" disabled>下载数值 JSON</button>
 <button id="download-csv" disabled>下载节点 CSV</button>
-<button id="report-info" disabled>报告与来源信息</button></div></header>
+<button id="report-info" disabled>报告与来源信息</button></div>
+</div>
+<p id="scenario-summary"></p>
+<div id="summary-cards" class="summary-cards" aria-label="报告摘要"></div>
+<div id="status" role="status" aria-live="polite">等待本地解压与完整性检查…</div>
+</header>
 <div id="workspace">
 <aside id="navigation" class="panel" aria-label="层级与检索">
 <h2>层级导航</h2><div id="tree"></div>
@@ -106,10 +236,14 @@ HTML_BODY = """
 <button id="history-forward" disabled>前进</button><button id="back" disabled>上一级</button>
 <button id="previous" disabled>上一页</button><button id="next" disabled>下一页</button>
 <span id="page-label"></span></div>
-<div class="toolbar"><button id="zoom-out" disabled aria-label="缩小">−</button>
-<button id="zoom-in" disabled aria-label="放大">＋</button><button id="fit"
-  disabled>适应当前图</button>
+<div class="toolbar">
+<div class="zoom-pill" role="group" aria-label="缩放">
+<button id="zoom-out" disabled aria-label="缩小">−</button>
+<button id="zoom-in" disabled aria-label="放大">＋</button>
+<button id="fit" disabled>适应</button>
 <button id="zoom-reset" disabled>100%</button><span id="zoom-label"></span>
+</div>
+<button id="focus-mode" disabled>专注图</button>
 <button id="show-details" disabled>打开详情</button></div>
 <div class="toolbar"><label>状态 <select id="status-filter"><option value="all">全部节点</option>
 <option value="unsupported">尚不支持</option><option value="unknown">含未知指标</option>
@@ -194,6 +328,24 @@ UI_SCRIPT = r"""
       label += "；已知小计 " + metric.known_subtotal + " " + metric.unit;
     }
     return label + "；" + metric.reason;
+  }
+  function metricBrief(metric) {
+    if (!metric) return "尚未提供";
+    if (metric.status === "known") return metric.value + " " + metric.unit;
+    if (metric.status === "incomplete" && metric.known_subtotal !== null) {
+      return "总量未知 · 小计 " + metric.known_subtotal + " " + metric.unit;
+    }
+    return "未知";
+  }
+  function nodeFamily(value) {
+    var text = ((value.navigation.label || "") + " " + (value.node.operator || ""))
+      .toLocaleLowerCase();
+    if (/embedding|lookup|token/.test(text)) return "embedding";
+    if (/kda|delta|mla|attention|softmax/.test(text)) return "attention";
+    if (/moe|expert|ffn|mlp|dense|situ/.test(text)) return "ff";
+    if (/norm|attnres|residual/.test(text)) return "norm";
+    if (/output|lm head|logits|argmax|sampling/.test(text)) return "output";
+    return "structure";
   }
   function compact(text, limit) {
     var chars = Array.from(text); return chars.slice(0, limit).join("") + (chars.length > limit ?
@@ -313,7 +465,47 @@ UI_SCRIPT = r"""
       await nodeLinks(row, binding.node_ids); await evidenceList(row, binding.evidence);
     }, "尚未提供该节点静态映射；不表示已执行或无运行时开销");
   }
+  function nodeSummary(value) {
+    var node = value.node, grid = element("div", undefined, "metric-grid");
+    ["flops", "resident_capacity", "logical_read", "logical_write"].forEach(function (name) {
+      var row = value.metrics.filter(function (item) { return item.name === name; })[0];
+      if (!row) return;
+      var card = element("div", undefined, "metric-card");
+      card.appendChild(element("span", metricBrief(row.metric), "value"));
+      card.title = metricText(row.metric);
+      card.appendChild(element("span", metricNames[name], "label"));
+      grid.appendChild(card);
+    });
+    var box = element("div", undefined, "detail-summary");
+    box.appendChild(element("h2", node.label));
+    box.appendChild(element("p", node.id + " · " + node.kind + " · " + node.support, "muted"));
+    box.appendChild(grid);
+    return box;
+  }
+  async function renderSummaryCards() {
+    var container = el("summary-cards"); clear(container);
+    var counts = index.summary.counts || {};
+    var root = await record("node", index.root_id);
+    function metric(name) {
+      return root.metrics.filter(function (row) { return row.name === name; })[0];
+    }
+    [
+      ["节点", counts.nodes], ["Tensor", counts.tensors], ["Storage", counts.storages],
+      ["指标", counts.metrics], ["unsupported", counts.unsupported_operators],
+      ["根 FLOPs", metricBrief((metric("flops") || {}).metric)],
+      ["根驻留", metricBrief((metric("resident_capacity") || {}).metric)],
+      ["根读取", metricBrief((metric("logical_read") || {}).metric)],
+      ["根写入", metricBrief((metric("logical_write") || {}).metric)]
+    ].forEach(function (pair) {
+      var card = element("div", undefined, "summary-card");
+      card.appendChild(element("span", pair[1] === undefined || pair[1] === null ? "—" :
+        String(pair[1]), "summary-value"));
+      card.appendChild(element("span", pair[0], "summary-label"));
+      container.appendChild(card);
+    });
+  }
   async function nodeDetails(parent, value) {
+    parent.appendChild(nodeSummary(value));
     var node = value.node, identity = block(parent, "身份与语义");
     var path = await pathTo(node.id);
     fields(identity, [["ID", node.id], ["路径", path.map(function (item) { return item.label + " ["
@@ -516,16 +708,21 @@ UI_SCRIPT = r"""
     });
     kept.forEach(function (pair) {
       var key = pair[0], value = pair[1], nav = value.navigation, p = visible.positions[key],
-        metric = cardMetric(value);
+        metric = cardMetric(value), family = nodeFamily(value);
       var group = svg("g", {tabindex: 0, role: "button", "aria-label": nav.label, "data-node-id":
         key});
-      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 60, rx: 5, "class":
-        nav.support}));
+      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 60, rx: 8, "class":
+        "node-card " + nav.support + " family-" + family}));
+      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 4, height: 60, rx: 3, "class":
+        "node-stripe family-" + family}));
+      group.appendChild(svg("circle", {cx: p.x + 238, cy: p.y + 12, r: 4, "class":
+        "node-status " + nav.support}));
       group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" + metric));
-      group.appendChild(svg("text", {x: p.x + 8, y: p.y + 17}, compact(nav.label, 25)));
-      group.appendChild(svg("text", {x: p.x + 8, y: p.y + 34}, compact((value.node.operator ||
-        nav.kind) + " · " + nav.support, 30)));
-      group.appendChild(svg("text", {x: p.x + 8, y: p.y + 51, "class": "node-metric"},
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 19, "class": "node-title"},
+        compact(nav.label, 24)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 36, "class": "node-meta"},
+        compact((value.node.operator || nav.kind) + " · " + nav.support, 30)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 52, "class": "node-metric"},
         compact(metric, 32)));
       group.addEventListener("click", function () { run(function () { return inspect("node",
         key); }); });
@@ -676,6 +873,14 @@ UI_SCRIPT = r"""
     parent.appendChild(element("pre", JSON.stringify(index.summary.snapshot, null, 2)));
     await evidenceList(block(parent, "场景假设"), index.summary.scenario.evidence);
   }
+  function setFocusMode(on) {
+    var active = !!on;
+    document.body.classList.toggle("focus-mode", active);
+    var button = el("focus-mode");
+    button.textContent = active ? "退出专注" : "专注图";
+    button.setAttribute("aria-pressed", String(active));
+    if (active) { closeDetails(); setTimeout(fitGraph, 0); }
+  }
   async function initializeUI() {
     var summary = index.summary, scenario = summary.scenario;
     say("summary", JSON.stringify(summary, null, 2));
@@ -731,8 +936,23 @@ UI_SCRIPT = r"""
     el("fit").addEventListener("click", fitGraph);
     el("show-details").addEventListener("click", function () { openDetails(true); });
     el("close-details").addEventListener("click", closeDetails);
-    document.addEventListener("keydown", function (event) { if (event.key === "Escape")
-      closeDetails(); });
+    el("focus-mode").addEventListener("click", function () {
+      setFocusMode(!document.body.classList.contains("focus-mode"));
+    });
+    document.addEventListener("keydown", function (event) {
+      var target = event.target;
+      if (target && target.closest && target.closest("input, select, textarea")) return;
+      if (event.key === "Escape") {
+        if (document.body.classList.contains("focus-mode")) setFocusMode(false);
+        else closeDetails();
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault(); zoomBy(1.25);
+      } else if (event.key === "-") {
+        event.preventDefault(); zoomBy(0.8);
+      } else if (event.key === "0") {
+        event.preventDefault(); fitGraph();
+      }
+    });
     el("report-info").addEventListener("click", function () { run(reportInfo); });
     el("download-html").addEventListener("click", function () { run(downloadHTML); });
     [["download-json", "analysis.json"], ["download-csv", "nodes.csv"]].forEach(function (pair) {
@@ -757,9 +977,10 @@ UI_SCRIPT = r"""
     canvas.addEventListener("wheel", function (event) {
       if (event.ctrlKey) { event.preventDefault(); zoomBy(event.deltaY > 0 ? 0.8 : 1.25); }
     }, {passive: false});
-    ["search-submit", "zoom-in", "zoom-out", "fit", "zoom-reset", "show-details", "report-info",
-      "download-json", "download-csv", "download-html", "inspect"].forEach(function (id) {
-        el(id).disabled = false; });
+    ["search-submit", "zoom-in", "zoom-out", "fit", "zoom-reset", "focus-mode", "show-details",
+      "report-info", "download-json", "download-csv", "download-html", "inspect"].forEach(
+      function (id) { el(id).disabled = false; });
+    await renderSummaryCards();
     await navigate(index.root_id, 0);
     if (window.matchMedia("(max-width: 1180px)").matches) closeDetails();
   }

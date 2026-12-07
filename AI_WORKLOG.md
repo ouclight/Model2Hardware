@@ -2688,3 +2688,38 @@ RI-D01～D06 全部采纳，不再待用户选值或重复确认。C5 接入尚�
 - 下一步：恢复 `.venv`/`outputs`、重新 fetch origin、确认视觉方向，再做 P0（设计令牌、顶栏、卡片、浮动缩放/全屏、详情折叠）。
 
 ---
+
+### 2026-12-07 | Implement UI 优化 P0 第一批（浅色专业仪表盘）
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户确认的浅色专业仪表盘方向，完成 UI 优化 P0 第一批：设计令牌、顶部白底摘要条与摘要卡、节点卡片类型色/状态点、浮动缩放 pill、专注图模式、详情摘要卡。仅修改展示模板，未改数据、schema、CLI、依赖或 `previews/`。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — CSS 设计令牌与浅色覆盖；HTML 顶栏/摘要卡/缩放 pill/专注按钮；JS 摘要卡、节点族分类、节点卡样式、详情摘要、专注模式与 `+/-/0` 快捷键。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录视觉方向已确认、P0 第一批范围与静态检查结果。
+- `AI_WORKLOG.md` — 追加本条开发记录。
+
+#### 当前状态
+
+P0 第一批代码已落地，未导出 candidate、未运行浏览器；本机仍无 `.venv`、无 `outputs/`。分支 `feat/m3-ui-optimization` 仍未推送（代理 `127.0.0.1:7897` 不可达）。边图例/过滤、分组折叠、焦点路径、小地图、分层布局仍属后续 P1。
+
+#### 验收情况
+
+- Python AST 解析通过；`node --check` 对生成的 `SCRIPT` 通过；`git diff --check` 通过。
+- 未运行 `make check` / `make preflight` / pytest / 浏览器；不宣称 UI 或图形验收通过。
+- 未修改 Artifact/JSON/CSV/指标/schema/CLI/依赖/`previews/`；旧 C3/C4/M3/Schema 字节未受影响。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 采用“旧 CSS + 末尾覆盖”而不是整体重写，降低破坏既有选择器的风险；后续可再清理旧规则。
+- 摘要卡从 `index.summary.counts` 与根节点已有 metrics 读取，不重算；未知/小计仍显式。
+- 节点族色按 label/operator 分类，仅视觉分组，不改语义；KDA/MLA 都归 attention 族。
+- 专注图模式隐藏 header/nav/detail，Esc 退出；`+/-/0` 缩放，输入框内不触发。
+- 下一步：恢复 `.venv`/`outputs`，导出 candidate 到 `outputs/ui-comparison/`，做浏览器/人工审阅；再做 P1 边过滤/分组/焦点/小地图。
+
+---
