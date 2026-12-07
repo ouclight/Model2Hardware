@@ -1,6 +1,6 @@
 # UI 优化分支交接
 
-日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 + P1 第一批（竖向布局/边过滤/上下游高亮）已导出并通过工程/数据审计；浏览器与人工审阅待做。**
+日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 + P1 第一批 + 选中框修复已导出并通过工程/数据审计；浏览器与人工审阅待做。**
 
 本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
 
@@ -135,9 +135,25 @@
 - 新增 `edge-filter`：全部 / 数据 / 控制；只影响绘制，不删除完整依赖列表。
 - 选中节点后高亮上下游边与邻接节点，无关边淡化；不是执行时间线或 HBM 流量。
 - 新增竖向布局回归测试：`tests/test_presentation.py`。
-- `make check`：601 passed；Ruff/格式/mypy 通过。
+- `make check`：602 passed；Ruff/格式/mypy 通过。
 - P1 candidate：`outputs/ui-comparison/candidate-p1.html`，19,428,959 B，SHA-256 `3d6c4ede…`；`audit_delivery.py` 通过。
 - 尚未做：分组概览/折叠、小地图、正交边路由/绕障、窄屏专门优化。这些仍属 P1 后续，不阻塞本轮竖向效果审阅。
+
+## 选中框修复（2026-12-07）
+
+用户反馈：选中模块时出现较长框，与右侧模块框重叠。Chrome 实测定位：
+
+- 默认 SVG 焦点框（`outline: auto`）围绕整个 `<g>`；
+- 长指标文本超出 250px 卡片，导致 `<g>` 的边界变宽（约 280–360px），焦点框因此伸入右侧卡片。
+
+修复：
+
+- `svg g[data-node-id]` 及 focus/focus-visible 设置 `outline: none !important`；
+- 每个节点加 `clipPath`，标题/元信息/指标文本裁切在卡片内；
+- 文本截断长度收紧；
+- Chrome 实测 Layer 0 与 Module 选中时 `outline-style=none`，选中态仅保留卡片 250px 描边。
+
+修复版 candidate：`outputs/ui-comparison/candidate-p1-fix.html`，19,429,585 B，SHA-256 `de0340cc…`；`make check` 602 passed；`audit_delivery.py` 通过。
 
 ## 比对方案
 
@@ -179,6 +195,7 @@
 - [x] P0 第一批：设计令牌 + 顶栏摘要 + 节点卡片 + 缩放 pill/专注图 + 详情摘要；边图例/过滤待做；
 - [x] 导出 candidate 到 `outputs/ui-comparison/`；
 - [x] P1 第一批：竖向布局 + 边过滤 + 上下游高亮；
+- [x] 选中框修复：禁用默认 SVG 焦点框 + 文本 clip-path；
 - [ ] P1 后续：分组/折叠、小地图、正交边路由/绕障；
 - [ ] 浏览器回归与人工审阅；
 - [ ] 合并后单独更新 `previews/`。

@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from model2hardware._report_assets import SCRIPT
-from model2hardware._report_ui import HTML_BODY
+from model2hardware._report_ui import CSS, HTML_BODY
 
 
 def evaluate_format(expression):
@@ -84,6 +84,11 @@ def test_interaction_uses_native_controls_and_no_eval_or_html_injection():
     assert "data-record-id" in SCRIPT
     # Embedded JS is not reformatted by Ruff; a newline here silently returns undefined.
     assert not re.search(r"\breturn[ \t]*\n", SCRIPT)
+
+
+def test_selected_nodes_disable_default_svg_outline_and_clip_text():
+    assert "outline: none !important" in CSS
+    assert '"clip-path": "url(#" + clipId + ")"' in SCRIPT
 
 
 def test_nested_pagination_renders_before_fragment_is_connected():

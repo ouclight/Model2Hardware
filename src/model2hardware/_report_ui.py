@@ -165,6 +165,9 @@ svg circle.node-status.unsupported { fill: var(--unsupported); }
 svg g.selected rect.node-card { stroke: var(--accent); stroke-width: 3; }
 svg g:focus rect.node-card { stroke: var(--accent); stroke-width: 3; }
 svg g:hover rect.node-card { stroke: var(--accent-ink); }
+svg g[data-node-id], svg g[data-node-id]:focus, svg g[data-node-id]:focus-visible {
+  outline: none !important;
+}
 svg g.related rect.node-card { stroke: var(--accent-ink); }
 svg line.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
 svg line.dimmed { opacity: .16; }
@@ -741,6 +744,10 @@ UI_SCRIPT = r"""
         metric = cardMetric(value), family = nodeFamily(value);
       var group = svg("g", {tabindex: 0, role: "button", "aria-label": nav.label, "data-node-id":
         key});
+      var clipId = "node-clip-" + key.replace(/[^A-Za-z0-9_-]/g, "_");
+      var clip = svg("clipPath", {id: clipId});
+      clip.appendChild(svg("rect", {x: p.x + 8, y: p.y + 2, width: 234, height: 56}));
+      group.appendChild(clip);
       group.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 60, rx: 8, "class":
         "node-card " + nav.support + " family-" + family}));
       group.appendChild(svg("rect", {x: p.x, y: p.y, width: 4, height: 60, rx: 3, "class":
@@ -748,12 +755,13 @@ UI_SCRIPT = r"""
       group.appendChild(svg("circle", {cx: p.x + 238, cy: p.y + 12, r: 4, "class":
         "node-status " + nav.support}));
       group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" + metric));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 19, "class": "node-title"},
-        compact(nav.label, 24)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 36, "class": "node-meta"},
-        compact((value.node.operator || nav.kind) + " · " + nav.support, 30)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 52, "class": "node-metric"},
-        compact(metric, 32)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 19, "class": "node-title",
+        "clip-path": "url(#" + clipId + ")"}, compact(nav.label, 20)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 36, "class": "node-meta",
+        "clip-path": "url(#" + clipId + ")"},
+        compact((value.node.operator || nav.kind) + " · " + nav.support, 24)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 52, "class": "node-metric",
+        "clip-path": "url(#" + clipId + ")"}, compact(metric, 24)));
       group.addEventListener("click", function () { run(function () { return inspect("node",
         key); }); });
       group.addEventListener("dblclick", function () { if (nav.children.length) run(function () {

@@ -2802,3 +2802,41 @@ P1 第一批完成；`outputs/ui-comparison/candidate-p1.html` 已导出。分�
 
 ---
 
+
+### 2026-12-07 | Fix 选中节点长焦点框与文本溢出
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户反馈选中模块时出现较长框并与右侧模块重叠。用 Playwright + 系统 Chrome 实际选中 Layer 0 与 Module 复现：默认 SVG 焦点框 `outline: auto 5px` 围绕整个 `<g>`，而长指标文本超出 250px 卡片，使 `<g>` 边界达到约 280–360px，焦点框伸入右侧卡片。修复为禁用 SVG 默认焦点框，并给每个节点文本加 `clipPath`、收紧截断长度。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `svg g[data-node-id]` / focus / focus-visible 设置 `outline: none !important`；节点文本增加 `clipPath`；标题/元信息/指标截断收紧。
+- `tests/test_report_ui.py` — 新增防回归：禁用默认 SVG outline + 文本 `clip-path`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录问题定位、修复与修复版 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+修复版 candidate 已导出：`outputs/ui-comparison/candidate-p1-fix.html`，19,429,585 B，SHA-256 `de0340cc…`。Chrome 实测 Layer 0 与 Module 的 `outline-style` 均为 `none`，选中态仅保留 250px 卡片描边。浏览器完整交互/人工图审仍待做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check`：602 passed；Ruff/格式/mypy 通过。
+- `audit_delivery.py`：修复版 `delivery_data_verified`。
+- Playwright + `/usr/bin/google-chrome`：选中 Layer 0 / Module，`outline-style=none`；卡片宽 250px；文本有 `clip-path`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 长框根因不是卡片本身，而是默认 SVG 焦点框围绕 `<g>` 的边界，而边界被长指标文本撑宽。
+- 仅去掉 outline 不够；文本仍需 `clipPath`，否则文本会视觉溢出到右侧卡片。
+- `clipPath` 的 `getBoundingClientRect` 为 0 是正常现象（不渲染），不要用它判断裁切是否生效。
+- 修复不改变数据/指标；`candidate-p1-fix` 与 P1 数据相同，仅 UI/HTML 变化。
+- 下一步：用户查看 `candidate-p1-fix.html`；确认选中框问题消失后，再继续分组/折叠/小地图/边路由。
+
+---
+
