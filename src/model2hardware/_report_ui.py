@@ -205,6 +205,22 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
   #canvas { height: 55vh; }
   .header-main { flex-direction: column; }
 }
+.canvas-wrap { position: relative; }
+#minimap { position: absolute; right: 8px; bottom: 8px; width: 180px; height: 120px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
+  box-shadow: var(--shadow); overflow: hidden; cursor: crosshair; }
+#minimap svg { display: block; width: 100%; height: 100%; }
+#minimap .mini-edge { stroke: #94a3b8; stroke-width: 1; opacity: .45; }
+#minimap .mini-node { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
+#minimap .mini-node.unsupported { fill: var(--unsupported-soft); stroke: var(--unsupported); }
+#minimap .viewport { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2;
+  vector-effect: non-scaling-stroke; opacity: .65; }
+@media (max-width: 700px) {
+  .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .toolbar > label { flex: 1 1 45%; }
+  #minimap { width: 120px; height: 80px; }
+  #detail-panel { width: 100vw; }
+}
 """
 
 HTML_BODY = """
@@ -228,6 +244,8 @@ HTML_BODY = """
 <h2>层级导航</h2><div id="tree"></div>
 <label for="layer-jump">跳转到层（零基）</label><select id="layer-jump"><option
   value="">选择层</option></select>
+<label for="layer-type">按类型跳转</label><select id="layer-type"><option
+  value="">选择类型</option></select>
 <h2>全局检索</h2><form id="search-form">
 <label for="search-query">ID、节点名称或算子</label><input id="search-query" autocomplete="off">
 <div class="toolbar"><label>范围 <select id="search-kind">
@@ -265,8 +283,12 @@ HTML_BODY = """
 <p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
 入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。拖动空白处平移，Ctrl+滚轮缩放。</p>
 <p id="edge-notice" class="muted"></p>
+<div class="canvas-wrap">
 <div id="canvas" tabindex="0" aria-label="图画布，可滚动或拖动平移"><svg id="graph" role="group"
   aria-label="当前子图"></svg></div>
+<div id="minimap" aria-label="当前图小地图" title="点击跳转视口">
+<svg id="minimap-graph" aria-hidden="true"></svg></div>
+</div>
 <details id="edge-list"><summary>完整依赖列表（包含未绘制边）</summary><div
   id="edges"></div></details>
 </main>
@@ -290,6 +312,7 @@ CSV 含来源文本，电子表格导入时请按文本处理。界面只读，�
 UI_SCRIPT = r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
   var zoom = 1, graphWidth = 600, graphHeight = 200, history = [], historyPosition = -1;
+  var minimapFrame = null;
   var selection = null, detailReturnFocus = null;
   var listGenerations = new WeakMap();
   var metricNames = {
@@ -354,6 +377,13 @@ UI_SCRIPT = r"""
     if (/norm|attnres|residual/.test(text)) return "norm";
     if (/output|lm head|logits|argmax|sampling/.test(text)) return "output";
     return "structure";
+  }
+  function layerType(label) {
+    var text = (label || "").toLocaleLowerCase();
+    if (text.indexOf("kda") >= 0 && text.indexOf("dense") >= 0) return "KDA + dense";
+    if (text.indexOf("kda") >= 0) return "KDA + MoE";
+    if (text.indexOf("mla") >= 0) return "MLA + MoE";
+    return "其他层";
   }
   function compact(text, limit) {
     var chars = Array.from(text); return chars.slice(0, limit).join("") + (chars.length > limit ?
@@ -654,13 +684,45 @@ UI_SCRIPT = r"""
     el("history-back").disabled = historyPosition <= 0;
     el("history-forward").disabled = historyPosition + 1 >= history.length;
   }
+  function scheduleMinimap() {
+    if (minimapFrame !== null) return;
+    minimapFrame = window.requestAnimationFrame(function () {
+      minimapFrame = null; drawMinimap();
+    });
+  }
+  function drawMinimap() {
+    var mini = el("minimap-graph");
+    if (!mini || !currentView) return;
+    var visible = currentView.pages[page], byId = {};
+    clear(mini); mini.setAttribute("viewBox", "0 0 " + graphWidth + " " + graphHeight);
+    visibleNodes.forEach(function (pair) { byId[pair[0]] = pair[1]; });
+    currentView.edges.forEach(function (edge) {
+      var a = visible.positions[edge.before], b = visible.positions[edge.after];
+      if (a && b) mini.appendChild(svg("line", {x1: a.x + 125, y1: a.y + 30,
+        x2: b.x + 125, y2: b.y + 30, "class": "mini-edge"}));
+    });
+    visible.node_ids.forEach(function (id) {
+      var p = visible.positions[id], value = byId[id];
+      if (!p) return;
+      var support = value ? value.node.support : "represented";
+      var family = value ? nodeFamily(value) : "structure";
+      mini.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 60, rx: 8,
+        "class": "mini-node " + support + " family-" + family}));
+    });
+    var canvas = el("canvas");
+    if (canvas.clientWidth && zoom) {
+      mini.appendChild(svg("rect", {x: canvas.scrollLeft / zoom, y: canvas.scrollTop / zoom,
+        width: canvas.clientWidth / zoom, height: canvas.clientHeight / zoom,
+        "class": "viewport"}));
+    }
+  }
   function setZoom(value, left, top) {
     zoom = Math.max(0.02, Math.min(4, value));
     var graph = el("graph"); graph.setAttribute("width", graphWidth * zoom);
       graph.setAttribute("height", graphHeight * zoom);
     say("zoom-label", (zoom * 100).toFixed(1) + "%");
     if (left !== undefined) { el("canvas").scrollLeft = left; el("canvas").scrollTop = top; }
-    remember();
+    scheduleMinimap(); remember();
   }
   function fitGraph() {
     setZoom(Math.min(1, (el("canvas").clientWidth - 12) / graphWidth,
@@ -944,6 +1006,18 @@ UI_SCRIPT = r"""
     });
     el("layer-jump").addEventListener("change", function () { if (this.value) run(function () {
       return navigate(el("layer-jump").value, 0); }); });
+    var typeSeen = {};
+    index.layers.forEach(function (layer) {
+      var type = layerType(layer.label);
+      if (typeSeen[type]) return;
+      typeSeen[type] = true;
+      var option = element("option", type); option.value = layer.id;
+      el("layer-type").appendChild(option);
+    });
+    el("layer-type").addEventListener("change", function () {
+      var id = this.value;
+      if (id) run(function () { return navigate(id, 0); });
+    });
     el("search-form").addEventListener("submit", function (event) { event.preventDefault();
       run(search); });
     el("orphan-only").addEventListener("change", function () {
@@ -1014,7 +1088,15 @@ UI_SCRIPT = r"""
     function endDrag() { drag = null; canvas.classList.remove("dragging"); remember(); }
     canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel",
       endDrag);
-    canvas.addEventListener("scroll", remember);
+    canvas.addEventListener("scroll", function () { remember(); scheduleMinimap(); });
+    el("minimap").addEventListener("click", function (event) {
+      var rect = this.getBoundingClientRect();
+      var x = (event.clientX - rect.left) / rect.width * graphWidth;
+      var y = (event.clientY - rect.top) / rect.height * graphHeight;
+      canvas.scrollLeft = Math.max(0, x * zoom - canvas.clientWidth / 2);
+      canvas.scrollTop = Math.max(0, y * zoom - canvas.clientHeight / 2);
+      remember(); scheduleMinimap();
+    });
     canvas.addEventListener("wheel", function (event) {
       if (event.ctrlKey) { event.preventDefault(); zoomBy(event.deltaY > 0 ? 0.8 : 1.25); }
     }, {passive: false});

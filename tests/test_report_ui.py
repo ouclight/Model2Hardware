@@ -66,6 +66,8 @@ def test_interaction_uses_native_controls_and_no_eval_or_html_injection():
     for identifier in (
         "search-form",
         "layer-jump",
+        "layer-type",
+        "minimap",
         "history-back",
         "history-forward",
         "close-details",
@@ -121,3 +123,16 @@ def test_nested_pagination_renders_before_fragment_is_connected():
     result = subprocess.run([node], input=setup + helper + check, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert '"text":"nested evidence"' in result.stdout
+
+
+@pytest.mark.parametrize(
+    "label,expected",
+    [
+        ("Layer 0 · KDA + dense", "KDA + dense"),
+        ("Layer 1 · KDA + MoE", "KDA + MoE"),
+        ("Layer 3 · MLA + MoE", "MLA + MoE"),
+        ("Embedding", "其他层"),
+    ],
+)
+def test_layer_type_groups_are_display_only(label, expected):
+    assert evaluate_format(f"layerType({json.dumps(label)})") == expected

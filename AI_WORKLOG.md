@@ -2840,3 +2840,40 @@ P1 第一批完成；`outputs/ui-comparison/candidate-p1.html` 已导出。分�
 
 ---
 
+
+### 2026-12-07 | Implement P1 第二批：层类型跳转、小地图与窄屏
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+继续 P1 剩余项：新增按层类型跳转（KDA + dense / KDA + MoE / MLA + MoE）、当前页小地图（节点/边/视口，点击跳转）、680px 窄屏布局优化。导出 P1 第二批 candidate，并用 Chrome 实测小地图、层类型跳转和窄屏。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `layer-type` 下拉、小地图 DOM/CSS/JS、`requestAnimationFrame` 节流、窄屏规则。
+- `tests/test_report_ui.py` — 必选控件加入 `layer-type`、`minimap`；新增层类型分组测试。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录 P1 第二批、candidate 哈希与剩余项。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+P1 第二批完成；`outputs/ui-comparison/candidate-p1-2.html` 已导出。分组概览/折叠、正交边路由/绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check`：606 passed；Ruff/格式/mypy 通过。
+- Chrome 实测：小地图 100 节点/591 边/1 视口；点击后 scrollTop 0 → 9753；层类型选择跳转到 Layer 1；680px 单列、详情全宽、小地图 120px；控制台错误 0。
+- `audit_delivery.py`：P1 第二批 `delivery_data_verified`。
+- Candidate HTML 19,435,289 B，SHA-256 `d1c7d691…`；`analysis.json`/`nodes.csv` 与 C5 输入一致。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 层类型跳转只是导航分组，不合成指标，不改变原始层顺序。
+- 小地图绘制当前页全部位置（含状态筛选隐藏节点）；点击只改变视口，不改变筛选/数值。
+- 小地图使用 `requestAnimationFrame` 节流，避免 scroll 高频重绘。
+- 下一步：分组概览/折叠与正交边路由仍属 P1 后续；先让用户查看 `candidate-p1-2.html` 的小地图/类型跳转/窄屏效果。
+
+---

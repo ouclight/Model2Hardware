@@ -1,6 +1,6 @@
 # UI 优化分支交接
 
-日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 + P1 第一批 + 选中框修复已导出并通过工程/数据审计；浏览器与人工审阅待做。**
+日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 + P1 第一批/第二批（竖向、边过滤、层类型、小地图、窄屏）+ 选中框修复已导出并通过工程/数据审计；完整人工图审待做。**
 
 本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
 
@@ -155,6 +155,16 @@
 
 修复版 candidate：`outputs/ui-comparison/candidate-p1-fix.html`，19,429,585 B，SHA-256 `de0340cc…`；`make check` 602 passed；`audit_delivery.py` 通过。
 
+## P1 第二批：层类型、小地图与窄屏（2026-12-07）
+
+- 新增 `layer-type`：KDA + dense / KDA + MoE / MLA + MoE 快速跳转；只是导航，不合成指标。
+- 新增小地图：当前页节点/边缩略图 + 视口框，点击可跳转视口；`requestAnimationFrame` 节流。
+- 窄屏优化：680px 单列、摘要卡两列、详情全宽、小地图缩小。
+- Chrome 实测：小地图 100 节点/591 边/1 视口；点击后 scrollTop 0 → 9753；层类型跳转 Layer 1；无控制台错误。
+- `make check`：606 passed；Ruff/格式/mypy 通过。
+- P1 第二批 candidate：`outputs/ui-comparison/candidate-p1-2.html`，19,435,289 B，SHA-256 `d1c7d691…`；`audit_delivery.py` 通过。
+- 仍属后续：分组概览/折叠、正交边路由/绕障、完整人工图审。
+
 ## 比对方案
 
 产物放 `outputs/ui-comparison/`，不入 Git：
@@ -196,8 +206,9 @@
 - [x] 导出 candidate 到 `outputs/ui-comparison/`；
 - [x] P1 第一批：竖向布局 + 边过滤 + 上下游高亮；
 - [x] 选中框修复：禁用默认 SVG 焦点框 + 文本 clip-path；
-- [ ] P1 后续：分组/折叠、小地图、正交边路由/绕障；
-- [ ] 浏览器回归与人工审阅；
+- [x] P1 第二批：层类型跳转 + 小地图 + 窄屏；
+- [ ] P1 后续：分组概览/折叠、正交边路由/绕障；
+- [ ] 完整浏览器交互与人工图审；
 - [ ] 合并后单独更新 `previews/`。
 
 > 本分支的 UI 结论不等于模型数值验收；M0/M2/M4/M5 状态不变。
