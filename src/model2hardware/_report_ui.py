@@ -205,20 +205,9 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
   #canvas { height: 55vh; }
   .header-main { flex-direction: column; }
 }
-.canvas-wrap { position: relative; }
-#minimap { position: absolute; right: 8px; bottom: 8px; width: 180px; height: 120px;
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface);
-  box-shadow: var(--shadow); overflow: hidden; cursor: crosshair; }
-#minimap svg { display: block; width: 100%; height: 100%; }
-#minimap .mini-edge { stroke: #94a3b8; stroke-width: 1; opacity: .45; }
-#minimap .mini-node { fill: var(--surface-2); stroke: var(--line-strong); stroke-width: 1; }
-#minimap .mini-node.unsupported { fill: var(--unsupported-soft); stroke: var(--unsupported); }
-#minimap .viewport { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2;
-  vector-effect: non-scaling-stroke; opacity: .65; }
 @media (max-width: 700px) {
   .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toolbar > label { flex: 1 1 45%; }
-  #minimap { width: 120px; height: 80px; }
   #detail-panel { width: 100vw; }
 }
 """
@@ -277,18 +266,16 @@ HTML_BODY = """
 <option value="resident_capacity">驻留容量</option><option value="logical_read">逻辑读取</option>
 <option value="logical_write">逻辑写入</option><option value="allocated_budget">分配预算</option>
 </select></label>
-<label>边 <select id="edge-filter"><option value="all">全部</option>
-<option value="data">数据</option><option value="control">控制</option></select></label></div>
+<label>边 <select id="edge-filter"><option value="focus">焦点边</option>
+<option value="all">全部</option><option value="data">数据</option>
+<option value="control">控制</option>
+</select></label></div>
 <p id="filter-notice" class="muted"></p>
 <p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
 入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。拖动空白处平移，Ctrl+滚轮缩放。</p>
 <p id="edge-notice" class="muted"></p>
-<div class="canvas-wrap">
 <div id="canvas" tabindex="0" aria-label="图画布，可滚动或拖动平移"><svg id="graph" role="group"
   aria-label="当前子图"></svg></div>
-<div id="minimap" aria-label="当前图小地图" title="点击跳转视口">
-<svg id="minimap-graph" aria-hidden="true"></svg></div>
-</div>
 <details id="edge-list"><summary>完整依赖列表（包含未绘制边）</summary><div
   id="edges"></div></details>
 </main>
@@ -312,7 +299,6 @@ CSV 含来源文本，电子表格导入时请按文本处理。界面只读，�
 UI_SCRIPT = r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
   var zoom = 1, graphWidth = 600, graphHeight = 200, history = [], historyPosition = -1;
-  var minimapFrame = null;
   var selection = null, detailReturnFocus = null;
   var listGenerations = new WeakMap();
   var metricNames = {
@@ -645,7 +631,7 @@ UI_SCRIPT = r"""
     if (ticket !== detailGeneration) return;
     content.setAttribute("aria-busy", "false"); content.setAttribute("data-record-id", id);
     content.setAttribute("data-record-kind", kind);
-    highlight(); remember();
+    highlight(); applyEdgeFocus(); remember();
   }
   function highlight() {
     var graph = el("graph");
@@ -673,6 +659,34 @@ UI_SCRIPT = r"""
       if (neighbors.has(group.getAttribute("data-node-id"))) group.classList.add("related");
     });
   }
+  function applyEdgeFocus() {
+    if (!currentView) return;
+    var mode = el("edge-filter").value, visible = currentView.pages[page];
+    var selectedInView = selected &&
+      Object.prototype.hasOwnProperty.call(visible.positions, selected);
+    var lines = [];
+    el("graph").querySelectorAll("line[data-edge-index]").forEach(function (line) {
+      lines.push(line);
+    });
+    var chosen = lines.filter(function (line) {
+      var edge = currentView.edges[Number(line.getAttribute("data-edge-index"))];
+      if (mode === "all") return true;
+      if (mode === "data" || mode === "control") return edge.kind === mode;
+      if (selectedInView) return edge.before === selected || edge.after === selected;
+      var a = visible.positions[edge.before], b = visible.positions[edge.after];
+      return !a || !b;
+    });
+    // Focus mode is intentionally sparse: 24 drawn edges, full list below.
+    if (mode === "focus" && chosen.length > 24) chosen = chosen.slice(0, 24);
+    var shown = new Set(chosen);
+    lines.forEach(function (line) { line.style.display = shown.has(line) ? "" : "none"; });
+    var labels = {focus: "焦点边", all: "全部", data: "数据", control: "控制"};
+    say("edge-notice", "当前显示 " + chosen.length + " 条合并边（边模式：" +
+      (labels[mode] || mode) + (mode === "focus" ? "；最多 24 条" : "") + "）；隐藏 " +
+      (lines.length - chosen.length) + " 条；完整列表共 " + currentView.edges.length +
+      " 条，含筛选隐藏及页外关系。" +
+      (currentView.projection_cycle ? "投影成环，网格回退，不删边。" : "确定竖向分层布局。"));
+  }
   function snapshot() {
     return {id: current, page: page, selection: selection, zoom: zoom,
       left: el("canvas").scrollLeft, top: el("canvas").scrollTop,
@@ -684,45 +698,13 @@ UI_SCRIPT = r"""
     el("history-back").disabled = historyPosition <= 0;
     el("history-forward").disabled = historyPosition + 1 >= history.length;
   }
-  function scheduleMinimap() {
-    if (minimapFrame !== null) return;
-    minimapFrame = window.requestAnimationFrame(function () {
-      minimapFrame = null; drawMinimap();
-    });
-  }
-  function drawMinimap() {
-    var mini = el("minimap-graph");
-    if (!mini || !currentView) return;
-    var visible = currentView.pages[page], byId = {};
-    clear(mini); mini.setAttribute("viewBox", "0 0 " + graphWidth + " " + graphHeight);
-    visibleNodes.forEach(function (pair) { byId[pair[0]] = pair[1]; });
-    currentView.edges.forEach(function (edge) {
-      var a = visible.positions[edge.before], b = visible.positions[edge.after];
-      if (a && b) mini.appendChild(svg("line", {x1: a.x + 125, y1: a.y + 30,
-        x2: b.x + 125, y2: b.y + 30, "class": "mini-edge"}));
-    });
-    visible.node_ids.forEach(function (id) {
-      var p = visible.positions[id], value = byId[id];
-      if (!p) return;
-      var support = value ? value.node.support : "represented";
-      var family = value ? nodeFamily(value) : "structure";
-      mini.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 60, rx: 8,
-        "class": "mini-node " + support + " family-" + family}));
-    });
-    var canvas = el("canvas");
-    if (canvas.clientWidth && zoom) {
-      mini.appendChild(svg("rect", {x: canvas.scrollLeft / zoom, y: canvas.scrollTop / zoom,
-        width: canvas.clientWidth / zoom, height: canvas.clientHeight / zoom,
-        "class": "viewport"}));
-    }
-  }
   function setZoom(value, left, top) {
     zoom = Math.max(0.02, Math.min(4, value));
     var graph = el("graph"); graph.setAttribute("width", graphWidth * zoom);
       graph.setAttribute("height", graphHeight * zoom);
     say("zoom-label", (zoom * 100).toFixed(1) + "%");
     if (left !== undefined) { el("canvas").scrollLeft = left; el("canvas").scrollTop = top; }
-    scheduleMinimap(); remember();
+    remember();
   }
   function fitGraph() {
     setZoom(Math.min(1, (el("canvas").clientWidth - 12) / graphWidth,
@@ -766,13 +748,12 @@ UI_SCRIPT = r"""
       list.appendChild(row);
       if (relation.kind === "data") await tensorList(row, [relation.tensor_id]);
       else row.appendChild(element("p", "控制原因：" + relation.reason));
-    }); highlight();
+    }); highlight(); applyEdgeFocus();
   }
   async function drawGraph() {
     var visible = currentView.pages[page], graph = el("graph"), kept =
       visibleNodes.filter(function (pair) { return matchesStatus(pair[1]); });
     var ids = new Set(kept.map(function (pair) { return pair[0]; }));
-    var edgeFilter = el("edge-filter").value;
     clear(graph); graphWidth = 600; graphHeight = 200;
     Object.values(visible.positions).forEach(function (p) {
       graphWidth = Math.max(graphWidth, p.x + 290); graphHeight = Math.max(graphHeight, p.y + 140);
@@ -781,10 +762,8 @@ UI_SCRIPT = r"""
     graph.appendChild(edgeDefinitions());
     graph.appendChild(svg("text", {x: 10, y: 20}, "入口 / 跨页来源"));
     graph.appendChild(svg("text", {x: 10, y: graphHeight - 10}, "出口 / 跨页去向"));
-    var drawn = 0;
     visible.edge_indices.forEach(function (edgeIndex) {
       var edge = currentView.edges[edgeIndex];
-      if (edgeFilter !== "all" && edge.kind !== edgeFilter) return;
       if ((Object.prototype.hasOwnProperty.call(visible.positions, edge.before) &&
         !ids.has(edge.before)) ||
           (Object.prototype.hasOwnProperty.call(visible.positions, edge.after) &&
@@ -799,7 +778,7 @@ UI_SCRIPT = r"""
       line.addEventListener("keydown", function (event) {
         if (event.key === "Enter" || event.key === " ") { event.preventDefault(); run(function ()
           { return edgeDetails(edge); }); }
-      }); graph.appendChild(line); drawn++;
+      }); graph.appendChild(line);
     });
     kept.forEach(function (pair) {
       var key = pair[0], value = pair[1], nav = value.navigation, p = visible.positions[key],
@@ -836,11 +815,6 @@ UI_SCRIPT = r"""
     setZoom(zoom);
     say("filter-notice", "当前页隐藏 " + (visibleNodes.length - kept.length) + " / " +
       visibleNodes.length + " 个节点；父级汇总不随筛选变化。");
-    say("edge-notice", "当前绘制 " + drawn + " 条合并边（边过滤：" +
-      (edgeFilter === "all" ? "全部" : edgeFilter) + "）；当前页另有 " +
-      visible.omitted_drawing_edges +
-      " 条因绘制上限未画。完整列表共 " + currentView.edges.length + " 条，含筛选隐藏及页外关系。" +
-      (currentView.projection_cycle ? "投影成环，网格回退，不删边。" : "确定竖向分层布局。"));
     clear(el("edges"));
     await paged(el("edges"), currentView.edges, async function (list, edge) {
       var row = element("div", undefined, "entry");
@@ -848,7 +822,7 @@ UI_SCRIPT = r"""
         "出口") +
         " · " + edge.relation_ids.length + " 项", function () { return edgeDetails(edge); }));
       list.appendChild(row);
-    }); highlight();
+    }); highlight(); applyEdgeFocus();
   }
   async function render(id, requestedPage) {
     var ticket = ++generation, parent = await record("node", id), view = await record("view", id);
@@ -874,7 +848,7 @@ UI_SCRIPT = r"""
     // Reserve a history slot before rendering so intermediate selection updates cannot overwrite
     // the previous entry.
     history = history.slice(0, position + 1); history.push(null); historyPosition++;
-    zoom = 1; el("status-filter").value = "all"; el("edge-filter").value = "all";
+    zoom = 1; el("status-filter").value = "all"; el("edge-filter").value = "focus";
     await render(id, requestedPage); setZoom(1, 0, 0);
     if (selectedItem) await inspect(selectedItem.kind, selectedItem.id);
     remember(); historyButtons();
@@ -884,7 +858,7 @@ UI_SCRIPT = r"""
     remember(); historyPosition += delta;
     var saved = history[historyPosition];
     el("status-filter").value = saved.filter; el("metric-select").value = saved.metric;
-    el("edge-filter").value = saved.edge || "all";
+    el("edge-filter").value = saved.edge || "focus";
     await render(saved.id, saved.page);
     if (saved.selection) await inspect(saved.selection.kind, saved.selection.id, false);
     setZoom(saved.zoom, saved.left, saved.top); remember(); historyButtons();
@@ -1044,7 +1018,7 @@ UI_SCRIPT = r"""
     el("reset-filter").addEventListener("click", function () { el("status-filter").value = "all";
       run(drawGraph); });
     el("metric-select").addEventListener("change", function () { run(drawGraph); });
-    el("edge-filter").addEventListener("change", function () { run(drawGraph); });
+    el("edge-filter").addEventListener("change", function () { run(applyEdgeFocus); });
     el("zoom-in").addEventListener("click", function () { zoomBy(1.25); });
     el("zoom-out").addEventListener("click", function () { zoomBy(0.8); });
     el("zoom-reset").addEventListener("click", function () { setZoom(1); });
@@ -1088,15 +1062,7 @@ UI_SCRIPT = r"""
     function endDrag() { drag = null; canvas.classList.remove("dragging"); remember(); }
     canvas.addEventListener("pointerup", endDrag); canvas.addEventListener("pointercancel",
       endDrag);
-    canvas.addEventListener("scroll", function () { remember(); scheduleMinimap(); });
-    el("minimap").addEventListener("click", function (event) {
-      var rect = this.getBoundingClientRect();
-      var x = (event.clientX - rect.left) / rect.width * graphWidth;
-      var y = (event.clientY - rect.top) / rect.height * graphHeight;
-      canvas.scrollLeft = Math.max(0, x * zoom - canvas.clientWidth / 2);
-      canvas.scrollTop = Math.max(0, y * zoom - canvas.clientHeight / 2);
-      remember(); scheduleMinimap();
-    });
+    canvas.addEventListener("scroll", remember);
     canvas.addEventListener("wheel", function (event) {
       if (event.ctrlKey) { event.preventDefault(); zoomBy(event.deltaY > 0 ? 0.8 : 1.25); }
     }, {passive: false});

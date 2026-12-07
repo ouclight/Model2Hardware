@@ -158,11 +158,12 @@
 ## P1 第二批：层类型、小地图与窄屏（2026-12-07）
 
 - 新增 `layer-type`：KDA + dense / KDA + MoE / MLA + MoE 快速跳转；只是导航，不合成指标。
-- 新增小地图：当前页节点/边缩略图 + 视口框，点击可跳转视口；`requestAnimationFrame` 节流。
-- 窄屏优化：680px 单列、摘要卡两列、详情全宽、小地图缩小。
-- Chrome 实测：小地图 100 节点/591 边/1 视口；点击后 scrollTop 0 → 9753；层类型跳转 Layer 1；无控制台错误。
-- `make check`：606 passed；Ruff/格式/mypy 通过。
-- P1 第二批 candidate：`outputs/ui-comparison/candidate-p1-2.html`，19,435,289 B，SHA-256 `d1c7d691…`；`audit_delivery.py` 通过。
+- 新增小地图：初版实现后用户反馈“没有作用”，**已移除**；当前默认界面不再显示小地图。
+- 窄屏优化：680px 单列、摘要卡两列、详情全宽。
+- 边线改为**稀疏焦点边**：未选中只显示边界边；选中只显示该节点相关边；最多绘制 24 条，完整列表保留。
+- Chrome 实测：初始显示 24 条（总 600 绘制线/782 关系），选中节点仍最多 24 条；切换“全部”显示 600 条；层类型跳转 Layer 1；无控制台错误。
+- `make check` / `make preflight`：606 passed；311 来源、695/695 M0。
+- 最终 P1 candidate：`outputs/ui-comparison/candidate-p1-3d.html`，19,432,259 B，SHA-256 `2c498a0f…`；`audit_delivery.py` 通过。
 - 仍属后续：分组概览/折叠、正交边路由/绕障、完整人工图审。
 
 ## 比对方案
@@ -206,7 +207,7 @@
 - [x] 导出 candidate 到 `outputs/ui-comparison/`；
 - [x] P1 第一批：竖向布局 + 边过滤 + 上下游高亮；
 - [x] 选中框修复：禁用默认 SVG 焦点框 + 文本 clip-path；
-- [x] P1 第二批：层类型跳转 + 小地图 + 窄屏；
+- [x] P1 第二批：层类型跳转 + 窄屏 + 稀疏焦点边（小地图已移除）；
 - [ ] P1 后续：分组概览/折叠、正交边路由/绕障；
 - [ ] 完整浏览器交互与人工图审；
 - [ ] 合并后单独更新 `previews/`。

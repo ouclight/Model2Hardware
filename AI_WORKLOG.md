@@ -2877,3 +2877,41 @@ P1 第二批完成；`outputs/ui-comparison/candidate-p1-2.html` 已导出。分
 - 下一步：分组概览/折叠与正交边路由仍属 P1 后续；先让用户查看 `candidate-p1-2.html` 的小地图/类型跳转/窄屏效果。
 
 ---
+
+### 2026-12-07 | Adjust 小地图移除与稀疏焦点边
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户反馈“小地图没有作用、边线还是太乱”调整：移除小地图；边线默认改为“焦点边”，未选中只显示边界边，选中只显示该节点相关边，最多绘制 24 条，完整列表保留。层类型跳转与窄屏保留。过程中 Chrome 发现 `drawn` 残留引用导致图不渲染，已删除并复测。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 移除小地图 DOM/CSS/JS；新增稀疏 `applyEdgeFocus`；默认 `edge-filter=focus`；边切换只重算显示，不重绘图。
+- `tests/test_report_ui.py` — 移除 `minimap` 必选控件；保留层类型测试。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录小地图移除、稀疏焦点边、最终 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+最终 P1 candidate：`outputs/ui-comparison/candidate-p1-3d.html`，19,432,259 B，SHA-256 `2c498a0f…`。分组概览/折叠、正交边路由/绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：606 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：初始显示 24 条（总 600 绘制线/782 关系）；选中节点最多 24 条；切换“全部”显示 600 条；层类型跳转 Layer 1；无控制台错误。
+- `audit_delivery.py`：最终 P1 `delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 小地图被用户判定无价值，已完全移除；不要再默认加回。
+- 焦点边最多 24 条是**显示上限**，不是数据截断；完整边列表仍 782 条，可切换“全部/数据/控制”。
+- 未选中时焦点模式只显示边界边；选中时只显示该节点相关边；这是降低密集图噪音的默认策略。
+- Chrome 运行时检查能捕获 `make check` 抓不到的 JS 未定义变量；新增/修改 UI 后必须实际打开 HTML。
+- 下一步：分组概览/折叠、正交边路由/绕障仍属 P1 后续；先让用户查看 `candidate-p1-3d.html`。
+
+---
+
