@@ -2723,3 +2723,43 @@ P0 第一批代码已落地，未导出 candidate、未运行浏览器；本机�
 - 下一步：恢复 `.venv`/`outputs`，导出 candidate 到 `outputs/ui-comparison/`，做浏览器/人工审阅；再做 P1 边过滤/分组/焦点/小地图。
 
 ---
+
+### 2026-12-07 | Restore environment and export UI candidate
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求恢复本机开发环境并导出 UI candidate：创建 `.venv`，安装固定版本依赖和项目本身；恢复 313 个公开来源文件；用已采纳的 KDA profile 构建 C5 candidate；用新 UI 模板导出离线四文件包；运行工程检查、完整 preflight 和交付数据审计；把旧预览复制为 baseline 供人工比对。
+
+#### 改动的文件
+
+- `outputs/ui-comparison/` — candidate 四文件包、baseline-m3.html、candidate.html、validation、README；`outputs/` 不入 Git。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录环境恢复、candidate 哈希、验证结果与下一步。
+- `AI_WORKLOG.md` — 追加本条开发记录。
+
+#### 当前状态
+
+Candidate 已导出并通过工程/数据审计；浏览器交互与人工图审未做。`previews/` 未更新。UI 分支 `feat/m3-ui-optimization` 仍只包含 P0 第一批，P1（边过滤/分组/焦点/小地图/布局）未开始。
+
+#### 验收情况
+
+- `.venv` 使用 Python 3.12.13；`repro/requirements-dev-py312.txt` 安装、editable install、`pip check` 通过。
+- `source_bundle.py restore`：313 文件、137 MB；`make preflight` 复核 311 个来源哈希、695/695 M0 审计通过。
+- `build-kimi3 --runtime-profile evals/m2/kimi3_runtime_baseline.json`：18,392 节点、511 个 unsupported。
+- `make check` 599 passed；`make preflight` 599 passed；Ruff/格式/mypy 通过。
+- `audit_delivery.py`：`delivery_data_verified`；全字段/展示记录/内嵌下载一致。
+- Candidate HTML 19,426,043 B，SHA-256 `e1b1c87d…`；`analysis.json` 178,157,860 B / `01e43606…`，`nodes.csv` 73,927,222 B / `f7ae5583…`，与 C5 输入一致，UI 未改数据。
+- 未运行浏览器、未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- Candidate 使用 C5 新 plan（KDA 状态/融合访问），不是旧 C3；因此与旧 `previews` 的数值内容不同，比对时需区分“UI 变化”和“数据版本变化”。
+- `baseline-m3.html` 是旧预览原字节副本（`887352aa…`）；`candidate.html` 是新 UI（`e1b1c87d…`）。
+- `outputs/` 不入 Git；只有 `docs/UI_OPTIMIZATION_HANDOFF.md` 与日志进入分支。
+- 本机根分区可用约 51 GB，已触发 >90% 告警；不要下载完整权重。
+- 下一步：Chromium/Firefox 离线交互检查（摘要卡、节点族色、缩放、专注图、详情摘要），再由 Reviewer 人工图审；通过后再考虑更新 `previews/` 与合并 `main`。
+
+---
+

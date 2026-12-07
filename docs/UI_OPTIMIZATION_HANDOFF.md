@@ -1,6 +1,6 @@
 # UI 优化分支交接
 
-日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 第一批浅色专业仪表盘改造已落地，尚未导出/浏览器验证；等待环境恢复与人工审阅。**
+日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 第一批浅色专业仪表盘改造已落地，candidate 已导出且工程/数据审计通过；浏览器与人工审阅待做。**
 
 本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
 
@@ -114,6 +114,21 @@
 
 当前静态检查：Python AST 解析通过，`node --check` 通过；`make check` 未运行。
 
+## 环境恢复与 Candidate 导出（2026-12-07）
+
+- `.venv` 已按 `repro/requirements-dev-py312.txt` 创建，`pip check` 通过；
+- `scripts/source_bundle.py restore` 恢复 313 个来源文件（137 MB）；
+- `build-kimi3 --runtime-profile evals/m2/kimi3_runtime_baseline.json` 生成 C5 candidate：18,392 节点、511 个 unsupported；
+- `scripts/export_m3.py` 导出到 `outputs/ui-comparison/candidate/`；
+- `make check`：599 passed，Ruff/格式/mypy 通过；
+- `make preflight`：599 passed，311 个来源哈希、695/695 M0 审计通过；
+- `audit_delivery.py`：`delivery_data_verified`，全字段/展示记录/内嵌下载一致；
+- candidate HTML：19,426,043 B，SHA-256 `e1b1c87d…`；
+- candidate `analysis.json` / `nodes.csv` 与 C5 输入相同，UI 未改数据；
+- 未运行浏览器交互、未读取截图、未做人工图审；`previews/` 未更新。
+
+比对说明与文件哈希见 `outputs/ui-comparison/README.md`（本地，不入 Git）。
+
 ## 比对方案
 
 产物放 `outputs/ui-comparison/`，不入 Git：
@@ -149,10 +164,10 @@
 - [x] 创建 `feat/m3-ui-optimization`；
 - [x] 新增本交接文档；
 - [x] 推送 `origin/feat/m3-ui-optimization`；
-- [ ] 恢复 `.venv` / `outputs`；本机当前没有 `.venv`、没有 `outputs/`；
+- [x] 恢复 `.venv` / `outputs`；`.venv`、313 个来源文件和 candidate 已就绪；
 - [x] 确认视觉方向（浅色专业仪表盘）；
 - [x] P0 第一批：设计令牌 + 顶栏摘要 + 节点卡片 + 缩放 pill/专注图 + 详情摘要；边图例/过滤待做；
-- [ ] 导出 candidate 到 `outputs/ui-comparison/`；
+- [x] 导出 candidate 到 `outputs/ui-comparison/`；
 - [ ] 浏览器回归与人工审阅；
 - [ ] 合并后单独更新 `previews/`。
 
