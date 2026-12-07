@@ -1,6 +1,6 @@
 # UI 优化分支交接
 
-日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建；P0 第一批浅色专业仪表盘改造已落地，尚未导出/浏览器验证；等待环境恢复与人工审阅。**
+日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 第一批浅色专业仪表盘改造已落地，尚未导出/浏览器验证；等待环境恢复与人工审阅。**
 
 本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
 
@@ -10,7 +10,7 @@
 | --- | --- |
 | 分支 | `feat/m3-ui-optimization` |
 | 创建基线 | 本地 `main` = `8f37b12b4f20f3a8623aa34fe75c746df6532a55` |
-| 远端同步 | 本次 `git fetch origin` 与 `git push` 均因本机代理 `127.0.0.1:7897` 不可达而失败；`origin/main` 引用仍为 `8f37b12`，分支 `feat/m3-ui-optimization` 目前仅在本地。配置代理/认证后需重新 fetch、push，并在合并前同步最新 `origin/main` |
+| 远端同步 | 2026-12-07 已通过 `gnp`（清空 GitHub 代理）成功推送 `origin/feat/m3-ui-optimization`；本地 `origin/main` 仍为 `8f37b12`，合并前仍需 `gnp pull` 同步最新 main |
 | `main` 状态 | 未修改；UI 工作全部在本分支 |
 | 预览 | `previews/kimi3-decode.html` 仍是旧 M3（`887352aa…`），本分支不自动替换 |
 
@@ -148,6 +148,7 @@
 
 - [x] 创建 `feat/m3-ui-optimization`；
 - [x] 新增本交接文档；
+- [x] 推送 `origin/feat/m3-ui-optimization`；
 - [ ] 恢复 `.venv` / `outputs`；本机当前没有 `.venv`、没有 `outputs/`；
 - [x] 确认视觉方向（浅色专业仪表盘）；
 - [x] P0 第一批：设计令牌 + 顶栏摘要 + 节点卡片 + 缩放 pill/专注图 + 详情摘要；边图例/过滤待做；

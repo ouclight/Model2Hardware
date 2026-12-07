@@ -2706,7 +2706,7 @@ RI-D01～D06 全部采纳，不再待用户选值或重复确认。C5 接入尚�
 
 #### 当前状态
 
-P0 第一批代码已落地，未导出 candidate、未运行浏览器；本机仍无 `.venv`、无 `outputs/`。分支 `feat/m3-ui-optimization` 仍未推送（代理 `127.0.0.1:7897` 不可达）。边图例/过滤、分组折叠、焦点路径、小地图、分层布局仍属后续 P1。
+P0 第一批代码已落地，未导出 candidate、未运行浏览器；本机仍无 `.venv`、无 `outputs/`。分支 `feat/m3-ui-optimization` 已通过 `gnp`（清空 GitHub 代理）推送，远程分支为 `origin/feat/m3-ui-optimization`。边图例/过滤、分组折叠、焦点路径、小地图、分层布局仍属后续 P1。
 
 #### 验收情况
 
