@@ -14,9 +14,9 @@ from model2hardware.checkpoint import (
     parse_index,
 )
 from model2hardware.contracts import ModelSnapshot, SourceFile, SourceSnapshot
-from model2hardware.scenarios import MODEL_COMMIT, MODEL_REPOSITORY
+from model2hardware.source_ids import MODEL_COMMIT, MODEL_REPOSITORY
+from model2hardware.source_ids import RUNTIME_COMMIT as RUNTIME_COMMIT
 
-RUNTIME_COMMIT = "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca"
 MANIFEST_SHA256 = "e4bc86eaac34372e0488a4b92b032a6fd779e254b0413dc5ff65028c2fcb9b36"
 DEFAULT_MANIFEST = Path("evals/m0/baselines/kimi3-c7945ea0/manifest.json")
 MODEL_FILES = (

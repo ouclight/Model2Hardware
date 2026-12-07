@@ -98,7 +98,7 @@ JSON 包含完整已生成的层级、Tensor、状态、来源与缺口；CSV �
 
 ## 已采纳运行时基线的独立核验
 
-R01～R13 已确认，开发 profile 位于 `evals/m2/kimi3_runtime_baseline.json`。它固定两类 KDA 状态精度、后端、并行及缓存条件，并显式保留未核验项。当前是独立开发输入，不是产品 Scenario 或可直接启动 vLLM 的配置。
+R01～R13 已确认，profile 位于 `evals/m2/kimi3_runtime_baseline.json`。它固定两类 KDA 状态精度、后端、并行及缓存条件，并显式保留未核验项。它不是产品 Scenario 或可直接启动 vLLM 的配置；C4 独立审计继续使用它，产品入口现在也可显式选择它，见下节。
 
 ```bash
 .venv/bin/python scripts/audit_kimi3_baseline.py outputs/m2c3/kimi3_decode.json --profile evals/m2/kimi3_runtime_baseline.json --output outputs/m2c4/runtime_baseline_audit.json --csv outputs/m2c4/runtime_baseline_audit.csv
@@ -107,6 +107,22 @@ R01～R13 已确认，开发 profile 位于 `evals/m2/kimi3_runtime_baseline.jso
 先重验旧产品快照及场景，再核验 profile 和 3 个额外运行时来源文件。报告关联已有节点/状态 ID，分别计算活动请求的卷积/递推状态 payload，确认两类指定副本不分配，并记录 recurrence 的已知 state/参数边界。激活/index 格式、完整池和临时峰值继续未知；读写是逻辑 payload，不是 HBM 流量。
 
 JSON 记录配置身份、配置哈希、来源、公式和未知项；CSV 含三类明细及配置身份，可逐行核对。脚本不修改输入 Artifact，也不向旧 IR 注册新访问计划；不能把报告小计加到 C3 小计中，A_log/dt_bias 会重复计数。产品接口接入设计与评审边界见 [配置与核验规格](M2_RUNTIME_BASELINE_SPEC.md)。
+
+## 显式运行时 profile：配置与兼容层
+
+[RI-D01～D06](M2_RUNTIME_INTEGRATION_SPEC.md) 已采纳，至 2026-12-07 三个实施步骤及自动化技术核验完成：`scenario` 和 `build-kimi3` 支持可选 `--runtime-profile PATH`，不传时完全沿用旧 C3 路径。首批只接受当前固定 profile，不能任意调整后端、精度或并行组合。
+
+```bash
+.venv/bin/model2hardware scenario --target-tokens-per-second 20 --runtime-profile evals/m2/kimi3_runtime_baseline.json --output outputs/m2c5/fused_access/kimi3_decode_scenario.json
+.venv/bin/model2hardware build-kimi3 --target-tokens-per-second 20 --runtime-profile evals/m2/kimi3_runtime_baseline.json --output outputs/m2c5/fused_access/kimi3_decode.json --nodes-csv outputs/m2c5/fused_access/kimi3_decode.nodes.csv
+.venv/bin/python scripts/export_m3.py outputs/m2c5/fused_access/kimi3_decode.json --output-dir outputs/m2c5/fused_access/report
+```
+
+新计划为 `kimi3.decode.vllm_0_34_0.latent_mla.kda_baseline_v1`，记录 profile 原字节哈希及 11 份固定运行时来源。配置上限 16 KiB，缺失文件、错误类型、额外/缺失字段、重复键或其他设置不回退到默认；未知与关闭状态分开表达。Python 场景构造器及 `build_kimi3_decode` 也接受 keyword-only `runtime_profile_path`；直接构建时必须提供与 Scenario 对应的同一 profile 内容。
+
+**当前完成已约定的 KDA 首批接入，不是 KDA 全部资源分析。** 新报告使用 `m2-resource-2-kda-baseline`，接入 BF16 卷积状态 / FP32 递推状态的活动 slot 布局、incomplete 容量小计、指定条件零副本及 packed recurrence 融合边界访问。访问唯一归属到既有叶节点，替换旧参数计划而不重复收费；内部条件零保留数学计算与范围说明。完整池、激活/index 宽度、区域外物化及完整模型读写仍未知。只读回验 Artifact 使用 `validate`，仍是结构检查；不能把新计划 Artifact 传给只接受旧 C3 的 C4 独立审计。
+
+第三步使用上述 `fused_access/`；第一步 `configuration/`、第二步 `state_copies/final/` 及所有历史产物不要覆盖。`previews/kimi3-decode.html` 仍是原 M3 报告，不自动更新。599 项测试、来源/元数据、确定性、旧路径兼容与双浏览器离线回归通过；新报告人工图审仍需 Reviewer，具体哈希、数值和定位/截图清单见[第三步审阅入口](M2_RUNTIME_INTEGRATION_SPEC.md#浏览器与待人工审阅项)。
 
 ## 检查命令
 

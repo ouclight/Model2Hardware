@@ -17,6 +17,7 @@ from model2hardware.contracts import (
     WorkloadIR,
 )
 from model2hardware.devices import empty_catalog, recommend
+from model2hardware.kda_access import kda_access_regions
 from model2hardware.kimi3_ops import (
     Ops,
     attnres,
@@ -30,11 +31,20 @@ from model2hardware.kimi3_ops import (
 from model2hardware.resource_analysis import resource_analysis
 from model2hardware.resource_rules import OperatorSpec
 from model2hardware.runtime_layout import plan_kimi3_runtime
-from model2hardware.scenarios import make_kimi3_decode_scenario
+from model2hardware.runtime_profile import (
+    INTEGRATION_SPEC,
+    KDA_INTEGRATION_SCOPE,
+    RuntimeBaseline,
+    load_runtime_baseline,
+)
+from model2hardware.runtime_state import FORMULA_VERSION as KDA_FORMULA_VERSION
+from model2hardware.runtime_state import apply_kda_state_capacity
+from model2hardware.scenarios import _make_kimi3_decode_scenario
 from model2hardware.snapshots import (
     DEFAULT_MANIFEST,
     RUNTIME_MODEL,
     Kimi3Sources,
+    load_kimi3_runtime_baseline_evidence,
     load_kimi3_sources,
 )
 from model2hardware.weight_binding import bind_checkpoint
@@ -292,12 +302,15 @@ class _Graph:
         )
 
 
-def _check_scenario(scenario: Scenario, sources_root: Path) -> Scenario:
+def _check_scenario(
+    scenario: Scenario, sources_root: Path, *, runtime_profile: RuntimeBaseline | None = None
+) -> Scenario:
     scenario = Scenario.model_validate(scenario.model_dump())
-    baseline = make_kimi3_decode_scenario(
+    baseline = _make_kimi3_decode_scenario(
         sources_root=sources_root,
         target_tokens_per_second=scenario.target_tokens_per_second,
         history_tokens=scenario.history_tokens,
+        runtime_profile=runtime_profile,
     )
     for field in (
         "phase",
@@ -314,6 +327,11 @@ def _check_scenario(scenario: Scenario, sources_root: Path) -> Scenario:
     expected = {name: item.value for name, item in baseline.formats_and_conditions.items()}
     if supplied != expected:
         raise ValueError("format overrides are not supported by this partial adapter")
+    if runtime_profile is not None:
+        # Values drive configuration, not prose. Rebuild applicable reasons/evidence
+        # from verified inputs instead of interpreting or trusting arbitrary prose.
+        scenario.formats_and_conditions = baseline.formats_and_conditions
+        scenario.evidence = baseline.evidence
     return scenario
 
 
@@ -322,9 +340,30 @@ def build_kimi3_decode(
     *,
     sources_root: Path = Path("sources"),
     manifest_path: Path = DEFAULT_MANIFEST,
+    runtime_profile_path: Path | None = None,
 ) -> Artifact:
+    profile = (
+        load_runtime_baseline(runtime_profile_path) if runtime_profile_path is not None else None
+    )
+    return _build_kimi3_decode(
+        scenario, sources_root=sources_root, manifest_path=manifest_path, runtime_profile=profile
+    )
+
+
+def _build_kimi3_decode(
+    scenario: Scenario,
+    *,
+    sources_root: Path,
+    manifest_path: Path,
+    runtime_profile: RuntimeBaseline | None,
+) -> Artifact:
+    """Internal builder consuming one verified profile, never rereading its path."""
+    scenario = _check_scenario(scenario, sources_root, runtime_profile=runtime_profile)
     sources = load_kimi3_sources(sources_root, manifest_path)
-    scenario = _check_scenario(scenario, sources_root)
+    if runtime_profile is not None:
+        sources.snapshot.code_sources[0].files.extend(
+            load_kimi3_runtime_baseline_evidence(sources_root, manifest_path)
+        )
     config = sources.text_config
     kinds = _layer_kinds(config)
     check_expansion_config(config)
@@ -340,6 +379,15 @@ def build_kimi3_decode(
     hidden_shape = [1, 1, hidden]
     graph = _Graph(sources)
     root = graph.node(scenario.id, None, "KIMI 3 Decode 部分分析", "scenario")
+    if runtime_profile is not None:
+        graph.nodes[0].evidence.append(
+            Evidence(
+                status="conditional",
+                reference=INTEGRATION_SPEC + "#实施顺序与后续关口",
+                explanation=KDA_INTEGRATION_SCOPE,
+                assumptions=[f"profile SHA-256={runtime_profile.sha256}；只选择静态分析条件。"],
+            )
+        )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
     token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
     meta = Ops(graph, graph.module(phase, "metadata", "Decode 元数据"), RUNTIME_MODEL)
@@ -440,7 +488,40 @@ def build_kimi3_decode(
     if sources.checkpoint is None:
         raise ValueError("model analysis requires verified checkpoint metadata")
     bind_checkpoint(ir, config, sources.checkpoint, graph.runtime_urls)
-    runtime_plan = plan_kimi3_runtime(ir, config, graph.runtime_urls)
+    runtime_plan = plan_kimi3_runtime(
+        ir, config, graph.runtime_urls, configuration_selected=runtime_profile is not None
+    )
+    scope_notes = (
+        apply_kda_state_capacity(
+            ir,
+            config,
+            runtime_profile,
+            sources.snapshot.code_sources[0].files,
+            runtime_plan.resident_extras,
+        )
+        if runtime_profile is not None
+        else None
+    )
+    analysis = resource_analysis(
+        ir,
+        graph.operation_specs,
+        runtime_plan.access_plans,
+        resident_extras=runtime_plan.resident_extras,
+        resident_scope_notes=scope_notes,
+        access_regions=(
+            kda_access_regions(
+                ir,
+                config,
+                sources.checkpoint,
+                runtime_profile,
+                sources.snapshot.code_sources[0].files,
+            )
+            if runtime_profile is not None
+            else ()
+        ),
+    )
+    if runtime_profile is not None:
+        analysis.formula_version = KDA_FORMULA_VERSION
     return Artifact(
         schema_version="0.1.0-draft.1",
         contract_status="draft",
@@ -449,12 +530,7 @@ def build_kimi3_decode(
         snapshot=sources.snapshot,
         scenario=scenario,
         ir=ir,
-        analysis=resource_analysis(
-            ir,
-            graph.operation_specs,
-            runtime_plan.access_plans,
-            resident_extras=runtime_plan.resident_extras,
-        ),
+        analysis=analysis,
         runtime_bindings=[],
         device_recommendation=recommend(empty_catalog()),
     )

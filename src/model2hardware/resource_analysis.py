@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from model2hardware.access_regions import VerifiedAccessRegion, compile_regions
 from model2hardware.contracts import (
     AnalysisResult,
     Evidence,
@@ -104,6 +105,8 @@ def resource_analysis(
     access_plans: dict[str, AccessPlan] | None = None,
     *,
     resident_extras: dict[str, set[str]] | None = None,
+    resident_scope_notes: dict[str, str] | None = None,
+    access_regions: tuple[VerifiedAccessRegion, ...] = (),
 ) -> AnalysisResult:
     nodes = {node.id: node for node in ir.nodes}
     tensors = {tensor.id: tensor for tensor in ir.tensors}
@@ -111,7 +114,18 @@ def resource_analysis(
     children: dict[str, list[str]] = {key: [] for key in nodes}
     attached: dict[str, set[str]] = {key: set() for key in nodes}
     plans = access_plans or {}
+    plans, region_metrics = (
+        compile_regions(ir, plans, access_regions) if access_regions else (plans, {})
+    )
     extras = resident_extras or {}
+    scope_notes = resident_scope_notes or {}
+    if any(
+        sid not in storages
+        or storages[sid].category not in {"weight", "persistent_state"}
+        or not note.strip()
+        for sid, note in scope_notes.items()
+    ):
+        raise ValueError("resident scope must reference persistent storage with a note")
     for node_id, storage_ids in extras.items():
         if node_id not in nodes or any(
             sid not in storages or storages[sid].category not in {"weight", "persistent_state"}
@@ -193,6 +207,8 @@ def resource_analysis(
                         None, "B", "F-C-TRAFFIC-1", "未注册物化/访问计划；不按图边自动收费。"
                     )
                 )
+            if key in region_metrics:
+                values["logical_read"], values["logical_write"] = region_metrics[key]
         else:
             for name, unit in (
                 ("macs", "MAC"),
@@ -221,7 +237,9 @@ def resource_analysis(
             capacities.append(
                 metric(None, "B", "F-C-RESIDENT-1", "未支持区域的额外驻留存储尚未核验。")
             )
-        values["resident_capacity"] = sum_metrics(capacities, "B", "F-C-RESIDENT-1", CAPACITY_SCOPE)
+        notes = sorted({scope_notes[sid] for sid in used[key] if sid in scope_notes})
+        scope = CAPACITY_SCOPE + (" " + " ".join(notes) if notes else "")
+        values["resident_capacity"] = sum_metrics(capacities, "B", "F-C-RESIDENT-1", scope)
         calculated[key] = values
 
     rows = []

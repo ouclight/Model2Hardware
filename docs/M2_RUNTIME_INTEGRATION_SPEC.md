@@ -1,10 +1,10 @@
-# KIMI 3 运行时基线产品接入规格草案
+# KIMI 3 运行时基线产品接入规格
 
-日期：2026-12-06。状态：**规格草案待评审，第一批限定为 KDA 接入，尚未实施**。
+更新：2026-12-07。状态：**RI-D01～D06 已采纳；三个实施步骤及自动化技术核验完成，RI-A12 人工审阅待签核**。
 
 本规格面向分析器、导出和测试开发者，将 C4 已核验的 KDA 状态数据、可选副本条件和部分递推访问量接入正式 Artifact，使 JSON、CSV 和离线 HTML 使用同一份结果。采用显式选择的新分析计划，保持原 C3 默认行为和历史结果不变。
 
-用户已授权编写本规格；[运行时基线表](M2_RUNTIME_BASELINE_PROPOSAL.md)的 R01～R13 已采纳，不再重新选值。本规格提出的入口、条件编码及核算接入规则仍须评审，不能将“同意编写规格”解释为批准接口变更。C4 独立审计继续遵循[原核验规格](M2_RUNTIME_BASELINE_SPEC.md)。
+用户于 2026-12-06 确认接受本规格 RI-D01～D06，以下入口、条件编码及核算接入规则作为首批执行基线，不再就这六项重复征求确认。[运行时基线表](M2_RUNTIME_BASELINE_PROPOSAL.md)的 R01～R13 继续有效，不重新选值。设计采纳不代表代码已实现或技术验收通过；超出本规格的契约变更仍须另行评审。C4 独立审计继续遵循[原核验规格](M2_RUNTIME_BASELINE_SPEC.md)。
 
 ## 第一批范围
 
@@ -14,22 +14,22 @@
 
 “运行时基线”在这里是静态分析条件，不是已验证可启动模型的服务器部署配置，也不表示未分片模型能装入单张卡。
 
-## 待评审的接入决策
+## 已采纳的接入决策
 
-| ID | 建议 | 影响 |
+| ID | 已采纳方案 | 影响 |
 | --- | --- | --- |
-| RI-D01 | 新增显式 KDA 基线分析计划，保留旧计划；沿用 `0.1.0-draft.1` 的字段结构 | 新增可接受的 plan/条件属于行为接口变更，须评审；不升级稳定版本 |
+| RI-D01 | 新增显式 KDA 基线分析计划，保留旧计划；沿用 `0.1.0-draft.1` 的字段结构 | 本规格范围内新增 plan/条件的行为接口变更已获确认；不升级稳定版本 |
 | RI-D02 | `scenario` 和 `build-kimi3` 增加可选 `--runtime-profile PATH`，未传时完全沿用旧路径 | 首批只接受现有 R01～R13 profile，不开放任意配置组合 |
 | RI-D03 | 状态 `Storage.capacity` 用 `incomplete + known_subtotal` 表达有效数据，完整池容量保持未知 | 不新增容量指标，不将有效 payload 冒充完整分配量 |
 | RI-D04 | 内部增加经核验的融合区域访问计划，再唯一归属到既有逻辑叶节点 | 替换区域内旧计划；保持父级按子节点相加，不额外叠加区域总量 |
 | RI-D05 | 第一批用现有 evidence 展示核算条件和来源，`runtime_bindings` 仍为空 | 不把计费归属伪装成 kernel 逐算子执行对照；完整映射留 M4 |
 | RI-D06 | 分为配置接入、状态与副本、访问与导出回归三个实施步骤，使用 `outputs/m2c5/` | 不覆盖 C3/C4/M3 报告或自动更新精选预览 |
 
-上述建议以不扩充序列化字段为前提。若实现发现现有字段无法无歧义表达容量或区域归属，应停止相关接入、补充契约方案并评审，不能用 `precision`、标签或伪造 Tensor 隐藏新的字段语义。
+上述已采纳方案以不扩充序列化字段为前提。若实现发现现有字段无法无歧义表达容量或区域归属，应停止相关接入、补充契约方案并评审，不能用 `precision`、标签或伪造 Tensor 隐藏新的字段语义。
 
-## 现有实现与接入位置
+## 接入前基线与实现位置
 
-| 现有实现 | 当前行为 | 本批接入要求 |
+| 现有实现 | 接入前行为 | 本批接入要求 |
 | --- | --- | --- |
 | [scenarios.py](../src/model2hardware/scenarios.py) | 生成一个固定 plan，cache/state 等条件未知 | 分别构造旧计划和显式 profile 计划 |
 | [kimi3.py](../src/model2hardware/kimi3.py) 的 `_check_scenario` | 与旧基线逐字段及条件值比较 | 按 plan 分派严格校验；新条件不能绕过旧计划限制 |
@@ -46,13 +46,13 @@
 | 对象 | 值或规则 |
 | --- | --- |
 | 旧分析计划 | `kimi3.decode.vllm_0_34_0.latent_mla`，保持原默认行为 |
-| 新分析计划 | 建议 `kimi3.decode.vllm_0_34_0.latent_mla.kda_baseline_v1` |
+| 新分析计划 | `kimi3.decode.vllm_0_34_0.latent_mla.kda_baseline_v1` |
 | profile 身份 | `kimi3.decode.unsharded.bf16_kda_fp32.v1` |
 | profile 文件 | [evals/m2/kimi3_runtime_baseline.json](../evals/m2/kimi3_runtime_baseline.json) |
 | 模型 commit | `c7945ea0e737dcaddd22c68ddb7639b1407c081c` |
 | vLLM commit | `62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`，版本 v0.34.0 |
 | Artifact 结构 | `schema_version=0.1.0-draft.1`、`contract_status=draft`；导出的 JSON Schema 保持一致 |
-| 分析规则版本 | 旧路径保持 `m2-resource-1`；新路径建议 `m2-resource-2-kda-baseline`，标识接入与计费规则变化，不改 MAC/FLOPs 公式 |
+| 分析规则版本 | 旧路径保持 `m2-resource-1`；新路径在资源规则接入后采用 `m2-resource-2-kda-baseline`。第一步只接入配置，数值仍按 `m2-resource-1`，不提前宣称新计费规则已生效 |
 | 完整性 | `semantic_coverage=not_verified`、`analysis.completeness=partial` |
 
 沿用场景 ID `kimi3.decode.baseline` 及既有节点/Tensor/storage ID，便于比较同一语义位置。ID 只在单份 Artifact 内唯一；跨报告不能仅按节点 ID 合并指标，必须同时核对 plan、完整场景、profile 哈希及来源快照。
@@ -76,7 +76,7 @@
 
 ### 条件键和规范化
 
-建议新计划的 `formats_and_conditions` 键集合由下列规则精确定义；拒绝任何未列出的额外键。原 profile 保持其 JSON 类型，只有映射到 `KnownText` 时才使用字符串编码。
+新计划的 `formats_and_conditions` 键集合由下列规则精确定义；拒绝任何未列出的额外键。原 profile 保持其 JSON 类型，只有映射到 `KnownText` 时才使用字符串编码。
 
 1. 保留原计划的七个键：`mla_cache_representation`、`mla_cache_dtype`、`kda_state_dtype`、`compute_dtype`、`accumulation_dtype`、`quantization_materialization`、`parallelism`。
 2. 加入 profile 的全部 `settings` 键，但按下表重命名四项，原别名不重复保留。
@@ -103,6 +103,8 @@
 
 KnownText 已知值的 reason 为 null；未知值必须有原因。新计划构造器生成统一原因文本，校验器对键和值作严格比对，对未知原因检查非空及适用性，不从自然语言解析配置。场景 evidence 记录 R01～R13、profile 哈希、适用范围及来源。
 
+第一步实现中，外部传入的新计划 Scenario 先经严格结构和条件值校验，再由同一份已核验 profile 重建适用的原因与场景 evidence；不采信任意自由文本来判断配置，也不修改调用者的对象。旧计划保留原校验与序列化行为。
+
 Tensor 的 `storage_dtype` 仍沿用已有 `BF16` / `FP32` 命名；映射为 `bfloat16→BF16`、`float32→FP32`。profile 精度条件不覆盖 Tensor 的 `compute_dtype` 或 `accumulation_dtype`。
 
 ## KDA 状态与容量范围
@@ -116,7 +118,7 @@ Tensor 的 `storage_dtype` 仍沿用已有 `BF16` / `FP32` 命名；映射为 `b
 
 stored_shape 描述 Tensor 对应的活动 slot 视图，不是 backing pool 的 shape；池槽数、保留 null slot、padding、分配粒度及额外副本仍未知。每个 Tensor 的 evidence 必须随 shape 一同说明这一范围，不能仅在文档中限定。
 
-建议每个状态 `Storage.capacity` 使用：
+每个状态 `Storage.capacity` 使用：
 
 ```json
 {
@@ -155,7 +157,7 @@ stored_shape 描述 Tensor 对应的活动 slot 视图，不是 backing pool 的
 
 固定源码中的 `fused_recurrent_kda_packed_decode` / `fused_recurrent_kda_packed_decode_kernel` 包含状态更新及输出；逻辑图的 `attention.recurrent_write` 却是 `attention.recurrence` 的同级节点。因此区域成员必须是显式集合，不能仅选 recurrence 的后代。
 
-建议内部增加 `VerifiedAccessRegion`，包含稳定 region ID、profile/来源身份、成员 operator ID、边界 buffer、方向、元素数/字节/未知原因、唯一计费 owner、语义 Tensor 对应关系及被替换的旧计划 ID。它不是 Artifact 的新增字段，也不是用户可提交的自由形式输入。
+内部增加 `VerifiedAccessRegion`，包含稳定 region ID、profile/来源身份、成员 operator ID、边界 buffer、方向、元素数/字节/未知原因、唯一计费 owner、语义 Tensor 对应关系及被替换的旧计划 ID。它不是 Artifact 的新增字段，也不是用户可提交的自由形式输入。
 
 区域包含 recurrence 下全部逻辑叶节点和同层 `recurrent_write`；不含卷积、卷积历史写回、投影、gate_heads 视图、输出 Norm 或输出门。新计划必须交叉核对实际节点种类、输入输出关系和配置，不以中文标签或仅字符串前缀认定区域。源符号和访问范围以固定证据为准。
 
@@ -211,25 +213,29 @@ state_index 尚无独立的语义 Tensor。内部区域记录须保留具名 run
 
 ## 入口与产物
 
-以下为**待实施的接口示例，当前 CLI 尚不支持 `--runtime-profile`**：
+以下入口已接入状态、指定条件零副本和 packed recurrence 融合边界访问。第三步使用新的 `fused_access/` 子目录，保留第一步 `configuration/` 和第二步 `state_copies/final/` 的原产物；本批仍不是全部 KDA 容量/流量分析：
 
 ```bash
 .venv/bin/model2hardware scenario \
   --target-tokens-per-second 20 \
   --runtime-profile evals/m2/kimi3_runtime_baseline.json \
-  --output outputs/m2c5/kimi3_decode_scenario.json
+  --output outputs/m2c5/fused_access/kimi3_decode_scenario.json
 
 .venv/bin/model2hardware build-kimi3 \
   --target-tokens-per-second 20 \
   --history-tokens 4096 \
   --runtime-profile evals/m2/kimi3_runtime_baseline.json \
-  --output outputs/m2c5/kimi3_decode.json \
-  --nodes-csv outputs/m2c5/kimi3_decode.nodes.csv
+  --output outputs/m2c5/fused_access/kimi3_decode.json \
+  --nodes-csv outputs/m2c5/fused_access/kimi3_decode.nodes.csv
+
+.venv/bin/python scripts/export_m3.py \
+  outputs/m2c5/fused_access/kimi3_decode.json \
+  --output-dir outputs/m2c5/fused_access/report
 ```
 
 20 Token/s 仅为示例，仍无默认速度；不传 profile 时原命令不变。配置为空、文件不可读或内容非法不能等价于未传参数。
 
-建议 Python 的场景构造与 `build_kimi3_decode` 增加可选 keyword-only `runtime_profile_path: Path | None = None`。CLI 应读取并验证 profile 一次，再在内部把不可变配置传给构造/分析；外部直接调用构建器时仍须重验场景与 profile 对应关系。可拆出无构图依赖的内部 profile 模块，避免现有 runtime_baseline→kimi3→scenarios 的循环导入；保留 C4 原入口及输出。
+Python 的场景构造与 `build_kimi3_decode` 已增加可选 keyword-only `runtime_profile_path: Path | None = None`。CLI 读取并验证 profile 一次，再在内部把不可变配置传给构造/分析；外部直接调用构建器时仍重验场景与 profile 对应关系。共享加载器已拆至 `runtime_profile.py`，固定身份放在 `source_ids.py`，避免 runtime_baseline→kimi3→scenarios 的循环导入；保留 C4 原入口、加载器导入位置及输出。
 
 沿用成功 0、输入/契约错误 2、文件错误 3，以及现有 stderr JSON 类别；不回显整个输入。Artifact 输入上限仍为 256 MiB。生成物不得超限后再交给导出器，禁止截断数据；沿用拒绝覆盖不同内容与符号链接的规则。
 
@@ -241,7 +247,7 @@ state_index 尚无独立的语义 Tensor。内部区域记录须保留具名 run
 
 ### 独立数值样例
 
-下表来自固定配置和已审阅公式，是实施时的期望值，不代表本批已经产生新产品结果。真实层数及参数须从配置读取，不硬编码在分析器中。
+下表来自固定配置和已审阅公式；第三步已用真实产物独立核对，见实施记录。真实层数及参数从配置读取，不硬编码在分析器中。
 
 | 范围 | 手算或闭式期望 | 限制 |
 | --- | --- | --- |
@@ -278,16 +284,130 @@ state_index 尚无独立的语义 Tensor。内部区域记录须保留具名 run
 
 ## 实施顺序与后续关口
 
-1. **配置与兼容层**：评审 RI-D01～D06 后，落实 profile 映射、新 plan 和入口、来源清单及旧行为回归。不单独将仅有新 plan 名称的产物交付为“KDA 接入完成”。
+1. **配置与兼容层**：按已采纳的 RI-D01～D06，落实 profile 映射、新 plan 和入口、来源清单及旧行为回归。不单独将仅有新 plan 名称的产物交付为“KDA 接入完成”。
 2. **状态与副本**：接入两类状态 dtype、stored_shape、容量小计和条件零副本，补独立字节/去重测试，池总量保持未知。
 3. **区域访问与导出**：实现区域校验、叶节点归属和旧计划替换，核对 C3/C4 差额，再生成新 JSON/CSV/HTML 和审阅材料。
 
 Q01～Q05 继续按原基线表处理；KDA 激活/index 的来源核验可以同步进行，但取得新证据后须审阅再扩大首批已知字段，不能借接入顺便填满未知值。完整 runtime binding、需求换算与预算留 M4。HTTP 服务是否恢复及入口另行授权，本规格不隐含恢复该功能。
 
+## 第一步实施与验证记录
+
+2026-12-06：用户要求执行下一步；中断后补齐导出核对和交接文档。当前完成配置层，不改变资源数值，不将第一步等同于本规格全部退出条件通过。
+
+- `scenario` / `build-kimi3 --runtime-profile PATH` 及对应 Python 参数可用；旧默认不变，新旧 plan 混搭、缺 profile、条件篡改和来源冲突拒绝。同次构建只读一份 profile 原字节，原始哈希进入场景；不探测设备或读取环境默认值。
+- 新计划保存 11 个固定运行时来源，旧计划仍为 8 个。场景及根节点 evidence 明示“仅配置接入”；已解决条件的说明同步更新，但 Tensor 布局/格式、容量、读写与算术数值不提前变化。`formula_version=m2-resource-1`，`runtime_bindings=[]`，`partial/not_verified` 保留。
+- 新增 58 项配置、计划隔离、读一次、文件错误、大小边界、schema 与兼容测试；`make preflight` 共 525 项测试、Ruff/格式、mypy、311 个来源哈希及 695 项 M0 审计通过。
+- 真实新旧图逐项对账：18392 节点的语义结构、18954 Tensor、18142 storage 的数值字段及 98563 条指标的数值字段不变；仅配置、来源及相关说明变化。新 Artifact 为 171471972 B，小于 256 MiB；SHA-256 为 `e1196fa3345ff3265f3102ff3bafb00715350ba6d15a13a00c0c8a9409762342`。重复构建 JSON/CSV 字节一致。
+- 旧 C3 JSON/CSV、C4 审计 JSON/CSV 与 M1 Schema 均与历史文件逐字节相同；旧 M3 四文件与 `outputs/m3c/kimi3_decode_m3c/` 相同，HTML 与当前精选预览相同，不自动更新 `previews/`。
+- 新离线 HTML 位于 `outputs/m2c5/configuration/report/report.html`，SHA-256 为 `5f198efa3e61a50e11c4543900d706268667224d7511aa9817e3e217ffc6903a`。现有交付审计核验全部原字段、展示记录、556 个数据块及 JSON/CSV 下载数据一致；本步未重跑浏览器、未生成新截图，也未进行人工图审。
+
+机器可读证据保存在 `outputs/m2c5/validation/compatibility.json`、`legacy_export.json` 和 `data_audit.json`。`configuration/` 是第一步开发产物；后续数值接入须使用新的输出子目录，不能覆盖它或旧 C3/C4/M3 报告。
+
+| 验收范围 | 当前状态 |
+| --- | --- |
+| RI-A01、RI-A02、RI-A08 | 配置、计划隔离及旧路径技术回归通过 |
+| RI-A03～RI-A07 | 状态/副本/融合访问及其数值缺口留第二、三步；不能用旧测试代替接入验收 |
+| RI-A09、RI-A10 | 第一步确定性、来源、结构和导出数据一致性通过；资源接入后的对账待完成 |
+| RI-A11 | 工程及导出数据检查通过；新报告浏览器回归待资源接入后完成 |
+| RI-A12 | 人工审阅未完成，仍需 Reviewer |
+
+上表记录第一步完成时的范围；第二步的当前结果见下节，不能将历史配置层结果当作最新资源结果。
+
+## 第二步实施与验证记录
+
+2026-12-06：按用户授权接入“状态与副本”，实现位于 `runtime_state.py`。在构建器重验 profile、配置和来源，并完成 checkpoint 绑定与 C3 布局登记后应用；不提供给任意旧 Artifact 打补丁的入口，不读取 C4 数值作为输入。
+
+- 两类状态的逻辑 shape、别名和算术计数不变；活动 slot 的 stored_shape / BF16 或 FP32 已接入。逐项校验角色、形状、共享关系、节点及副本归属后才修改，非法目标拒绝；重复处理不追加重复证据。已有容量不被采信，从固定配置重新核算。
+- 状态容量仍为 `incomplete/value=null`，小计仅为一个有效正 slot 的 payload；Tensor、状态写回节点、Attention 及所有涉及这些 storage 的父级驻留指标带范围说明。保留未知池槽数、null slot、padding 和临时峰值；不创建重复的完整池 storage。
+- 只将指定两个额外副本置为有条件 `known 0`，保留 ID 和模块归属、基础参数和其他工作区。源文件 URL/哈希与 profile 哈希进入证据，不把存储 dtype 写入 compute/accumulation dtype。
+- 新计划资源版本为 `m2-resource-2-kda-baseline`，场景和根节点明确“第二步、融合访问尚未接入”；只表示状态/副本规则生效，不表示第三步已完成。旧路径保持 `m2-resource-1`。逻辑读写仍沿用 C3；容量小计不自动变为每步访问量。
+
+本步产物及验证记录在 `outputs/m2c5/state_copies/`；最终 JSON/CSV/HTML 使用 `final/`，初次构建和旧路径重建另外保留。完整池容量和完整模型资源仍未知，`partial/not_verified`、`runtime_bindings=[]` 不变。下一步为第三步“区域访问与导出”：校验包含 sibling `recurrent_write` 的融合区域，再替换/去重既有参数访问计划；不能直接叠加 C4 小计。
+
+第二步技术验证：
+
+- 新增 30 项专项测试：独立 H=2/D=4/W=4 公式、SD 布局、异构精度、别名去重、父级范围、指定零副本与基础参数保留、重复处理、篡改容量重算、异常关系/布局/profile 拒绝、历史长度与速率不影响状态 payload。专项 30 项通过；最终 `make preflight` 共 555 项测试、Ruff/格式/mypy、311 个来源哈希及 695 项 M0 核验通过。
+- 真实图逐项对账通过：18392 节点、18954 Tensor、18142 storage、98563 条指标；276 个 state Tensor 共享 138 个状态 storage，合计有效 payload 449372160 B。根节点驻留已知小计由 44445568 增至 493817728 B，完整值仍为 null；138 个指定副本为 known 0。所有非容量指标数值不变，根逻辑读取/写入小计增量均为 0。本步不能套用第三步预计的 state 读写增量。
+- 旧默认 JSON/CSV、旧 M3 四文件、C4 审计 JSON/CSV 及 JSON Schema 与历史字节一致；新 JSON/CSV 重复构建一致。新 JSON 172334683 B，小于 256 MiB，SHA-256 `d3e85db7360c3bf237342eab4c3f4b096218cf4426a62c48dc1767b44e481209`。
+- 新导出四文件重复生成一致；全字段交付审计通过，含 557 个数据块、23561 个关系、3313 条 evidence、2197 个 view、138 个无 Tensor 引用的条件零 storage，以及内嵌 JSON/CSV 下载一致性。HTML 为 17944158 B，SHA-256 `34f3981b6ec1afce0d54f2f5064f92a7d0476e7b1aad851806d7eec7eabca653`。没有修改展示模板或在显示层重算数值。
+- 证据在本步 `validation/state_copy_audit.json`、`compatibility.json`、`repeated_export.json` 和 `data_audit.json`。当前精选预览仍为原 M3 哈希；未运行新浏览器测试、未读取图片或进行人工图审，不把数据审计称为视觉通过。
+
+| 验收范围 | 第二步完成时状态（历史） |
+| --- | --- |
+| RI-A01～RI-A04、RI-A08 | 配置/隔离、状态/副本及旧路径技术回归通过 |
+| RI-A05、RI-A06 | 融合区域覆盖、边界访问与替换去重留第三步 |
+| RI-A07 | 本步格式/来源/未知传播检查通过；区域访问的缺失参数/index 等核验仍须第三步完成 |
+| RI-A09、RI-A10 | 第二步数值、确定性、来源与导出数据对账通过；融合访问接入后须再核验 |
+| RI-A11 | 本步完整预检和导出数据通过；新报告浏览器回归仍待第三步 |
+| RI-A12 | 新报告人工审阅未完成，仍需 Reviewer |
+
+## 第三步实施与验证记录
+
+2026-12-07：中断后继续完成“区域访问与导出”。`kda_access.py` 根据固定配置、权重头部和 profile 构造明确的 33 个算子成员及边界表；`access_regions.py` 在全部覆盖检查通过后编译叶节点读写 Metric，再由原 `resource_analysis.py` 汇总。它们不是新增 Artifact 字段或可自由提交的产品接口。
+
+- 区域包含 32 个 recurrence 后代算子及同级 `recurrent_write`，共 69 个区域；核对实际 operator、parent、输入/输出、shape、状态格式/别名、外部消费者、访问范围和替换白名单。缺成员、额外边界、重复或交叠区域、无关 Tensor、条件冲突均拒绝；失败不修改原 IR/计划，重复编译确定。
+- 替换每层既有 `a_exp` / `gate_bias` 参数读取计划，不直接叠加 C4。packed Q/K/V 按不重叠范围计一次；持久 state 只读一次、写一次，写归属 sibling。已覆盖的内部方向记条件零，证据明确“融合边界口径下无独立物化/访问”，不表示没有计算或硬件内部传递。
+- 参数读取重新核验头部与绑定，A_log 不含填充尾部；不采信可编辑容量。激活、gate/beta、output 与 `state_indices` 存储宽度保持未知；index 仅为具名运行时 buffer，不新增伪 Tensor，也不放宽普通 AccessPlan 的引用校验。每条计费证据包含 region、owner、buffer/方向、profile 哈希、固定源码符号/哈希及参数来源。
+- 新计划继续使用 `m2-resource-2-kda-baseline`；场景/根节点范围说明同步更新，卷积及输出 Norm 等区域外访问不套用内部零规则。状态容量结果沿用第二步，计算精度、语义/关系、算术与其他叶节点访问数值不变；没有修改显示模板或在前端重算数据。
+
+### 数值与兼容性核对
+
+| 核对对象 | 第三步结果 |
+| --- | --- |
+| 语义结构 | 18392 节点、18954 Tensor、18142 storage、98563 条指标；未新增 kernel 层或 index Tensor |
+| 状态与指定副本 | 与第二步 Tensor/storage 原字段相同；有效状态 payload 449372160 B，138 个额外副本条件零 |
+| 69 个融合区域的读/写已知小计 | 437528448 / 434110464 B；包含 sibling 写回，不是全模型或 HBM 流量 |
+| 根节点驻留已知小计 | 493817728 B；与第二步相同，完整容量 null |
+| 根节点读/写已知小计 | 478226304 / 434110464 B；相对旧 C3 各增加 434110464 B，完整读/写 null |
+| 逻辑算术 | MAC 小计 114661310464、FLOPs 小计 229826999403；各节点数学指标与旧图一致，不是完整模型总数 |
+
+独立逐层整数对账及变化范围记录见 `outputs/m2c5/fused_access/validation/fused_access_audit.json`。节点含条件的标签可以更新，例如输入转换说明从未选择变为已选择 BF16、物化仍未知；这是说明变化，不是新增计算精度或语义结构。
+
+- 新 JSON/CSV 两次构建、JSON 规范化回读、四文件重复导出字节一致；旧 C3 JSON/CSV、C4 审计 JSON/CSV、旧 M3 四文件与 M1 Schema 均与历史字节一致。旧 C4 仍只审计旧 C3，不接受新计划输入。
+- 新增 44 项区域/访问测试：独立 168/128 B 未知边界样例、240/144 B 显式宽度样例及不同 gate/beta/output 宽度、缺失参数、容量篡改、成员/边界/别名/来源/profile 异常、幂等、父级去重和 R/S 不改 KDA 每步访问量。全部 `make preflight`：599 项测试通过，Ruff/格式/mypy、311 个来源哈希和 695 项 M0 核验通过。
+- 现有全字段交付审计通过：584 个数据块、23561 个关系、7659 条 evidence、2197 个 view，以及全部节点/Tensor/storage/指标和内嵌 JSON/CSV 下载一致。记录在 `validation/data_audit.json`；它证明数据传递，不替代独立公式测试。
+
+| 文件（`outputs/m2c5/fused_access/report/`） | 字节数 | SHA-256 |
+| --- | ---: | --- |
+| `analysis.json` | 178157860 | `01e43606919182ac6d70d0c56b34701536475204721e1fb9e027aa7e25cf06a0` |
+| `nodes.csv` | 73927222 | `f7ae5583ebae4547ba573431d40b742f52b2f4036b6edd6bf26f5062c4e25d2d` |
+| `report.html` | 19402942 | `74bf0ee0b5c55c490d3c5e306385c4e7ce3ffb9f651d64fc564fc01b053f2563` |
+| `export_manifest.json` | 46904 | `25bbeb7f70ae32073ee25258f862633137f008442568080dde97586bf7ca0cdf` |
+
+输入 JSON 小于 256 MiB。完整/重复/兼容产物分别位于本步根目录与 `report/`、`repeat/`、`compatibility/`，机器核验记录在 `validation/`。旧报告、来源、契约、依赖/锁文件、CI 及 `previews/` 未更新；精选预览仍是原 M3，不是本次新报告。
+
+### 浏览器与待人工审阅项
+
+复用已批准的隔离 Playwright 1.56.0、Chromium 141.0.7390.37 和 Firefox 142.0.1；不新增产品依赖。两种浏览器均只复制 HTML、断网打开，完成真实大图及合成小图 smoke/交互和边界夹具回归：下载字节一致，导航、搜索、箭头、历史、抽屉及损坏数据/解压失败用例通过，无控制台错误或外部请求。首次沙箱内浏览器因 socket 权限无法启动，改经批准在沙箱外运行隔离测试，不修改产品。
+
+`evals/m3/browser_interaction.py` 新增仅对该新 plan 启用的六类 KDA 详情检查：活动状态池小计、条件零副本、含未知 index 的状态读取、sibling 写回、区域内部零和根节点小计；核对分类详情文字及原始指标。记录为 `validation/interaction-{chromium,firefox}.json`，其余分别为 `smoke-*`、`synthetic-*` 和 `boundaries-*`。截图保存在 `review/`，AI 未读取或进行像素验收。
+
+Reviewer 请打开本次 `report/report.html`（核对上表哈希），通过高级定位或全局搜索逐项检查下列对象；前缀为 `kimi3.decode.baseline.decode.layer.000.attention`：
+
+| 定位对象 | 应看见的含义 | 截图（两浏览器同序号） |
+| --- | --- | --- |
+| storage：`.recurrent.storage` | 完整池未知；有效 payload 小计 6291456 B | `review/*-kda-00.png` |
+| storage：`.convolution.runtime.decode_weight` | 指定条件下不分配额外副本，known 0；不是基础权重为零 | `review/*-kda-01.png` |
+| node：`.recurrence.state_float` | 读完整值未知、小计 6291456 B；含未知宽度 `state_indices` | `review/*-kda-02.png` |
+| node：`.recurrent_write` | 唯一 state 写回 6291456 B；属于融合区域但在 recurrence 子树之外 | `review/*-kda-03.png` |
+| node：`.recurrence.update` | 内部边界读写条件零，计算没有被删除；不是没有硬件数据传递 | `review/*-kda-04.png` |
+| node：`kimi3.decode.baseline`（不加前缀） | 驻留/读/写仍为总量未知，明确小计和适用范围 | `review/*-kda-05.png` |
+
+截图只是审阅材料；请在交互报告内展开证据，确认范围、零值、融合计费说明和长文本可读。旧 HTML 的人工结论不能沿用。发现问题请记录新 HTML 哈希、节点 ID、浏览器和现象。
+
+| 验收范围 | 第三步后的当前状态 |
+| --- | --- |
+| RI-A01～RI-A10 | 配置、隔离、状态/副本、区域覆盖/去重、未知传播、确定性、兼容与数据对账技术检查通过 |
+| RI-A11 | 完整预检、双浏览器大小图/边界回归通过 |
+| RI-A12 | 新报告及数值/截图材料齐备；Reviewer 待指定，人工审阅未完成 |
+
+三个实施步骤技术收尾不等于全部退出条件签核。下一步先完成 RI-A12 审阅；Q01～Q05、全部状态池/激活/index、卷积物化、MLA/MoE 与临时峰值缺口继续按原规格推进。M4 需求换算/预算及完整运行时绑定、M5、HTTP 和 Profiling 均未在本批实施，M0/M2 整体不关闭。
+
 ## 评审记录
 
-- RI-D01～D06：待评审。
-- 实现启动：未授权，本次仅编写规格。
-- Reviewer 与日期：待填写。
-- 需修改的条目：待填写。
+- RI-D01～D06：用户于 2026-12-06 整组确认接受，六项均按本文执行，不再重复征求确认。
+- 确认依据：用户明确表示“文档中的 R1-D01～D06 六项接入建议，确认接受”；对应本文编号 RI-D01～D06。
+- 实现状态：三个步骤及 RI-A01～A11 自动化技术核验完成；RI-A12 人工审阅未完成，完整 RI 退出条件尚未签核。
+- 技术与图形验收：按上表记录已核验范围；实现审阅及人工图审 Reviewer 待指定，设计确认和自动化结果均不替代验收签核。
+- 设计修改要求：本次未提出；超出已采纳范围的契约调整仍须另行评审。
 - 已确认的 R01～R13：继续有效，不因本次评审重新开放选值。

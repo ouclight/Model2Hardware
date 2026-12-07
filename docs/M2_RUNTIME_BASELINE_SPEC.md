@@ -2,7 +2,7 @@
 
 日期：2026-12-02。用户已确认采纳 [基线表](M2_RUNTIME_BASELINE_PROPOSAL.md) 的 R01～R13。当前实施范围为 **M2 C 第四批的配置与独立核验报告**；Q01～Q05 继续作为技术核验项，不重复要求用户选择已经确认的值。
 
-本批不修改产品 `Scenario`、`Artifact`、schema、CLI 或既有指标。配置和报告是开发辅助资料，不是可启动 vLLM 的完整部署配置。现有 `build-kimi3` 仍生成 C3 条件未指定的产品结果；不能把本报告的数值与 C3 小计相加作为新的全模型结果。
+本 C4 批次不修改产品 `Scenario`、`Artifact`、schema、CLI 或既有指标。配置和报告不是可启动 vLLM 的完整部署配置。`build-kimi3` 未显式选择 profile 时仍生成 C3 条件未指定的产品结果；后续产品接入状态见下节。不能把本报告的数值与 C3 小计相加作为新的全模型结果。
 
 ## 已实施的配置表达
 
@@ -47,18 +47,18 @@ recurrence 区域已经包含 A_log/dt_bias，不能再加 C3 同一参数的必
 
 `selected=true` 仅表示报告选择了该 recurrence 路径，配套 `selection_scope=developer_audit_only`、`applied_to_product_metrics=false`；不向旧 IR 注册新计划，也不补写 `runtime_bindings`。完整 kernel/collective 对照仍在 M4。
 
-## 产品接入设计待评审
+## 产品接入设计已采纳、KDA 首批技术接入完成
 
-2026-12-06：用户授权编写产品接入规格，第一批限定为 KDA；具体计划身份、条件编码、容量范围、融合访问归属和验收要求见 [产品接入规格草案](M2_RUNTIME_INTEGRATION_SPEC.md)。草案待评审，以下 C4 现行边界及已确认的 R01～R13 不变，尚未修改产品接口或结果。
+2026-12-06：用户整组采纳 RI-D01～D06 并依次要求执行配置兼容层、“状态与副本”及下一步。至 2026-12-07，显式 profile 新计划已接入两类状态的活动 slot 布局和有效容量小计、指定条件零副本及 packed recurrence 融合边界访问；完整池和激活/index 宽度仍未知。具体计划身份、条件编码、计费归属和验证/人工审阅状态见[产品接入规格](M2_RUNTIME_INTEGRATION_SPEC.md)，不再重复确认这六项。C4 只读审计仍仅接受旧 C3，不自动接受新计划 Artifact；共用加载器位于 `runtime_profile.py`，原导入入口与输出字节保持兼容。
 
-以下是后续接入建议，尚未修改公共接口：
+以下为已采纳并实施的接入规则摘要；RI-A01～A11 技术核验完成，RI-A12 人工审阅待签核：
 
 1. 保留旧 analysis_plan 与默认行为；新增独立 plan 身份，不静默升级旧 JSON。显式选择新 profile 时才使用已确认条件。
 2. 优先沿用 `formats_and_conditions` 的已有扩展容器，至少分别表达 `runtime_profile`、`model_dtype`、`kda_conv_state_dtype`、`kda_recurrent_state_dtype`、`kda_conv_state_layout` 以及后端/并行/缓存条件。旧 `kda_state_dtype` 不用任一单精度填满；新 plan 对其保留 null 并说明异构状态。
-3. 键集合、KnownText 的规范化值、显式未知值、组合约束及旧输入拒绝规则需共同评审。即使 JSON Schema 结构不变，新增可接受的 plan/条件仍是行为接口变更，不能视为已经授权。
-4. 产品 `resident_capacity` 不能把“有效请求 payload”悄悄换成“完整预分配池”。先评审状态对象/容量范围表达，保持池容量未知；再接入融合区域对叶节点的访问归属，替换而非叠加旧参数计划。
+3. 键集合、KnownText 的规范化值、显式未知值、组合约束及旧输入拒绝规则按已采纳的接入规格执行。本规格范围内新增 plan/条件的行为接口变更已获确认，JSON Schema 结构仍不变；额外契约变更须另行评审。
+4. 产品 `resident_capacity` 不能把“有效请求 payload”悄悄换成“完整预分配池”。状态容量用 incomplete 与已知小计表达有效数据，完整池容量仍未知；融合区域的访问唯一归属到叶节点，替换而非叠加旧参数计划。
 
-这项接口评审不影响继续补齐 Q01～Q05 的来源与小尺寸数值核验，也不需要重新确认 R01～R13。
+设计采纳不替代实现和验收；Q01～Q05 的来源与小尺寸数值核验继续保留，也不需要重新确认 R01～R13。
 
 ## 运行与验收
 

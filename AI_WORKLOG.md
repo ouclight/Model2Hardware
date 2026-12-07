@@ -2498,3 +2498,158 @@ M3 A/B 离线实现及 C 自动化技术核验已完成，A12 人工图审待签
 - 第一批不补全 runtime_bindings，不恢复 HTTP，也不改变未核验激活/index、Norm、MLA/MoE 与临时峰值。下一步为评审 RI-D01～D06，再授权按配置兼容、状态副本、区域访问与导出三步实现。
 
 ---
+
+### 2026-12-06 15:31 | Decision 采纳 RI-D01～D06 产品接入方案
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户确认接受六项运行时基线产品接入建议（消息中的 R1-D01～D06 对应规格编号 RI-D01～D06）。将其登记为首批 KDA 执行基线，同步关联文档，避免后续重复确认已采纳方案。
+
+#### 改动的文件
+
+- `docs/M2_RUNTIME_INTEGRATION_SPEC.md` — 更新标题、状态、决策表、实施顺序与评审记录；保留接口尚未实现及验收待完成的提示，不改变技术方案或数值口径。
+- `AGENTS.md`、`docs/M2_RUNTIME_BASELINE_SPEC.md`、`docs/M2_MODEL_ANALYSIS_SPEC.md`、`docs/MVP_DEVELOPMENT_PLAN.md` — 同步六项已采纳、实施未启动和下一步配置与兼容层的状态。
+- `AI_WORKLOG.md` — 追加本条设计决策记录；历史草案记录保留，当前状态以本条和规格为准。
+
+#### 当前状态
+
+RI-D01～D06 全部采纳，不再待用户选值或重复确认。C5 接入尚未实现，现行 CLI/schema/代码/公式和报告未改变；RI-A01～A12 仍待实施后核验。R01～R13 继续有效，Q01～Q05、M3 人工图审及 M4/M5 状态不变。
+
+#### 验收情况
+
+- 四份关联规格/计划的 34 个本地 Markdown 链接可解析，六项决策和十二项验收编号完整；尚未实施及 CLI 不支持新参数的提示保留。
+- 文档差异空白检查通过；本轮仅更新文档，未运行 pytest/make preflight、模型重建或浏览器，不据此宣称实现验收通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 下一步按已采纳方案实施配置与兼容层：显式 profile、新 plan、条件映射、来源清单及旧行为回归，再推进状态/副本和区域访问/导出。仅加入 plan 名称不等于完成 KDA 接入。
+- 本规格范围内的行为接口变更已获用户确认；超出规格或需要扩充序列化字段时仍须另行评审。保留旧默认和旧产物，不把设计采纳当作完整模型数值核验。
+
+---
+
+### 2026-12-06 16:10 | Implement RI 第一步配置与兼容层及中断收尾
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求执行已采纳 RI-D01～D06 的第一步“配置与兼容层”。接入显式 runtime profile、新计划及严格条件核验，保留旧默认；没有接入第二步状态/副本数值或第三步融合访问。额度中断后确认实现、完整预检和真实导出数据审计均已完成并保存，继续补齐旧 M3 四文件比较、新 HTML 重复导出、文档与交接记录。
+
+#### 改动的文件
+
+- `src/model2hardware/runtime_profile.py`、`source_ids.py` — 共享原 C4 严格加载器和固定身份，避免构图/审计循环导入；不可变 profile 使用同一次读取的原字节哈希，不隐式选择默认文件。
+- `scenarios.py`、`kimi3.py`、`cli.py` — 新增可选 `runtime_profile_path` / `--runtime-profile`；显式新旧计划隔离、条件规范化、来源及 profile 哈希核验。CLI 单次读取，直接调用构建器重验场景与 profile；构建 JSON 超过 256 MiB 时在写文件前失败。
+- `snapshots.py`、`runtime_baseline.py` — 共用固定身份与加载器并保留原导入入口；新产品验证并列出 11 份运行时文件，旧产品仍为 8 份，C4 审计仍只接受旧 C3。
+- `runtime_layout.py` — 仅在显式新路径修正已选条件与待接入原因，不激活融合访问或改变资源数值；旧分支字节不变。
+- `tests/test_runtime_integration.py` — 新增 58 项配置映射、输入边界、错误/混搭拒绝、单次读取、来源完整性、确定性、schema 及旧行为兼容测试。
+- `docs/M2_RUNTIME_INTEGRATION_SPEC.md`、`docs/M2_RUNTIME_BASELINE_SPEC.md`、`docs/M2_MODEL_ANALYSIS_SPEC.md`、`docs/MVP_DEVELOPMENT_PLAN.md`、`docs/DEVELOPMENT.md`、`README.md`、`AGENTS.md` — 更新实际入口、第一步完成状态、验证范围和后续顺序；保留原有设计采纳修改。
+- `AI_WORKLOG.md` — 追加本条开发记录；不改写历史草案与采纳记录。
+
+#### 当前状态
+
+第一步配置与兼容层完成；新报告在 `outputs/m2c5/configuration/`，兼容重建在 `outputs/m2c5/compatibility/`，核验摘要在 `outputs/m2c5/validation/`。新场景及根节点明确标注“仅配置接入”，数值仍为 `m2-resource-1` 的 C3 保守结果；`partial/not_verified`、`runtime_bindings=[]` 保留。状态/副本与融合访问接入、完整 RI 验收仍未完成；HTTP、Profiling、M4/M5 及人工图审范围不变。
+
+#### 验收情况
+
+- 本任务完整 `make preflight`：525 项测试通过（新增 58 项），Ruff/格式、mypy、311 个来源哈希及 695 项 M0 审计通过。恢复后未再改产品代码，复跑相关 118 项测试通过（27.27 s），静态检查再次通过。
+- 真实新旧图逐项对账：18392 节点语义结构、18954 Tensor、18142 storage 数值字段及 98563 条指标数值字段不变；新旧运行时来源分别 11/8 份，JSON Schema 与 M1 原字节一致。
+- 新 JSON 为 171471972 B，SHA-256 `e1196fa3345ff3265f3102ff3bafb00715350ba6d15a13a00c0c8a9409762342`；构建两次 JSON/CSV 字节一致。新 HTML 为 17431190 B，SHA-256 `5f198efa3e61a50e11c4543900d706268667224d7511aa9817e3e217ffc6903a`；重复导出四文件一致。现有交付审计核验全部字段/展示记录、556 数据块、内嵌 JSON/CSV 下载及清单摘要，结果为 `validation/data_audit.json`。
+- 旧 C3 JSON/CSV 与 C4 审计 JSON/CSV 重建均逐字节一致；旧 M3 四文件与 `outputs/m3c/kimi3_decode_m3c/` 一致，HTML 与当前精选预览一致。对账记录为 `validation/compatibility.json` 和 `validation/legacy_export.json`。`previews/SHA256SUMS` 复核通过，未更新精选报告。
+- 本轮未运行新浏览器测试、未生成截图或读取图像；全字段导出审计不等于浏览器功能或人工可读性验收。RI-A11 的新报告浏览器回归与 RI-A12 仍待完成，不沿用旧 HTML 图审结论。
+- 本次未改 schema 字段、依赖/锁文件、CI、上游资料或数值公式。文档本地链接及编号完整性检查、差异空白检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 下一步为“状态与副本”：分别应用 BF16 卷积状态与 FP32 递推状态的活动 slot 布局和有效 payload 小计，将指定两类额外副本记为条件 known 0。完整池容量仍未知；第三步再做跨 recurrence 子树与 sibling `recurrent_write` 的唯一边界计费，不可直接叠加 C4 小计。
+- 新 plan 已可选择不等于 KDA 资源接入完成；第一步仍标 `m2-resource-1`，后续资源规则生效后才使用规格约定的 `m2-resource-2-kda-baseline`。不得为了匹配新 plan 名称提前回填 dtype、状态容量或条件零流量。
+- 外部新 Scenario 的键和值严格验证后，原因/evidence 从核验输入重建，不解析自然语言为配置；旧 Scenario 处理不变。profile 同值不同空白的原字节哈希不同，不能用另一份 profile 字节复用原 Scenario。
+- 新报告全部留在 outputs，现有 previews 未自动替换；后续使用新的输出子目录，保留第一步及历史产物。C4 审计保持只读旧 C3 边界，不接受新计划 Artifact；不得为复用该审计篡改新计划身份。
+
+---
+
+### 2026-12-06 16:28 | Implement RI 第二步状态与副本
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求执行已采纳 RI 方案的第二步“状态与副本”。从固定 profile、官方配置和已核验来源接入 KDA 状态的活动 slot 布局、异构存储精度和有效容量小计；按 Triton/native 条件关闭指定两类额外副本。保持完整池容量未知，未实施第三步融合区域访问。
+
+#### 改动的文件
+
+- `src/model2hardware/runtime_state.py` — 新增状态/副本规则，先校验全部目标的形状、角色、别名、格式和归属再修改；从配置重新计算容量，不采信已有容量或 C4 报告。附固定来源与 profile 哈希，重复应用不追加重复证据。
+- `resource_analysis.py` — 新增内部按 storage 传播的驻留范围说明，沿原 storage 集合并集去重；仅新路径提供说明，旧默认不变。
+- `kimi3.py`、`runtime_profile.py`、`scenarios.py`、`runtime_layout.py` — 显式新计划接入规则及 `m2-resource-2-kda-baseline`；更新第二步范围与已选条件说明，修正状态写回/输入转换节点的过时说明；读写仍为 C3 规则，不覆盖计算/累加精度。
+- `tests/test_runtime_state.py` — 新增 30 项独立容量、去重、条件零、基础权重、幂等、篡改输入与失败不部分修改测试。
+- `tests/test_runtime_integration.py` — 将第一步“所有资源数值不变”断言调整为第二步允许的状态/容量变化；继续检查逻辑字段、算术、流量、旧路径、schema、配置与来源。
+- `docs/M2_RUNTIME_INTEGRATION_SPEC.md`、`docs/M2_RUNTIME_BASELINE_SPEC.md`、`docs/M2_MODEL_ANALYSIS_SPEC.md`、`docs/MVP_DEVELOPMENT_PLAN.md`、`docs/DEVELOPMENT.md`、`README.md`、`AGENTS.md` — 同步当前进度、输出目录、核验范围和下一步；第一步历史验证记录保留。
+- `AI_WORKLOG.md` — 追加本条软件开发记录；保留开场已有改动。
+
+#### 当前状态
+
+第二步实现及技术验证完成，最终产物在 `outputs/m2c5/state_copies/final/`，其中 `report/report.html` 可离线审阅。新计划接入 138 个状态 storage 的有效 payload，小计合计 449372160 B；138 个指定额外副本为条件 known 0。完整状态池、临时峰值、未核验格式和完整模型资源仍未知；`partial/not_verified`、`runtime_bindings=[]` 保留。融合访问接入、完整 RI 验收和新报告浏览器/人工图审未完成；M0/M2/M4/M5 未关闭。
+
+#### 验收情况
+
+- 最终 `make preflight`：555 项测试通过（130.22 s，新增 30 项），Ruff/格式、mypy、311 个来源哈希及 695 项 M0 审计通过。新增专项 30 项独立复跑通过；此前 86 项状态/配置专项也通过。
+- 真实结构和数值逐项对账：18392 节点、18954 Tensor、18142 storage、98563 条指标不增减；276 个状态 Tensor 共用 138 个 storage，步前/步后不双计。每层 conv=221184 B、recurrent=6291456 B；根驻留小计增加 449372160 B 至 493817728 B，完整容量仍 null。所有非容量指标数值不变，根逻辑读写小计增量均为 0，基础权重和其他 storage 不变。
+- 新 JSON 172334683 B，SHA-256 `d3e85db7360c3bf237342eab4c3f4b096218cf4426a62c48dc1767b44e481209`；新 CSV SHA-256 `6a4af0092eedc52e189a4f007c94717ce0e9a1dba0e532be5bb9dc2f9653e2dd`。重复构建 JSON/CSV 与重复导出四文件一致；旧 C3 JSON/CSV、旧 M3 四文件、C4 审计 JSON/CSV 和 M1 Schema 均与历史字节一致。
+- 新 HTML 17944158 B，SHA-256 `34f3981b6ec1afce0d54f2f5064f92a7d0476e7b1aad851806d7eec7eabca653`。现有交付审计核验全字段、展示记录、557 个数据块、23561 个关系及内嵌 JSON/CSV 下载一致；138 个无 Tensor 引用的条件零副本可检索记录保留。结果在本步 `validation/` 的四份 JSON 中。
+- 未运行浏览器、生成截图或读取图像，未宣布人工视觉通过。当前精选 HTML 与原 M3 哈希一致，未自动替换；本步没有修改 schema 字段、产品 CLI 参数、依赖、锁文件、CI、上游资料或显示模板。61 个本地文档链接可解析。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 下一步是“区域访问与导出”：必须覆盖 recurrence 子树及 sibling `recurrent_write`，唯一归属边界访问，并替换既有 A_log/dt_bias 计划；不能直接叠加 C4 recurrence 小计。当前新公式版本只说明第二步容量规则已生效，场景/根节点明确融合访问尚未接入。
+- 容量小计不是完整状态池，也不是自动推导的每步读写。父级范围说明依实际涉及的状态 storage 传播，不给不相关节点附加状态容量。BF16/FP32 只写 storage_dtype，不填满计算精度、激活/index 或全池形状。
+- 全量检查曾发现新增测试把纯参数 A_log 的 known/value=8 误当作 incomplete/known_subtotal=8；修正测试后完整重跑通过，未为满足测试修改既有读取口径。早期检查也捕获并修复新文件长行格式问题；以上均已收尾。
+- `state_copies/` 根下初次构建是修正文案前的中间结果，保留未覆盖；交付以 `final/` 为准。`repeat/` 保存重复生成，`compatibility/` 保存旧路径重建，`validation/` 保存对账。后续第三步另用新目录，不覆盖本步、第一步或历史报告。
+
+---
+
+### 2026-12-07 08:46 | Implement RI 第三步融合区域访问与导出及中断收尾
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按用户“继续执行下一步”及额度中断后续做的要求，完成已采纳 RI 方案第三步“区域访问与导出”。恢复时仅保存了区域规则的两个草稿模块，尚未接入构建与验证；本轮完成严格区域校验、唯一叶节点计费、旧计划替换、全量工程/数值/兼容回归和离线浏览器核验。保留开场已有第一、二步的未提交改动及历史产物。
+
+#### 改动的文件
+
+- `src/model2hardware/access_regions.py` — 内部不可变区域/成员/边界记录与全覆盖编译器。校验实际节点、输入输出、形状、状态别名/格式、范围/owner、外部边界、运行时 index 特例和旧计划替换白名单；拒绝交叠、遗漏、重复计费和无关引用。通过后生成叶节点读写 Metric，不修改 IR 或输入计划，不给父级另加区域总数。
+- `src/model2hardware/kda_access.py` — 从已核验配置/profile/固定来源构造每层 33 个成员与 11 项边界，含同级 `recurrent_write`；参数重新关联头部，读取不含 A_log 填充尾部。index 为具名 runtime buffer，激活/索引宽度不推断；证据保留来源/符号/哈希、区域和计费范围。
+- `resource_analysis.py`、`kimi3.py` — 仅显式新路径编译区域、移除被替换的两个参数访问计划并接入原父级相加；普通 AccessPlan 引用检查及数学指标不变。保留第二步容量规则与旧默认分支。
+- `runtime_profile.py`、`scenarios.py`、`runtime_layout.py` — 当前范围更新为状态/副本及融合边界已接入；明确完整池、激活/index 与区域外物化未知，不再显示第三步尚未接入的过时说明。
+- `tests/test_access_regions.py` — 新增 44 项独立计费/范围/失败/幂等和 R/S 不变性测试；`test_runtime_state.py` / `test_runtime_integration.py` 更新阶段断言，融合读写允许规定变化，区域外和算术保持兼容。
+- `evals/m3/browser_interaction.py` — 针对新 plan 增加六类 KDA 详情文字/原始指标核对与审阅截图；旧计划和合成边界测试不受影响，没有修改显示模板或重算数值。
+- `docs/M2_RUNTIME_INTEGRATION_SPEC.md`、`docs/M2_RUNTIME_BASELINE_SPEC.md`、`docs/M2_MODEL_ANALYSIS_SPEC.md`、`docs/MVP_DEVELOPMENT_PLAN.md`、`docs/DEVELOPMENT.md`、`README.md`、`AGENTS.md` — 更新当前实现、技术验收、命令、未知范围及 RI-A12 定位/截图/哈希审阅入口；保留第一、二步历史记录。
+- `AI_WORKLOG.md` — 追加本条开发记录。不修改 schema、产品 CLI 参数、依赖/锁文件、CI、上游资料或精选预览。
+
+#### 当前状态
+
+三个 RI 实施步骤及 RI-A01～A11 自动化技术核验完成；新产物为 `outputs/m2c5/fused_access/`，离线审阅入口为 `report/report.html`。RI-A12 人工审阅未完成，Reviewer 待指定；自动化不是图形验收或完整 RI 签核。产品继续 `partial/not_verified`、空 `runtime_bindings`，完整池、激活/index、区域外物化/临时峰值与全模型容量/流量未知。M0/M2 全量、M4/M5、HTTP、Profiling 均未因本步而关闭或启动。
+
+#### 验收情况
+
+- `make preflight M0_REPORT_DIR=outputs/m2c5/fused_access/validation/m0`：599 项测试通过（176.80 s，较第二步新增 44 项），Ruff/格式、mypy 33 个源文件、311 个来源哈希及 695 项 M0 核验通过。浏览器脚本单独 Ruff/格式检查通过；差异空白检查通过。
+- 独立小图：已知参数+状态读取 168 B、状态写入 128 B，完整值因激活/index/output 未知仍 null；隔离显式宽度样例 240/144 B，异构宽度 252/192 B。覆盖缺参数、填充尾部、篡改容量、wrong owner/shape/alias、成员/边界缺失、交叠/重复、额外旧计划、profile/source 条件拒绝及失败不部分修改。
+- 真实图：18392 节点、18954 Tensor、18142 storage、98563 条指标；状态/Tensor/storage 与第二步原字段相同，数学指标与旧 C3 相同。69 个融合区域各 33 个叶节点，区域读/写小计合计 437528448 / 434110464 B；根读/写小计 478226304 / 434110464 B，完整值仍 null。根读只比旧 C3 增加 434110464 B 的 state 读取，未重复加 A_log/dt_bias；驻留小计仍 493817728 B。区域外叶节点读写数值不变。记录为 `validation/fused_access_audit.json`。
+- 新 JSON 178157860 B，SHA-256 `01e43606919182ac6d70d0c56b34701536475204721e1fb9e027aa7e25cf06a0`；CSV 73927222 B，SHA-256 `f7ae5583ebae4547ba573431d40b742f52b2f4036b6edd6bf26f5062c4e25d2d`。重复构建、规范化回读及场景一致；旧 C3 JSON/CSV、C4 JSON/CSV、旧 M3 四文件、M1 Schema 字节不变，精选预览校验通过。记录在 `validation/compatibility.json` 和 `roundtrip_and_browser_summary.json`。
+- 新 HTML 19402942 B，SHA-256 `74bf0ee0b5c55c490d3c5e306385c4e7ce3ffb9f651d64fc564fc01b053f2563`；重复导出四文件一致。`audit_delivery.py` 核验 584 个块、23561 条关系、7659 条 evidence、2197 个 view、全字段及内嵌下载字节，记录为 `validation/data_audit.json`。
+- 复用隔离 Playwright 1.56.0，Chromium 141.0.7390.37 / Firefox 142.0.1：真实大图及合成小图 smoke+interaction、隔离边界夹具共 10 份有效通过记录；仅复制 HTML 断网打开，下载匹配、无外部请求或控制台错误。新 KDA 六类详情（池小计、条件零副本、未知 index、sibling 写回、内部零、根小计）文字/原始指标核对通过。生成 52 张截图供 Reviewer，未读取图像或宣布视觉通过。
+- 首次沙箱内浏览器因 socket 权限拒绝启动；经许可在沙箱外运行既有隔离工具完成检查，没有安装/升级产品依赖。初次手工结构对账误把含条件的节点标签也要求与旧 C3 相同；修正对账口径为语义字段不变、单独记录已选条件标签差异后通过，未为满足对账改动产品数据。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 下一步先按接入规格的“浏览器与待人工审阅项”完成 RI-A12。必须审阅新 HTML 哈希，不能沿用旧精选预览的结论；本轮没有自动更新 `previews/`。详细定位、数值对照与截图在规格、本步 `validation/`、`review/`。
+- 区域数值不能等同于 recurrence 子树数值：真实状态写回在 sibling。内部零须同时带区域口径、计费归属和限定说明；不是无计算、无硬件数据移动或实测 HBM 零流量。外部普通 AccessPlan 的引用要求没有放宽。
+- 参数/状态字节来自各自已核验来源，不从 pool 容量推访问，不把 model_dtype 或 `.to(int64)` 当作边界存储宽度。未来补激活/index 或其他区域需先补来源核验/规格，不能为了消除 null 默认 BF16/int64。
+- Q01～Q05 和 M4 需求反推/预算、完整 kernel/collective 绑定仍独立推进。本批没有将 Token/s 换成预测时延，也没有改变旧默认计划、schema 或独立 C4 审计边界。
+
+---

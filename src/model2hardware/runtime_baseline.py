@@ -1,23 +1,23 @@
 """Accepted runtime choices and read-only KDA audits, not a product contract.
 
 This deliberately does not change Scenario, build-kimi3, or existing IR metrics.
-Developer inputs/reports remain separate until the runtime interface is reviewed.
+The shared profile loader also serves explicit product plans; this audit stays read-only.
 """
 
-import hashlib
-from dataclasses import dataclass
 from math import prod
 from pathlib import Path
 from typing import Any
 
-from model2hardware.checkpoint import unique_json
 from model2hardware.contracts import Artifact
 from model2hardware.kimi3 import _check_scenario, _layer_kinds
 from model2hardware.runtime_layout import kda_recurrence_boundary
-from model2hardware.scenarios import MODEL_COMMIT
+from model2hardware.runtime_profile import APPROVED_SETTINGS as APPROVED_SETTINGS
+from model2hardware.runtime_profile import DEFAULT_PROFILE as DEFAULT_PROFILE
+from model2hardware.runtime_profile import PROFILE_ID as PROFILE_ID
+from model2hardware.runtime_profile import RuntimeBaseline as RuntimeBaseline
+from model2hardware.runtime_profile import load_runtime_baseline as load_runtime_baseline
 from model2hardware.snapshots import (
     DEFAULT_MANIFEST,
-    RUNTIME_COMMIT,
     RUNTIME_KDA,
     RUNTIME_RECURRENCE,
     RUNTIME_STATES,
@@ -25,94 +25,7 @@ from model2hardware.snapshots import (
     load_kimi3_sources,
 )
 
-PROFILE_ID = "kimi3.decode.unsharded.bf16_kda_fp32.v1"
-DEFAULT_PROFILE = Path("evals/m2/kimi3_runtime_baseline.json")
 SPEC = "docs/M2_RUNTIME_BASELINE_SPEC.md"
-APPROVED_SETTINGS: dict[str, str | int | bool | None] = {
-    "tensor_parallel_size": 1,
-    "pipeline_parallel_size": 1,
-    "data_parallel_size": 1,
-    "decode_context_parallel_size": 1,
-    "prefill_context_parallel_size": 1,
-    "enable_expert_parallel": False,
-    "enable_sequence_parallel": False,
-    "decode_backend": "auto",
-    "model_dtype": "bfloat16",
-    "expert_quantization": "compressed-tensors/mxfp4-pack-quantized",
-    "expert_weight_bits": 4,
-    "expert_group_size": 32,
-    "expert_scale_bits": 8,
-    "kda_decode_backend": "triton",
-    "speculative_config": None,
-    "num_spec": 0,
-    "kda_spec_decode_backend": "native",
-    "kda_prefill_backend": "triton",
-    "mamba_cache_dtype": "bfloat16",
-    "mamba_ssm_cache_dtype": "float32",
-    "VLLM_SSM_CONV_STATE_LAYOUT": "SD",
-    "cache_dtype": "bfloat16",
-    "special_parameter_dtype_policy": "source_explicit_fp32",
-    "compute_dtype_policy": "per_operator_evidence",
-    "accumulation_dtype_policy": "per_operator_evidence",
-    "enable_prefix_caching": False,
-    "mamba_cache_mode": "none",
-    "use_kda_recoverssm": False,
-    "use_replayssm": False,
-    "weight_residency": "one_unsharded_text_copy_all_experts",
-    "weight_offload": "none",
-    "state_capacity_scope": "active_request_payload_only",
-    "logical_access_policy": "once_per_verified_fused_boundary",
-    "mla_attention_backend": None,
-    "moe_backend": None,
-    "cache_block_size": None,
-    "state_pool_slots": None,
-    "state_index_dtype": None,
-}
-
-
-@dataclass(frozen=True)
-class RuntimeBaseline:
-    """Internal immutable configuration. No permissive defaults or backend fallback."""
-
-    sha256: str
-    settings: tuple[tuple[str, str | int | bool | None], ...]
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "profile_id": PROFILE_ID,
-            "model_commit": MODEL_COMMIT,
-            "runtime_commit": RUNTIME_COMMIT,
-            "settings": dict(self.settings),
-        }
-
-
-def load_runtime_baseline(path: Path = DEFAULT_PROFILE) -> RuntimeBaseline:
-    with path.open("rb") as stream:
-        raw = stream.read(16 * 1024 + 1)
-    if len(raw) > 16 * 1024:
-        raise ValueError("runtime baseline exceeds input limit")
-    supplied = unique_json(raw)
-    if not isinstance(supplied, dict) or set(supplied) != {
-        "profile_id",
-        "model_commit",
-        "runtime_commit",
-        "settings",
-    }:
-        raise ValueError("invalid runtime baseline fields")
-    for name, expected in (
-        ("profile_id", PROFILE_ID),
-        ("model_commit", MODEL_COMMIT),
-        ("runtime_commit", RUNTIME_COMMIT),
-    ):
-        if supplied[name] != expected:
-            raise ValueError("runtime baseline identity is not approved")
-    settings = supplied["settings"]
-    if not isinstance(settings, dict) or set(settings) != set(APPROVED_SETTINGS):
-        raise ValueError("runtime baseline requires exactly the approved settings")
-    for name, value in APPROVED_SETTINGS.items():
-        if type(settings[name]) is not type(value) or settings[name] != value:
-            raise ValueError(f"runtime baseline setting differs from approved value: {name}")
-    return RuntimeBaseline(hashlib.sha256(raw).hexdigest(), tuple(sorted(settings.items())))
 
 
 def _total(accesses: list[dict[str, Any]]) -> dict[str, Any]:

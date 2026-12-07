@@ -1,4 +1,4 @@
-"""M3 B/C functional checks in isolated Playwright; never pixel/visual acceptance."""
+"""M3/RI functional checks in isolated Playwright; never pixel/visual acceptance."""
 
 import argparse
 import json
@@ -262,6 +262,58 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 page.screenshot(path=str(screenshot_dir / filename))
                 item["screenshot"] = filename
             result["review_details"].append(item)
+    if artifact["scenario"]["analysis_plan"].endswith(".kda_baseline_v1"):
+        # Delivery checks only: arithmetic is independently tested outside the browser.
+        # Inspect classified UI text as well as the lossless machine-readable record.
+        state = next(
+            s for s in artifact["ir"]["storages"] if s["id"].endswith(".recurrent.storage")
+        )
+        attention = state["id"].removesuffix(".recurrent.storage")
+        recurrence = attention + ".recurrence"
+        metrics = {(r["node_id"], r["name"]): r["metric"] for r in artifact["analysis"]["metrics"]}
+        samples = [
+            ("storage", state["id"], ["总量未知；已知小计", "完整池"]),
+            (
+                "storage",
+                attention + ".convolution.runtime.decode_weight",
+                ["0 B", "不分配"],
+            ),
+            (
+                "node",
+                recurrence + ".state_float",
+                ["state_indices", "总量未知；已知小计", "不是 HBM", "region="],
+            ),
+            ("node", attention + ".recurrent_write", ["region=", "不是 HBM"]),
+            ("node", recurrence + ".update", ["0 B", "融合边界口径下无独立物化/访问"]),
+            ("node", root, ["总量未知；已知小计", "完整池"]),
+        ]
+        result["kda_boundary_checks"] = []
+        for number, (kind, key, expected) in enumerate(samples):
+            shown = inspect(kind, key)
+            content = page.locator("#detail-content")
+            content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")
+            text = content.inner_text()
+            for value in expected:
+                assert value in text, (key, value)
+            if kind == "node":
+                for name in ("resident_capacity", "logical_read", "logical_write"):
+                    metric = metrics[(key, name)]
+                    shown_metric = next(r["metric"] for r in shown["metrics"] if r["name"] == name)
+                    for field in ("value", "known_subtotal"):
+                        value = metric[field]
+                        assert shown_metric[field] == (None if value is None else str(value))
+                        if value is not None:
+                            assert f"{value} B" in text, (key, name)
+                    assert shown_metric["status"] == metric["status"]
+            else:
+                assert shown["storage"]["capacity"]["status"] in {"known", "incomplete"}
+            item = {"kind": kind, "id": key, "checked_text": expected}
+            if screenshot_dir:
+                filename = f"{browser_name}-kda-{number:02}.png"
+                content.screenshot(path=str(screenshot_dir / filename))
+                item["screenshot"] = filename
+            result["kda_boundary_checks"].append(item)
+        assert artifact["runtime_bindings"] == []
     if (artifact["analysis"] or {}).get("formula_version") == "synthetic-ui-test":
         # Independent expected values, not derived by parsing the rendered metric JSON.
         inspect("node", "matmul")

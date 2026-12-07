@@ -5,9 +5,18 @@ import json
 from pathlib import Path
 
 from model2hardware.contracts import Evidence, KnownText, Scenario
+from model2hardware.runtime_profile import (
+    INTEGRATION_SPEC,
+    KDA_ANALYSIS_PLAN,
+    KDA_INTEGRATION_SCOPE,
+    PROFILE_ID,
+    RuntimeBaseline,
+    load_runtime_baseline,
+)
+from model2hardware.source_ids import MODEL_COMMIT as MODEL_COMMIT
+from model2hardware.source_ids import MODEL_REPOSITORY as MODEL_REPOSITORY
+from model2hardware.source_ids import RUNTIME_COMMIT
 
-MODEL_REPOSITORY = "moonshotai/Kimi-K3"
-MODEL_COMMIT = "c7945ea0e737dcaddd22c68ddb7639b1407c081c"
 CONFIG_SHA256 = "9710e121a58d03ac92c8d6da287a19541994319afbbe6d6202af001ffd379213"
 ANALYSIS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla"
 DEFAULT_HISTORY_TOKENS = 4096
@@ -35,8 +44,28 @@ def make_kimi3_decode_scenario(
     sources_root: Path,
     target_tokens_per_second: float,
     history_tokens: int = DEFAULT_HISTORY_TOKENS,
+    runtime_profile_path: Path | None = None,
 ) -> Scenario:
     """Build the selected scenario; rate is required and unresolved formats stay unknown."""
+    profile = (
+        load_runtime_baseline(runtime_profile_path) if runtime_profile_path is not None else None
+    )
+    return _make_kimi3_decode_scenario(
+        sources_root=sources_root,
+        target_tokens_per_second=target_tokens_per_second,
+        history_tokens=history_tokens,
+        runtime_profile=profile,
+    )
+
+
+def _make_kimi3_decode_scenario(
+    *,
+    sources_root: Path,
+    target_tokens_per_second: float,
+    history_tokens: int = DEFAULT_HISTORY_TOKENS,
+    runtime_profile: RuntimeBaseline | None = None,
+) -> Scenario:
+    """Internal path sharing one already verified profile with the builder."""
     max_sequence_tokens = _read_fixed_text_limit(sources_root)
     unknown_formats = {
         name: KnownText(value=None, reason=reason)
@@ -49,7 +78,7 @@ def make_kimi3_decode_scenario(
             "parallelism": "尚未指定运行时并行参数，不给出确定 collective。",
         }.items()
     }
-    return Scenario(
+    scenario = Scenario(
         id="kimi3.decode.baseline",
         phase="decode",
         batch_size=1,
@@ -86,4 +115,63 @@ def make_kimi3_decode_scenario(
                 ],
             ),
         ],
+    )
+    if runtime_profile is not None:
+        _apply_profile(scenario, runtime_profile)
+    return scenario
+
+
+def _apply_profile(scenario: Scenario, profile: RuntimeBaseline) -> None:
+    """Normalize only selected conditions, never infer tensor/storage precision."""
+    renames = {
+        "mamba_cache_dtype": "kda_conv_state_dtype",
+        "mamba_ssm_cache_dtype": "kda_recurrent_state_dtype",
+        "VLLM_SSM_CONV_STATE_LAYOUT": "kda_conv_state_layout",
+        "cache_dtype": "mla_cache_dtype",
+    }
+    unknowns = {
+        "mla_attention_backend": "Q01: MLA backend 的适用路径尚未核验。",
+        "moe_backend": "Q02: MoE backend 的适用路径尚未核验。",
+        "cache_block_size": "Q03: cache block size 尚未核验。",
+        "state_pool_slots": "Q03: 完整状态池槽数尚未核验。",
+        "state_index_dtype": "Q03: 状态索引的存储格式尚未核验。",
+    }
+    for name, value in profile.settings:
+        key = renames.get(name, name)
+        if name == "speculative_config":
+            normalized = KnownText(value="disabled", reason=None)
+        elif value is None:
+            normalized = KnownText(value=None, reason=unknowns[name])
+        else:
+            text = str(value).lower() if isinstance(value, bool) else str(value)
+            normalized = KnownText(value=text, reason=None)
+        scenario.formats_and_conditions[key] = normalized
+    for name, value in {
+        "runtime_profile": PROFILE_ID,
+        "runtime_profile_sha256": profile.sha256,
+        "runtime_profile_model_commit": MODEL_COMMIT,
+        "runtime_profile_runtime_commit": RUNTIME_COMMIT,
+        "kda_state_slot_policy": "valid_positive_active_slot",
+        "parallelism": "TP=PP=DP=DCP=PCP=1;EP=SP=false",
+    }.items():
+        scenario.formats_and_conditions[name] = KnownText(value=value, reason=None)
+    scenario.formats_and_conditions["kda_state_dtype"] = KnownText(
+        value=None,
+        reason=(
+            "卷积状态与递推状态采用不同格式；"
+            "分别查看 kda_conv_state_dtype 和 kda_recurrent_state_dtype。"
+        ),
+    )
+    scenario.analysis_plan = KDA_ANALYSIS_PLAN
+    scenario.evidence.append(
+        Evidence(
+            status="conditional",
+            reference=INTEGRATION_SPEC + "#profile-输入与场景条件",
+            explanation=f"显式采纳 R01～R13；profile={PROFILE_ID}；SHA-256={profile.sha256}。",
+            assumptions=[
+                f"固定模型 commit={MODEL_COMMIT}；vLLM v0.34.0 commit={RUNTIME_COMMIT}。",
+                "单请求单步非投机 Decode、TP=1、有效正状态槽；不是完整部署配置。",
+                KDA_INTEGRATION_SCOPE,
+            ],
+        )
     )

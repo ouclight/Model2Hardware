@@ -97,9 +97,19 @@ def kda_recurrence_boundary(
 
 
 def plan_kimi3_runtime(
-    ir: WorkloadIR, config: dict[str, Any], runtime_urls: dict[str, str]
+    ir: WorkloadIR,
+    config: dict[str, Any],
+    runtime_urls: dict[str, str],
+    *,
+    configuration_selected: bool = False,
 ) -> RuntimePlan:
     """Attach evidence, retain conditional copies, and register only justified plans."""
+    # Capacity rules are applied separately after this plan; accesses stay conservative.
+    unresolved = (
+        "KDA 基线条件已选择；区域外激活格式/物化仍待核验，recurrence 另由区域校验器计费。"
+        if configuration_selected
+        else UNRESOLVED
+    )
     nodes = {n.id: n for n in ir.nodes}
     tensors = {t.id: t for t in ir.tensors}
     storages = {s.id: s for s in ir.storages}
@@ -153,7 +163,11 @@ def plan_kimi3_runtime(
 
     def extra(node: str, suffix: str, shape: list[int], description: str) -> None:
         storage_id = node + ".runtime." + suffix
-        reason = "未指定 Decode/spec backend，额外副本是否分配未知；原参数仍保留。"
+        reason = (
+            "Decode=triton/spec=native 已选择；由独立状态/副本规则核算容量，原参数仍保留。"
+            if configuration_selected
+            else "未指定 Decode/spec backend，额外副本是否分配未知；原参数仍保留。"
+        )
         capacity = metric(None, "B", "F-C-CONV-COPY-1", reason)
         capacity.formula_ref = SPEC + "/F-C-CONV-COPY-1"
         capacity.evidence.reference = runtime_urls[RUNTIME_KDA]
@@ -192,7 +206,7 @@ def plan_kimi3_runtime(
             else Access(weight, None, "checkpoint 绑定/显式 FP32 runtime 参数尚未核验")
         ]
         reads.extend(
-            Access(t.id, None, UNRESOLVED)
+            Access(t.id, None, unresolved)
             for t in ir.tensors
             if node in t.consumers and t.id != weight
         )
@@ -203,7 +217,7 @@ def plan_kimi3_runtime(
             POLICY,
             runtime_urls[RUNTIME_KDA],
             tuple(reads),
-            (Access(outputs[0], None, UNRESOLVED),),
+            (Access(outputs[0], None, unresolved),),
         )
 
     h = config["linear_attn_config"]["num_heads"]
@@ -244,7 +258,11 @@ def plan_kimi3_runtime(
                 "Triton 分配 packed_conv_out；x.to(conv_state.dtype) 可能复制；"
                 "窗口/SiLU 内部量不各自收费。"
                 "融合 CUDA/FlashInfer 路径不经过该独立卷积输出，不能跨分支假定相同物化。",
-                "具体 decode backend、激活/conv dtype、有效 slot 未指定",
+                (
+                    "Decode=triton、conv=BF16、有效正 slot 已选择；激活格式/转换物化仍待核验"
+                    if configuration_selected
+                    else "具体 decode backend、激活/conv dtype、有效 slot 未指定"
+                ),
                 RUNTIME_KDA,
             )
             layout(
@@ -253,7 +271,12 @@ def plan_kimi3_runtime(
                 "recurrent 每 slot [local_H,D,D]、内部轴连续；conv 每 slot DS=[3*local_H*D,W-1]"
                 "或 SD=[W-1,3*local_H*D]。pool 大小不等于 B；"
                 "auto recurrence FP32 不等于已选择 auto。",
-                "TP、conv layout、mamba cache/SSM dtype、pool/slot 分配待指定；无投机步",
+                (
+                    "TP=1、conv=SD/BF16、SSM=FP32、有效正 slot 已选择；"
+                    "活动 slot 布局/容量由独立状态规则核算，完整池分配仍未知"
+                    if configuration_selected
+                    else "TP、conv layout、mamba cache/SSM dtype、pool/slot 分配待指定；无投机步"
+                ),
                 RUNTIME_STATES,
             )
             layout(
@@ -261,7 +284,13 @@ def plan_kimi3_runtime(
                 "conditional_fusion",
                 "Triton packed recurrence 在单 kernel 内归一化、门控、递推并原地更新 state；"
                 "FP32 运算中间量不独立写回。输出 norm 在该区域外，可能原地或非原地。",
-                "仅 kda_decode_backend=triton、纯单步非投机 Decode、有效正 slot 时适用；尚未选择",
+                (
+                    "Triton、单步非投机 Decode、有效正 slot 已选择；"
+                    "仅在区域覆盖校验通过后按融合边界计费；唯一归属及未知项见叶节点指标"
+                    if configuration_selected
+                    else "仅 kda_decode_backend=triton、纯单步非投机 Decode、"
+                    "有效正 slot 时适用；尚未选择"
+                ),
                 RUNTIME_RECURRENCE,
             )
             boundary = kda_recurrence_boundary(h, d)
@@ -293,7 +322,13 @@ def plan_kimi3_runtime(
                 "融合 q-concat/cache-insert 写当前 token，不复制整个 S+1 缓存；"
                 "query 可能 quantize 后再转回。fp8_ds_mla 的 state_content_bytes=656 是特殊布局，"
                 "不可套用 latent 元素数乘统一 dtype；普通 fp8 cache view 也不等于一次复制。",
-                "cache dtype、attention backend、TP/DCP、block_size、pool/slot/scale 待指定",
+                (
+                    "MLA cache=BF16、TP/DCP=1 已选择；"
+                    "attention backend、block_size、pool/slot/scale 和实际布局仍待核验"
+                    if configuration_selected
+                    else "cache dtype、attention backend、TP/DCP、"
+                    "block_size、pool/slot/scale 待指定"
+                ),
                 RUNTIME_MLA,
             )
         moe = i >= config["first_k_dense_replace"] and i % config["moe_layer_freq"] == 0
@@ -304,7 +339,11 @@ def plan_kimi3_runtime(
                 "router 与 latent down projection 可重叠；"
                 "MegaMoE/其他后端的路由、专家 packed/scale "
                 "重排、padding 和合并不同；不能将动态 gather 看作全 bank 复制。",
-                "moe_backend、EP/TP、量化方法、融合/分发实现未指定",
+                (
+                    "TP=1、EP=false 和专家量化条件已选择；MoE backend/融合与分发布局待核验"
+                    if configuration_selected
+                    else "moe_backend、EP/TP、量化方法、融合/分发实现未指定"
+                ),
                 RUNTIME_MODEL,
             )
         layout(
@@ -352,7 +391,11 @@ def plan_kimi3_runtime(
         "conditional_boundaries": boundaries,
         "resident_extra_owners": {node: sorted(ids) for node, ids in sorted(extras.items())},
         "remaining": [
-            "未选择 backend/dtype/TP/EP，不自动激活条件计划",
+            (
+                "已选择 KDA profile；状态/副本与 recurrence 访问由独立规则及区域校验器核算"
+                if configuration_selected
+                else "未选择 backend/dtype/TP/EP，不自动激活条件计划"
+            ),
             "投影/专家权重实际布局与激活格式，外部 norm eps 和输出处理仍待核验",
             "cache/state pool、寻址、临时物化生命周期和完整读写未闭合",
         ],

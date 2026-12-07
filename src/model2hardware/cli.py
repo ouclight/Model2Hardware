@@ -12,8 +12,9 @@ from model2hardware import __version__
 from model2hardware.contracts import Artifact
 from model2hardware.devices import empty_catalog, recommend
 from model2hardware.exports import nodes_csv
-from model2hardware.kimi3 import build_kimi3_decode
-from model2hardware.scenarios import DEFAULT_HISTORY_TOKENS, make_kimi3_decode_scenario
+from model2hardware.kimi3 import _build_kimi3_decode
+from model2hardware.runtime_profile import load_runtime_baseline
+from model2hardware.scenarios import DEFAULT_HISTORY_TOKENS, _make_kimi3_decode_scenario
 from model2hardware.snapshots import DEFAULT_MANIFEST
 
 # M2 C per-node metrics make the full artifact approximately 160 MiB.
@@ -89,6 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     scenario.add_argument("--history-tokens", type=int, default=DEFAULT_HISTORY_TOKENS)
     scenario.add_argument("--sources-root", type=Path, default=Path("sources"))
     scenario.add_argument("--output", type=Path)
+    scenario.add_argument("--runtime-profile", type=Path, help="explicit approved KDA profile")
     build = commands.add_parser("build-kimi3", help="build the partial M2 KIMI Decode artifact")
     build.add_argument("--target-tokens-per-second", type=float, required=True)
     build.add_argument("--history-tokens", type=int, default=DEFAULT_HISTORY_TOKENS)
@@ -96,8 +98,14 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     build.add_argument("--output", type=Path)
     build.add_argument("--nodes-csv", type=Path)
+    build.add_argument("--runtime-profile", type=Path, help="explicit approved KDA profile")
     args = parser.parse_args(argv)
     try:
+        profile = (
+            load_runtime_baseline(args.runtime_profile)
+            if args.command in {"scenario", "build-kimi3"} and args.runtime_profile is not None
+            else None
+        )
         if args.command == "build-kimi3":
             if (
                 args.output is not None
@@ -105,15 +113,21 @@ def main(argv: list[str] | None = None) -> int:
                 and args.output.resolve() == args.nodes_csv.resolve()
             ):
                 raise ValueError("JSON and CSV need different output paths")
-            selected = make_kimi3_decode_scenario(
+            selected = _make_kimi3_decode_scenario(
                 sources_root=args.sources_root,
                 target_tokens_per_second=args.target_tokens_per_second,
                 history_tokens=args.history_tokens,
+                runtime_profile=profile,
             )
-            artifact = build_kimi3_decode(
-                selected, sources_root=args.sources_root, manifest_path=args.manifest
+            artifact = _build_kimi3_decode(
+                selected,
+                sources_root=args.sources_root,
+                manifest_path=args.manifest,
+                runtime_profile=profile,
             )
             content = json_text(artifact.model_dump(mode="json"))
+            if len(content.encode("utf-8")) > MAX_INPUT_BYTES:
+                raise ValueError("generated artifact exceeds the configured byte limit")
             if args.output is None:
                 print(content, end="")
             else:
@@ -157,10 +171,11 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "schema":
                 payload = Artifact.model_json_schema()
             elif args.command == "scenario":
-                selected = make_kimi3_decode_scenario(
+                selected = _make_kimi3_decode_scenario(
                     sources_root=args.sources_root,
                     target_tokens_per_second=args.target_tokens_per_second,
                     history_tokens=args.history_tokens,
+                    runtime_profile=profile,
                 )
                 payload = selected.model_dump(mode="json")
             else:
