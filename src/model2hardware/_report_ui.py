@@ -171,6 +171,7 @@ svg g[data-node-id], svg g[data-node-id]:focus, svg g[data-node-id]:focus-visibl
 svg g.related rect.node-card { stroke: var(--accent-ink); }
 svg line.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
 svg line.dimmed { opacity: .16; }
+svg line.module-edge:not(.related):not(.dimmed) { opacity: .55; }
 .detail-summary { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface-2); padding: 10px 12px; margin-bottom: 10px; }
 .detail-summary h2 { margin: 0 0 2px; font-size: 15px; }
@@ -266,9 +267,9 @@ HTML_BODY = """
 <option value="resident_capacity">驻留容量</option><option value="logical_read">逻辑读取</option>
 <option value="logical_write">逻辑写入</option><option value="allocated_budget">分配预算</option>
 </select></label>
-<label>边 <select id="edge-filter"><option value="focus">焦点边</option>
-<option value="all">全部</option><option value="data">数据</option>
-<option value="control">控制</option>
+<label>边 <select id="edge-filter"><option value="module">模块边</option>
+<option value="focus">焦点边</option><option value="all">全部</option>
+<option value="data">数据</option><option value="control">控制</option>
 </select></label></div>
 <p id="filter-notice" class="muted"></p>
 <p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
@@ -670,7 +671,7 @@ UI_SCRIPT = r"""
     });
     var chosen = lines.filter(function (line) {
       var edge = currentView.edges[Number(line.getAttribute("data-edge-index"))];
-      if (mode === "all") return true;
+      if (mode === "module" || mode === "all") return true;
       if (mode === "data" || mode === "control") return edge.kind === mode;
       if (selectedInView) return edge.before === selected || edge.after === selected;
       var a = visible.positions[edge.before], b = visible.positions[edge.after];
@@ -679,10 +680,15 @@ UI_SCRIPT = r"""
     // Focus mode is intentionally sparse: 24 drawn edges, full list below.
     if (mode === "focus" && chosen.length > 24) chosen = chosen.slice(0, 24);
     var shown = new Set(chosen);
-    lines.forEach(function (line) { line.style.display = shown.has(line) ? "" : "none"; });
-    var labels = {focus: "焦点边", all: "全部", data: "数据", control: "控制"};
+    lines.forEach(function (line) {
+      line.style.display = shown.has(line) ? "" : "none";
+      line.classList.toggle("module-edge", mode === "module");
+    });
+    var labels = {module: "模块边", focus: "焦点边", all: "全部", data: "数据",
+      control: "控制"};
     say("edge-notice", "当前显示 " + chosen.length + " 条合并边（边模式：" +
-      (labels[mode] || mode) + (mode === "focus" ? "；最多 24 条" : "") + "）；隐藏 " +
+      (labels[mode] || mode) + (mode === "focus" ? "；最多 24 条" : "") +
+      (mode === "module" ? "；保留模块前后依赖" : "") + "）；隐藏 " +
       (lines.length - chosen.length) + " 条；完整列表共 " + currentView.edges.length +
       " 条，含筛选隐藏及页外关系。" +
       (currentView.projection_cycle ? "投影成环，网格回退，不删边。" : "确定竖向分层布局。"));
@@ -848,7 +854,7 @@ UI_SCRIPT = r"""
     // Reserve a history slot before rendering so intermediate selection updates cannot overwrite
     // the previous entry.
     history = history.slice(0, position + 1); history.push(null); historyPosition++;
-    zoom = 1; el("status-filter").value = "all"; el("edge-filter").value = "focus";
+    zoom = 1; el("status-filter").value = "all"; el("edge-filter").value = "module";
     await render(id, requestedPage); setZoom(1, 0, 0);
     if (selectedItem) await inspect(selectedItem.kind, selectedItem.id);
     remember(); historyButtons();
@@ -858,7 +864,7 @@ UI_SCRIPT = r"""
     remember(); historyPosition += delta;
     var saved = history[historyPosition];
     el("status-filter").value = saved.filter; el("metric-select").value = saved.metric;
-    el("edge-filter").value = saved.edge || "focus";
+    el("edge-filter").value = saved.edge || "module";
     await render(saved.id, saved.page);
     if (saved.selection) await inspect(saved.selection.kind, saved.selection.id, false);
     setZoom(saved.zoom, saved.left, saved.top); remember(); historyButtons();

@@ -2915,3 +2915,40 @@ P1 第二批完成；`outputs/ui-comparison/candidate-p1-2.html` 已导出。分
 
 ---
 
+
+### 2026-12-07 | Keep module-to-module edges by default
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求“模块间的边还是需要保留，展示前后依赖关系”，把默认边模式从“焦点边”改为“模块边”：默认保留全部模块前后依赖（Chrome 实测 600 条），选中节点时高亮相关边、淡化其他边；焦点边保留为可选降噪模式（最多 24 条）。小地图已移除，层类型跳转保留。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `edge-filter` 增加默认 `module`；`applyEdgeFocus` 模块边全保留并加 `.module-edge` 淡化样式；焦点边保留 24 条上限；导航/历史默认 module。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 更新默认模块边、焦点边可选、最终 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+最终 P1 candidate：`outputs/ui-comparison/candidate-p1-3e.html`，19,432,702 B，SHA-256 `2f250a5f…`。分组概览/折叠、正交边路由/绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：606 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：模块边 600 条；选中节点仍 600 条但高亮相关/淡化其他；焦点边 24 条；层类型跳转 Layer 1；无控制台错误。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 用户明确要求模块前后依赖必须可见，不能再默认只显示 24 条；默认 `module` 模式保留全部 600 条。
+- “焦点边”仍是可选模式，用于密集时降噪；不是默认。
+- 模块边用 `opacity:.55` 淡化；选中节点的相关边高亮、其他边 dim 到 .16，仍可见但退后。
+- 若 600 条仍太乱，下一步应做正交边路由/绕障或边聚合，而不是再次隐藏模块边。
+- 下一步：分组概览/折叠、正交边路由/绕障、完整人工图审。
+
+---
+
