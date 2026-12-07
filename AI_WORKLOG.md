@@ -3027,3 +3027,39 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+
+### 2026-12-07 | Implement 分组概览/折叠与层类型过滤
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+新增分组概览/折叠：`overview-toggle` 按层类型显示概览卡（KDA+dense/KDA+MoE/MLA+MoE/其他模块），点击展开为对应层类型过滤；新增 `layer-filter` 可直接筛选。概览计数仅导航，不合成指标。修复画布拖拽拦截概览卡/路径点击的问题（`pointerdown` 忽略 `g[data-overview-type]` 与 `path.edge`）。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `overview-toggle`、`layer-filter`、`drawOverview`、`matchesLayer`；概览卡点击/键盘展开；画布拖拽排除概览卡与 path.edge；快照/历史保存层过滤与概览状态。
+- `tests/test_report_ui.py` — 必选控件加入 `layer-filter`、`overview-toggle`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-6b.html`，19,447,543 B，SHA-256 `754abef7…`。复杂绕障与完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：4 个概览组（其他模块 7 / KDA+dense 1 / KDA+MoE 68 / MLA+MoE 24）；点击 KDA+MoE 后过滤为 75 个节点（68 层 + 7 模块）；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 概览卡只显示计数，不合成指标，不改变原始层顺序；点击后是层类型过滤，不是数值汇总。
+- 概览模式不画边；展开后恢复模块边与正交路径。
+- 画布拖拽必须排除 `g[data-overview-type]` 和 `path.edge`，否则点击会被拖拽吞掉；已修复。
+- 下一步：复杂绕障、完整人工图审；不要再用“隐藏模块边”解决密度问题。
+
+---
+

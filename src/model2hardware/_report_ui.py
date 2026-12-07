@@ -298,7 +298,9 @@ HTML_BODY = """
 <label>边 <select id="edge-filter"><option value="module">模块边</option>
 <option value="focus">焦点边</option><option value="all">全部</option>
 <option value="data">数据</option><option value="control">控制</option>
-</select></label></div>
+</select></label>
+<label>层 <select id="layer-filter"><option value="all">全部层</option></select></label>
+<button id="overview-toggle" disabled>概览</button></div>
 <p id="filter-notice" class="muted"></p>
 <p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
 入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。拖动空白处平移，Ctrl+滚轮缩放。</p>
@@ -331,6 +333,7 @@ UI_SCRIPT = r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
   var zoom = 1, graphWidth = 600, graphHeight = 200, history = [], historyPosition = -1;
   var selection = null, detailReturnFocus = null, splitterState = null;
+  var overviewMode = false;
   var listGenerations = new WeakMap();
   var metricNames = {
     macs: "乘累加 MAC", flops: "浮点运算 FLOPs", special_operations: "特殊操作",
@@ -691,7 +694,7 @@ UI_SCRIPT = r"""
     });
   }
   function applyEdgeFocus() {
-    if (!currentView) return;
+    if (!currentView || overviewMode) return;
     var mode = el("edge-filter").value, visible = currentView.pages[page];
     var selectedInView = selected &&
       Object.prototype.hasOwnProperty.call(visible.positions, selected);
@@ -727,7 +730,8 @@ UI_SCRIPT = r"""
     return {id: current, page: page, selection: selection, zoom: zoom,
       left: el("canvas").scrollLeft, top: el("canvas").scrollTop,
       filter: el("status-filter").value, metric: el("metric-select").value,
-      edge: el("edge-filter").value};
+      edge: el("edge-filter").value, layer: el("layer-filter").value,
+      overview: overviewMode};
   }
   function remember() { if (historyPosition >= 0) history[historyPosition] = snapshot(); }
   function historyButtons() {
@@ -761,6 +765,13 @@ UI_SCRIPT = r"""
     if (filter === "unsupported") return value.node.support === "unsupported";
     return value.metrics.some(function (metric) { return metric.metric.status === filter; });
   }
+  function matchesLayer(value) {
+    var filter = el("layer-filter").value, nav = value.navigation;
+    if (filter === "all") return true;
+    if (filter === "其他模块") return nav.kind !== "layer_group";
+    if (nav.kind !== "layer_group") return true;
+    return layerType(nav.label) === filter;
+  }
   function cardMetric(value) {
     var name = el("metric-select").value;
     var metrics = value.metrics.filter(function (metric) { return metric.name === name; });
@@ -786,9 +797,72 @@ UI_SCRIPT = r"""
       else row.appendChild(element("p", "控制原因：" + relation.reason));
     }); highlight(); applyEdgeFocus();
   }
+  function drawOverview() {
+    var graph = el("graph"), groups = {}, order = [];
+    clear(graph);
+    visibleNodes.forEach(function (pair) {
+      var value = pair[1], nav = value.navigation;
+      var type = nav.kind === "layer_group" ? layerType(nav.label) : "其他模块";
+      if (!groups[type]) {
+        groups[type] = {type: type, count: 0, first: pair[0]}; order.push(type);
+      }
+      groups[type].count++;
+    });
+    if (!order.length) {
+      graphWidth = 600; graphHeight = 100;
+      graph.setAttribute("viewBox", "0 0 " + graphWidth + " " + graphHeight);
+      graph.appendChild(svg("text", {x: 10, y: 30}, "当前层级没有可分组子项"));
+      setZoom(zoom); return;
+    }
+    var columns = 2, cardW = 300, cardH = 80;
+    graphWidth = 40 + columns * 340;
+    graphHeight = 70 + Math.ceil(order.length / columns) * 120;
+    graph.setAttribute("viewBox", "0 0 " + graphWidth + " " + graphHeight);
+    graph.appendChild(svg("text", {x: 10, y: 24},
+      "分组概览：按层类型汇总；计数仅导航，不表示执行顺序"));
+    order.forEach(function (type, index) {
+      var info = groups[type], x = 40 + 340 * (index % columns),
+        y = 70 + 120 * Math.floor(index / columns);
+      var family = type.indexOf("KDA") >= 0 || type.indexOf("MLA") >= 0 ? "attention" : "structure";
+      var group = svg("g", {tabindex: 0, role: "button",
+        "aria-label": type + "，" + info.count + " 项", "data-overview-type": type});
+      group.appendChild(svg("rect", {x: x, y: y, width: cardW, height: cardH, rx: 8,
+        "class": "node-card represented family-" + family}));
+      group.appendChild(svg("rect", {x: x, y: y, width: 4, height: cardH, rx: 3,
+        "class": "node-stripe family-" + family}));
+      group.appendChild(svg("text", {x: x + 12, y: y + 24, "class": "node-title"}, type));
+      group.appendChild(svg("text", {x: x + 12, y: y + 44, "class": "node-meta"},
+        info.count + " 项 · 点击展开"));
+      group.appendChild(svg("text", {x: x + 12, y: y + 64, "class": "node-metric"},
+        "仅导航分组，不合成指标"));
+      group.addEventListener("click", function () {
+        run(function () {
+          el("layer-filter").value = type; overviewMode = false;
+          el("overview-toggle").textContent = "概览"; return drawGraph();
+        });
+      });
+      group.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          run(function () {
+            el("layer-filter").value = type; overviewMode = false;
+            el("overview-toggle").textContent = "概览"; return drawGraph();
+          });
+        }
+      });
+      graph.appendChild(group);
+    });
+    setZoom(zoom);
+    say("filter-notice", "概览模式：按层类型分组；点击分组展开对应层。");
+    say("edge-notice", "概览模式不绘制依赖边；展开后保留模块前后依赖。");
+    clear(el("edges"));
+  }
   async function drawGraph() {
+    if (overviewMode) { drawOverview(); return; }
     var visible = currentView.pages[page], graph = el("graph"), kept =
-      visibleNodes.filter(function (pair) { return matchesStatus(pair[1]); });
+      visibleNodes.filter(function (pair) {
+        return matchesStatus(pair[1]) && matchesLayer(pair[1]);
+      });
     var ids = new Set(kept.map(function (pair) { return pair[0]; }));
     clear(graph); graphWidth = 600; graphHeight = 200;
     Object.values(visible.positions).forEach(function (p) {
@@ -850,7 +924,8 @@ UI_SCRIPT = r"""
     });
     setZoom(zoom);
     say("filter-notice", "当前页隐藏 " + (visibleNodes.length - kept.length) + " / " +
-      visibleNodes.length + " 个节点；父级汇总不随筛选变化。");
+      visibleNodes.length + " 个节点；父级汇总不随筛选变化。" +
+      (el("layer-filter").value === "all" ? "" : "；层过滤：" + el("layer-filter").value));
     clear(el("edges"));
     await paged(el("edges"), currentView.edges, async function (list, edge) {
       var row = element("div", undefined, "entry");
@@ -885,6 +960,9 @@ UI_SCRIPT = r"""
     // the previous entry.
     history = history.slice(0, position + 1); history.push(null); historyPosition++;
     zoom = 1; el("status-filter").value = "all"; el("edge-filter").value = "module";
+    overviewMode = false; el("layer-filter").value = "all";
+    el("overview-toggle").textContent = "概览";
+    el("overview-toggle").setAttribute("aria-pressed", "false");
     await render(id, requestedPage); setZoom(1, 0, 0);
     if (selectedItem) await inspect(selectedItem.kind, selectedItem.id);
     remember(); historyButtons();
@@ -895,6 +973,9 @@ UI_SCRIPT = r"""
     var saved = history[historyPosition];
     el("status-filter").value = saved.filter; el("metric-select").value = saved.metric;
     el("edge-filter").value = saved.edge || "module";
+    el("layer-filter").value = saved.layer || "all";
+    overviewMode = !!saved.overview;
+    el("overview-toggle").textContent = overviewMode ? "返回层级" : "概览";
     await render(saved.id, saved.page);
     if (saved.selection) await inspect(saved.selection.kind, saved.selection.id, false);
     setZoom(saved.zoom, saved.left, saved.top); remember(); historyButtons();
@@ -1101,6 +1182,22 @@ UI_SCRIPT = r"""
       var id = this.value;
       if (id) run(function () { return navigate(id, 0); });
     });
+    ["KDA + dense", "KDA + MoE", "MLA + MoE", "其他模块"].forEach(function (type) {
+      var option = element("option", type); option.value = type;
+      el("layer-filter").appendChild(option);
+    });
+    el("layer-filter").addEventListener("change", function () {
+      overviewMode = false; el("overview-toggle").textContent = "概览";
+      el("overview-toggle").setAttribute("aria-pressed", "false");
+      run(drawGraph);
+    });
+    el("overview-toggle").addEventListener("click", function () {
+      overviewMode = !overviewMode;
+      this.textContent = overviewMode ? "返回层级" : "概览";
+      this.setAttribute("aria-pressed", String(overviewMode));
+      if (!overviewMode) el("layer-filter").value = "all";
+      run(drawGraph);
+    });
     el("search-form").addEventListener("submit", function (event) { event.preventDefault();
       run(search); });
     el("orphan-only").addEventListener("change", function () {
@@ -1176,7 +1273,8 @@ UI_SCRIPT = r"""
     });
     var canvas = el("canvas"), drag = null;
     canvas.addEventListener("pointerdown", function (event) {
-      if (event.button !== 0 || event.target.closest("g[data-node-id], line")) return;
+      if (event.button !== 0 ||
+        event.target.closest("g[data-node-id], g[data-overview-type], path.edge")) return;
       drag = {x: event.clientX, y: event.clientY, left: canvas.scrollLeft, top: canvas.scrollTop};
       canvas.setPointerCapture(event.pointerId); canvas.classList.add("dragging");
     });
@@ -1192,8 +1290,9 @@ UI_SCRIPT = r"""
     canvas.addEventListener("wheel", function (event) {
       if (event.ctrlKey) { event.preventDefault(); zoomBy(event.deltaY > 0 ? 0.8 : 1.25); }
     }, {passive: false});
-    ["search-submit", "zoom-in", "zoom-out", "fit", "zoom-reset", "focus-mode", "show-details",
-      "report-info", "download-json", "download-csv", "download-html", "inspect"].forEach(
+    ["search-submit", "zoom-in", "zoom-out", "fit", "zoom-reset", "focus-mode",
+      "overview-toggle", "show-details", "report-info", "download-json", "download-csv",
+      "download-html", "inspect"].forEach(
       function (id) { el(id).disabled = false; });
     await renderSummaryCards();
     await navigate(index.root_id, 0);

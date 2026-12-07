@@ -69,6 +69,8 @@ def test_interaction_uses_native_controls_and_no_eval_or_html_injection():
         "layer-type",
         "split-left",
         "split-right",
+        "layer-filter",
+        "overview-toggle",
         "history-back",
         "history-forward",
         "close-details",
