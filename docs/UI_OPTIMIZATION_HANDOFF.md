@@ -1,18 +1,19 @@
 # UI 优化分支交接
 
-日期：2026-12-08（以仓库最新提交时间线为准）。状态：**分支已创建并推送；已合并 `origin/main`（M2 C6–C10）；P0 + P1（竖向、模块边、圆角弯折箭头、复杂绕障、边聚合、层类型、窄屏、可调三栏、分组概览/折叠、详情折叠、选中浅底）+ 选中框修复已导出并通过工程/数据审计；完整人工图审与合并 `main` 待做。**
+日期：2026-12-08（以仓库最新提交时间线为准）。状态：**已合并到 `main`（PR #1，`fe59aed`）；P0 + P1（竖向、模块边、圆角弯折箭头、复杂绕障、边聚合、层类型、窄屏、可调三栏、分组概览/折叠、详情折叠、选中浅底）+ 选中框修复已导出并通过工程/数据审计；人工图审仍待 Reviewer，`previews/` 未更新。**
 
-本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
+本文件记录 UI 优化工作的范围、实现与合并结果，便于在 `main` 上继续做 M2 的同事理解边界、避免冲突；UI 合并不等于模型数值验收。
 
 ## 分支与基线
 
 | 项目 | 值 |
 | --- | --- |
-| 分支 | `feat/m3-ui-optimization` |
+| 分支 | `feat/m3-ui-optimization`（已合并，可删除） |
 | 创建基线 | 本地 `main` = `8f37b12b4f20f3a8623aa34fe75c746df6532a55` |
-| 远端同步 | 2026-12-07 已通过 `gnp`（清空 GitHub 代理）成功推送 `origin/feat/m3-ui-optimization`；2026-12-08 再次 `gnp fetch` 取得 `origin/main` = `52642e1`（M2 C7/8/9/10）并合入本分支 |
-| `main` 状态 | 未修改；UI 工作全部在本分支；合并到 `main` 由人工评审后执行 |
-| 预览 | `previews/kimi3-decode.html` 仍是旧 M3（`887352aa…`），本分支不自动替换 |
+| 远端同步 | 2026-12-07 通过 `gnp` 推送分支；2026-12-08 `gnp fetch` 取得 `origin/main` = `52642e1`（M2 C7/8/9/10）并合入分支 |
+| 合并结果 | PR #1 → `main` = `fe59aed`「Merge pull request #1 from ouclight/feat/m3-ui-optimization」；合并后 `main` 与分支树完全相同 |
+| `main` 状态 | UI 改动已进入 `main`；后续改动按普通分支 + PR 流程 |
+| 预览 | `previews/kimi3-decode.html` 仍是旧 M3（`887352aa…`），未自动替换 |
 
 ## 目标与非目标
 
@@ -308,8 +309,8 @@
 - [x] 选中样式：浅底 + 2px 描边，族色条不变，文字无阴影；
 - [x] 合并 `origin/main`（`52642e1`，M2 C6–C10）；仅 `AI_WORKLOG.md` 冲突，双方零删除；
 - [x] 合并后重新构建：Artifact 与合并前逐字节相同；`report.html` 与 `candidate-p1-12.html` 相同；`audit_delivery.py` 通过；`make check`/`make preflight` 756 passed；
-- [ ] 完整浏览器交互与人工图审（审阅入口 `outputs/ui-comparison/merged/report/report.html`）；
-- [ ] 开 PR 并由人工合并到 `main`；
-- [ ] 合并后单独更新 `previews/`。
+- [x] 开 PR #1 并由人工合并到 `main`（`fe59aed`）；合并后 `main` 复跑 `make check` 756 passed；
+- [ ] 人工图审（审阅入口 `outputs/ui-comparison/merged/report/report.html`）；
+- [ ] 合并后单独更新 `previews/`（当前预览仍是旧 M3/C3 数据，新报告是 C5 数据 + 新 UI，需人工批准）。
 
 > 本分支的 UI 结论不等于模型数值验收；M0/M2/M4/M5 状态不变。
