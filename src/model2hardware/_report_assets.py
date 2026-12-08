@@ -127,25 +127,58 @@ _CORE = r"""
     var d;
     if (a && b) {
       var startX = a.x + 125, startY = a.y + 60, endX = b.x + 125, endY = b.y;
-      if (b.y > a.y + 60) {
-        if (Math.abs(startX - endX) < 1) {
-          d = "M" + startX + " " + startY + " L" + endX + " " + endY;
-        } else {
-          var midY = startY + (endY - startY) / 2;
-          d = "M" + startX + " " + startY + " V" + midY + " H" + endX + " V" + endY;
-        }
+      var obstacles = Object.keys(positions).map(function (key) {
+        var p = positions[key];
+        return {x: p.x - 8, y: p.y - 8, w: 266, h: 76};
+      });
+      var maxX = Math.max.apply(null, Object.keys(positions).map(function (key) {
+        return positions[key].x + 290;
+      }));
+      var clearV = function (x, y1, y2) {
+        var low = Math.min(y1, y2), high = Math.max(y1, y2);
+        return !obstacles.some(function (o) {
+          return x >= o.x && x <= o.x + o.w && high >= o.y && low <= o.y + o.h;
+        });
+      };
+      var clearH = function (y, x1, x2) {
+        var low = Math.min(x1, x2), high = Math.max(x1, x2);
+        return !obstacles.some(function (o) {
+          return y >= o.y && y <= o.y + o.h && high >= o.x && low <= o.x + o.w;
+        });
+      };
+      if (Math.abs(startX - endX) < 1 && clearV(startX, startY + 12, endY - 12)) {
+        d = "M" + startX + " " + startY + " L" + endX + " " + endY;
       } else {
-        var side = endX >= startX ? 1 : -1;
-        var laneX = side > 0 ? Math.max(a.x + 250, b.x + 250) + 16 :
-          Math.min(a.x, b.x) - 16;
-        var sy = a.y + 30, ey = b.y + 30;
-        d = "M" + (side > 0 ? a.x + 250 : a.x) + " " + sy + " H" + laneX +
-          " V" + ey + " H" + (side > 0 ? b.x + 250 : b.x);
+        var lanes = [];
+        Object.keys(positions).forEach(function (key) {
+          var p = positions[key];
+          lanes.push(p.x - 12); lanes.push(p.x + 262);
+        });
+        lanes.push(20); lanes.push(maxX - 20);
+        var midX = (startX + endX) / 2;
+        lanes = lanes.filter(function (value, index, list) {
+          return list.indexOf(value) === index;
+        }).sort(function (left, right) {
+          return Math.abs(left - midX) - Math.abs(right - midX);
+        });
+        var lane = null;
+        for (var i = 0; i < lanes.length; i++) {
+          var candidate = lanes[i];
+          if (clearV(candidate, startY + 12, endY - 12) &&
+            clearH(startY + 12, startX, candidate) &&
+            clearH(endY - 12, candidate, endX)) { lane = candidate; break; }
+        }
+        if (lane === null) lane = midX < maxX / 2 ? 20 : maxX - 20;
+        d = "M" + startX + " " + startY + " V" + (startY + 12) + " H" + lane +
+          " V" + (endY - 12) + " H" + endX + " V" + endY;
       }
+    } else if (a && !b) {
+      d = "M" + (a.x + 125) + " " + (a.y + 60) + " V" + (a.y + 72) +
+        " H20 V" + (height - 30);
+    } else if (!a && b) {
+      d = "M20 30 V" + (b.y - 12) + " H" + (b.x + 125) + " V" + b.y;
     } else {
-      var start = a ? {x: a.x + 125, y: a.y + 60} : {x: 20, y: 30};
-      var end = b ? {x: b.x + 125, y: b.y} : {x: 20, y: height - 30};
-      d = "M" + start.x + " " + start.y + " L" + end.x + " " + end.y;
+      d = "M20 30 L20 " + (height - 30);
     }
     var path = svg("path", {d: d, "class": "edge " + edge.kind,
       "marker-end": "url(#m3-arrow-" + edge.kind + ")"});

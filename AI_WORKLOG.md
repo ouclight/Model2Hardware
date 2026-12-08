@@ -3099,3 +3099,38 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+
+### 2026-12-07 | Implement 复杂绕障
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+为模块边实现复杂绕障：以节点卡片矩形为障碍，选择不穿过卡片的竖向 lane，水平段走行间通道；边界入口/出口边沿图外侧 lane 绕行。Chrome 采样 600 条路径、10,800 个点，落入卡片 0 次。初始版本边界边仍为直线导致 154 条路径交叉，改为外侧 lane 后归零。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — `routedEdge` 增加障碍矩形、竖向 lane 检查、水平通道检查、外侧 lane 回退；边界边绕行。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录绕障结果与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-8b.html`，19,453,824 B，SHA-256 `bc43d1fc…`。P1 功能项基本完成，剩余完整人工图审；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：600 条模块边、10,800 采样点、0 次落入卡片；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 绕障基于当前页节点矩形；不跨页、不处理边与边交叉，只保证边不穿过卡片。
+- 边界边必须走外侧 lane；初始直线边界边是主要交叉来源。
+- 复杂绕障是确定性几何路由，不改变数据/指标；不是执行路径或时延。
+- 下一步：人工图审；如仍需优化，可做 lane 分层/边捆绑，而不是隐藏模块边。
+
+---
+
