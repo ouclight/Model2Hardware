@@ -178,6 +178,9 @@ svg path.edge:focus { stroke: var(--accent); stroke-width: 3; }
 svg path.edge.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
 svg path.edge.dimmed { opacity: .16; }
 svg path.edge.module-edge:not(.related):not(.dimmed) { opacity: .55; }
+svg path.edge.bundle { stroke: var(--accent-ink); stroke-width: 2; opacity: .7; }
+svg text.bundle-label { font-size: 11px; fill: var(--accent-ink); paint-order: stroke;
+  stroke: var(--surface); stroke-width: 3px; }
 .detail-summary { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface-2); padding: 10px 12px; margin-bottom: 10px; }
 .detail-summary h2 { margin: 0 0 2px; font-size: 15px; }
@@ -296,9 +299,9 @@ HTML_BODY = """
 <option value="logical_write">逻辑写入</option><option value="allocated_budget">分配预算</option>
 </select></label>
 <label>边 <select id="edge-filter"><option value="module">模块边</option>
-<option value="focus">焦点边</option><option value="all">全部</option>
-<option value="data">数据</option><option value="control">控制</option>
-</select></label>
+<option value="bundle">聚合边</option><option value="focus">焦点边</option>
+<option value="all">全部</option><option value="data">数据</option>
+<option value="control">控制</option></select></label>
 <label>层 <select id="layer-filter"><option value="all">全部层</option></select></label>
 <button id="overview-toggle" disabled>概览</button></div>
 <p id="filter-notice" class="muted"></p>
@@ -695,7 +698,9 @@ UI_SCRIPT = r"""
   }
   function applyEdgeFocus() {
     if (!currentView || overviewMode) return;
-    var mode = el("edge-filter").value, visible = currentView.pages[page];
+    var mode = el("edge-filter").value;
+    if (mode === "bundle") return;
+    var visible = currentView.pages[page];
     var selectedInView = selected &&
       Object.prototype.hasOwnProperty.call(visible.positions, selected);
     var lines = [];
@@ -857,6 +862,79 @@ UI_SCRIPT = r"""
     say("edge-notice", "概览模式不绘制依赖边；展开后保留模块前后依赖。");
     clear(el("edges"));
   }
+  function bundleType(value) {
+    var nav = value.navigation;
+    return nav.kind === "layer_group" ? layerType(nav.label) : "其他模块";
+  }
+  function drawBundles(visible, kept, height) {
+    var graph = el("graph"), byId = {}, groups = {};
+    kept.forEach(function (pair) { byId[pair[0]] = pair[1]; });
+    currentView.edges.forEach(function (edge, index) {
+      var before = byId[edge.before], after = byId[edge.after];
+      if (!before || !after) return;
+      var beforeType = bundleType(before), afterType = bundleType(after);
+      var key = beforeType + "\u0000" + afterType + "\u0000" + edge.kind;
+      if (!groups[key]) {
+        groups[key] = {beforeType: beforeType, afterType: afterType, kind: edge.kind,
+          indices: [], sx: 0, sy: 0, ax: 0, ay: 0};
+      }
+      var bundle = groups[key], start = visible.positions[edge.before],
+        end = visible.positions[edge.after];
+      bundle.indices.push(index);
+      bundle.sx += start.x + 125; bundle.sy += start.y + 30;
+      bundle.ax += end.x + 125; bundle.ay += end.y + 30;
+    });
+    var entries = Object.keys(groups).map(function (key) { return groups[key]; });
+    entries.forEach(function (bundle, index) {
+      var count = bundle.indices.length, sourceKey = "bundle-src-" + index,
+        targetKey = "bundle-dst-" + index, positions = {};
+      positions[sourceKey] = {x: bundle.sx / count - 125, y: bundle.sy / count - 30};
+      positions[targetKey] = {x: bundle.ax / count - 125, y: bundle.ay / count - 30};
+      var path = routedEdge({kind: bundle.kind, before: sourceKey, after: targetKey,
+        relation_ids: []}, positions, height);
+      path.setAttribute("class", "edge bundle " + bundle.kind);
+      path.setAttribute("data-bundle-index", String(index));
+      path.setAttribute("tabindex", 0); path.setAttribute("role", "button");
+      path.setAttribute("aria-label", "聚合边：" + bundle.beforeType + " → " +
+        bundle.afterType + "，" + count + " 条");
+      var title = path.querySelector("title");
+      if (title) title.textContent = bundle.beforeType + " → " + bundle.afterType +
+        " · " + count + " 条模块边";
+      path.addEventListener("click", function () {
+        run(function () { return bundleDetails(bundle); });
+      });
+      path.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault(); run(function () { return bundleDetails(bundle); });
+        }
+      });
+      graph.appendChild(path);
+      var midX = (bundle.sx + bundle.ax) / (2 * count),
+        midY = (bundle.sy + bundle.ay) / (2 * count);
+      graph.appendChild(svg("text", {x: midX + 4, y: midY - 4, "class": "bundle-label"},
+        count + " 条"));
+    });
+    say("edge-notice", "聚合边：" + entries.length + " 组，覆盖 " +
+      entries.reduce(function (sum, item) { return sum + item.indices.length; }, 0) +
+      " 条模块边；点击聚合边查看明细；完整列表共 " + currentView.edges.length + " 条。");
+  }
+  async function bundleDetails(bundle) {
+    ++detailGeneration; selected = null; selection = null; el("descend").disabled = true;
+    say("detail-title", "聚合边 · " + bundle.beforeType + " → " + bundle.afterType);
+    clear(el("detail-content")); openDetails(true);
+    var parent = el("detail-content");
+    fields(parent, [["来源类型", bundle.beforeType], ["目标类型", bundle.afterType],
+      ["边类型", bundle.kind], ["覆盖边数", bundle.indices.length]]);
+    parent.appendChild(element("p", "以下为聚合覆盖的模块边；点击单条查看原始关系。", "muted"));
+    await paged(parent, bundle.indices, async function (list, index) {
+      var edge = currentView.edges[index], row = element("div", undefined, "entry");
+      row.appendChild(button((edge.before || "入口") + " → " + (edge.after || "出口") +
+        " · " + edge.kind + " · " + edge.relation_ids.length + " 项",
+        function () { return edgeDetails(edge); }));
+      list.appendChild(row);
+    });
+    highlight();
+  }
   async function drawGraph() {
     if (overviewMode) { drawOverview(); return; }
     var visible = currentView.pages[page], graph = el("graph"), kept =
@@ -864,6 +942,7 @@ UI_SCRIPT = r"""
         return matchesStatus(pair[1]) && matchesLayer(pair[1]);
       });
     var ids = new Set(kept.map(function (pair) { return pair[0]; }));
+    var edgeFilter = el("edge-filter").value;
     clear(graph); graphWidth = 600; graphHeight = 200;
     Object.values(visible.positions).forEach(function (p) {
       graphWidth = Math.max(graphWidth, p.x + 290); graphHeight = Math.max(graphHeight, p.y + 140);
@@ -872,24 +951,28 @@ UI_SCRIPT = r"""
     graph.appendChild(edgeDefinitions());
     graph.appendChild(svg("text", {x: 10, y: 20}, "入口 / 跨页来源"));
     graph.appendChild(svg("text", {x: 10, y: graphHeight - 10}, "出口 / 跨页去向"));
-    visible.edge_indices.forEach(function (edgeIndex) {
-      var edge = currentView.edges[edgeIndex];
-      if ((Object.prototype.hasOwnProperty.call(visible.positions, edge.before) &&
-        !ids.has(edge.before)) ||
-          (Object.prototype.hasOwnProperty.call(visible.positions, edge.after) &&
-            !ids.has(edge.after))) return;
-      var edgePath = routedEdge(edge, visible.positions, graphHeight);
-      edgePath.setAttribute("data-edge-index", String(edgeIndex));
-      edgePath.setAttribute("tabindex", 0); edgePath.setAttribute("role", "button");
-      edgePath.setAttribute("aria-label", edge.kind + " 依赖：" + (edge.before || "入口") + " → " +
-        (edge.after || "出口"));
-      edgePath.addEventListener("click", function () { run(function () { return edgeDetails(edge);
-        }); });
-      edgePath.addEventListener("keydown", function (event) {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); run(function ()
-          { return edgeDetails(edge); }); }
-      }); graph.appendChild(edgePath);
-    });
+    if (edgeFilter === "bundle") {
+      drawBundles(visible, kept, graphHeight);
+    } else {
+      visible.edge_indices.forEach(function (edgeIndex) {
+        var edge = currentView.edges[edgeIndex];
+        if ((Object.prototype.hasOwnProperty.call(visible.positions, edge.before) &&
+          !ids.has(edge.before)) ||
+            (Object.prototype.hasOwnProperty.call(visible.positions, edge.after) &&
+              !ids.has(edge.after))) return;
+        var edgePath = routedEdge(edge, visible.positions, graphHeight);
+        edgePath.setAttribute("data-edge-index", String(edgeIndex));
+        edgePath.setAttribute("tabindex", 0); edgePath.setAttribute("role", "button");
+        edgePath.setAttribute("aria-label", edge.kind + " 依赖：" +
+          (edge.before || "入口") + " → " + (edge.after || "出口"));
+        edgePath.addEventListener("click", function () { run(function () { return edgeDetails(edge);
+          }); });
+        edgePath.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); run(function ()
+            { return edgeDetails(edge); }); }
+        }); graph.appendChild(edgePath);
+      });
+    }
     kept.forEach(function (pair) {
       var key = pair[0], value = pair[1], nav = value.navigation, p = visible.positions[key],
         metric = cardMetric(value), family = nodeFamily(value);
@@ -1224,7 +1307,7 @@ UI_SCRIPT = r"""
     el("reset-filter").addEventListener("click", function () { el("status-filter").value = "all";
       run(drawGraph); });
     el("metric-select").addEventListener("change", function () { run(drawGraph); });
-    el("edge-filter").addEventListener("change", function () { run(applyEdgeFocus); });
+    el("edge-filter").addEventListener("change", function () { run(drawGraph); });
     el("zoom-in").addEventListener("click", function () { zoomBy(1.25); });
     el("zoom-out").addEventListener("click", function () { zoomBy(0.8); });
     el("zoom-reset").addEventListener("click", function () { setZoom(1); });
