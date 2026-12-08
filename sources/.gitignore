@@ -6,6 +6,38 @@
 !/.gitignore
 !/README.md
 
+# C8 fixed cross-layer precision/linear-backend sources; independent receipt.
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/kimi_k3/attn_res_kernel.cu
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/vocab_parallel_embedding.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/model_loader/base_loader.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/model_loader/utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/base_config.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/config/kernel.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/_custom_ops.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/utils/torch_utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm_plans.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/kernels/linear/cute_dsl/gemm_rs_ar.py
+
+# C7 supplemental producer evidence: evals/m2/kda_producer_sources.json.
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/linear.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/__init__.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/backends/gdn_attn.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/block_table.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/buffer_utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/attn_utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_runner.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/config_utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/transform/linear.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/determinism/batch_invariant.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/utils/flashinfer.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/__init__.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/default.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/mamba_hybrid.py
+
 !/models/moonshotai/Kimi-K3/c7945ea0e737dcaddd22c68ddb7639b1407c081c/LICENSE
 !/models/moonshotai/Kimi-K3/c7945ea0e737dcaddd22c68ddb7639b1407c081c/README.md
 !/models/moonshotai/Kimi-K3/c7945ea0e737dcaddd22c68ddb7639b1407c081c/config.json
@@ -219,3 +251,14 @@
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/third_party/flash_linear_attention/ops/op.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/transformers_utils/configs/kimi_k3.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/transformers_utils/configs/kimi_linear.py
+# C9: fixed AttnRes parameter construction/loading evidence; original bytes only.
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/layernorm.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/model_loader/weight_utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/utils.py
+# C10: fixed MoE runner and MXFP4 dispatch evidence; original bytes only.
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/__init__.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/layer.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/runner/moe_runner.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/runner/shared_experts.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/router_factory.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/schemes/compressed_tensors_w4a4_mxfp4.py

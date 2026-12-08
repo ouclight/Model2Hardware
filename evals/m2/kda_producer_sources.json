@@ -1,0 +1,143 @@
+{
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 73774,
+      "git_blob_sha1": "911c52cc7f176c45a9a46f04f6ce87bdcfffc106",
+      "path": "vllm/model_executor/layers/linear.py",
+      "sha256": "8d60067354890c880174f225d19f1b405bf86158587067f2fa86d8ee00cdd2f2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/linear.py"
+    },
+    {
+      "bytes": 31320,
+      "git_blob_sha1": "f3d693d8ca8068e8c2a9658a5b4eab2f3bd65c06",
+      "path": "vllm/model_executor/layers/utils.py",
+      "sha256": "d91976ddada236b2f7217f79a2c71f666ffae2ac8d1dd1b220779053b51642e3",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/utils.py"
+    },
+    {
+      "bytes": 7042,
+      "git_blob_sha1": "e6f763a3301adb4290e95bdefc902c1b710455ad",
+      "path": "vllm/model_executor/layers/quantization/__init__.py",
+      "sha256": "68808e07825249c14b8a38e7b102ef42ef3fb5fa8e52acb386a84fcec8173342",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/__init__.py"
+    },
+    {
+      "bytes": 51143,
+      "git_blob_sha1": "3d17901029bdd04e13fbffb7d6935a6e5db8ba11",
+      "path": "vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py",
+      "sha256": "cff79bfb6a9c807f45d3d73394541c5b47fe95ee32c10c698e87bbfbbb2c0c18",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py"
+    },
+    {
+      "bytes": 6197,
+      "git_blob_sha1": "bc999c7258b5cd2e08e9149695e41d42af925bac",
+      "path": "vllm/model_executor/layers/quantization/compressed_tensors/utils.py",
+      "sha256": "e7c4b3b9d5bb2a6c7abfdb3f3546aafcebb4c1526250d13e3c90de8bda474f78",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/utils.py"
+    },
+    {
+      "bytes": 36042,
+      "git_blob_sha1": "6f7196be5d7ffe52eec4e227bbd061b28833f1cf",
+      "path": "vllm/v1/attention/backends/gdn_attn.py",
+      "sha256": "09abe3f04db0b8e422daa4ef7d15eb6c1347fca75c9988309bb32f6cbbf87183",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/backends/gdn_attn.py"
+    },
+    {
+      "bytes": 17729,
+      "git_blob_sha1": "4584f9b487d92a3103aa87948d52356db9a0bc5d",
+      "path": "vllm/v1/worker/gpu/block_table.py",
+      "sha256": "3433729cad5aa5fceb312e0a8d9ffabb3f7327dbdd18966d576e64d090313020",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/block_table.py"
+    },
+    {
+      "bytes": 15362,
+      "git_blob_sha1": "8ebbc8ba6183d5832b712e3cda1e4f93bca089df",
+      "path": "vllm/v1/worker/gpu/buffer_utils.py",
+      "sha256": "49d79a7b166c55869c66ca6d832f8121ad160acb7299ce0af4ff61dc05606374",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/buffer_utils.py"
+    },
+    {
+      "bytes": 25284,
+      "git_blob_sha1": "94e8268f7766fdd647924ae187907e2057a6e00e",
+      "path": "vllm/v1/worker/gpu/attn_utils.py",
+      "sha256": "517775bdd900c94152fb288d1074a8278c7dd95312d2b037fc8a46e3012692fb",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/attn_utils.py"
+    },
+    {
+      "bytes": 115091,
+      "git_blob_sha1": "d885b6a236ba0d15ba99a437ce2cb1064b93c149",
+      "path": "vllm/v1/worker/gpu/model_runner.py",
+      "sha256": "25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_runner.py"
+    },
+    {
+      "bytes": 9730,
+      "git_blob_sha1": "e813fe2c5cdee668e1dd7846564e303d0b20e328",
+      "path": "vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm.py",
+      "sha256": "f7056a5c64e669235dc025e438a4373f7eb0d259aaedc046f04efdedb98587a6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm.py"
+    },
+    {
+      "bytes": 19623,
+      "git_blob_sha1": "6b1c55dc6961c33087b49a15ae3ff3fe546a93da",
+      "path": "vllm/model_executor/layers/quantization/utils/config_utils.py",
+      "sha256": "70678d6fc6c117013ee603cf1796619c8080c9787ac50feea1d4c78b695eb212",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/config_utils.py"
+    },
+    {
+      "bytes": 9770,
+      "git_blob_sha1": "14bbff0b99f294b37834533c8ba4446812ebbd24",
+      "path": "vllm/model_executor/layers/quantization/compressed_tensors/transform/linear.py",
+      "sha256": "eed90f6ee85fbaaa5c8228c79a551898934d3509fdd3adfe17b59282f4ccfc33",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/transform/linear.py"
+    },
+    {
+      "bytes": 50374,
+      "git_blob_sha1": "0fa3d77c1d44ec0890dc0f588769cc93d80c1489",
+      "path": "vllm/model_executor/determinism/batch_invariant.py",
+      "sha256": "5cac9791da31b5331a0378e100ec2c411686dd37796451bb466931f431bed716",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/determinism/batch_invariant.py"
+    },
+    {
+      "bytes": 45683,
+      "git_blob_sha1": "c049d28f996b7a7835d9c24e695b719504704758",
+      "path": "vllm/utils/flashinfer.py",
+      "sha256": "43db660971ddabf438e37fcd07522a298cc2c23bfb623119dcbc3633a4fe99c2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/utils/flashinfer.py"
+    },
+    {
+      "bytes": 2220,
+      "git_blob_sha1": "ceb1facb44f9b7bc726b62a7e980781e514506ea",
+      "path": "vllm/v1/worker/gpu/model_states/__init__.py",
+      "sha256": "07815d0b788fc88185772f581bbf892a675259f9288375571f29887622f8d93c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/__init__.py"
+    },
+    {
+      "bytes": 10700,
+      "git_blob_sha1": "a17bc77916a5f75b96cde0f7613e68cc45f98c70",
+      "path": "vllm/v1/worker/gpu/model_states/default.py",
+      "sha256": "bb56dd4064fbef708ae09117c6b39adc168f70f1adc32e777ad1d9907812f1c9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/default.py"
+    },
+    {
+      "bytes": 22315,
+      "git_blob_sha1": "c0205c7c0b0f1ca6620e6e176a4ea0a55d4bc334",
+      "path": "vllm/v1/worker/gpu/model_states/mamba_hybrid.py",
+      "sha256": "b75dc1b01556483171eb7fab50b3293d9b81917652cc19937b6cc7424757fd85",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/mamba_hybrid.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "supplemental_kda_producer_sources",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "scope": "static source only; no weights, installation or execution; M0 receipt unchanged",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad",
+  "verified_at": "2026-12-07T06:26:32.513345+00:00"
+}

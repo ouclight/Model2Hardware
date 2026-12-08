@@ -2653,3 +2653,221 @@ RI-D01～D06 全部采纳，不再待用户选值或重复确认。C5 接入尚�
 - Q01～Q05 和 M4 需求反推/预算、完整 kernel/collective 绑定仍独立推进。本批没有将 Token/s 换成预测时延，也没有改变旧默认计划、schema 或独立 C4 审计边界。
 
 ---
+
+### 2026-12-07 10:50 | Review RI-A12 用户人工审阅通过
+
+**工具**：Codex
+**操作人**：本次对话用户确认审阅，Codex 记录；姓名未提供
+
+#### 做了什么
+
+用户反馈“R1-A12审阅后没有问题”，对应规格 RI-A12。将本次人工结论登记为通过，绑定上一轮交付的新报告版本；结合既有 RI-A01～A11 技术检查，首批 KDA 运行时基线产品接入验收完成。
+
+#### 改动的文件
+
+- `docs/M2_RUNTIME_INTEGRATION_SPEC.md` — 新增人工结论、用户原话、审阅对象及哈希，更新当前验收表和首批退出状态；第一、二步历史状态保留。
+- `AGENTS.md`、`README.md`、`docs/DEVELOPMENT.md`、`docs/M2_RUNTIME_BASELINE_SPEC.md`、`docs/M2_MODEL_ANALYSIS_SPEC.md`、`docs/MVP_DEVELOPMENT_PLAN.md` — 同步本批已验收与后续边界。
+- `AI_WORKLOG.md` — 追加本条开发验收记录，不改写历史待审记录。
+
+#### 当前状态
+
+RI-A12 人工审阅通过，首批 KDA 接入验收闭合。结论来自用户，不是 AI 视觉判断；不扩展为 M2 全模型分析、旧 M3 C 报告的独立人工签核、M4/M5 完成或代码合并批准。产品仍 `partial/not_verified`，状态池、激活/index、区域外物化等未知项不变。
+
+#### 验收情况
+
+- 复核 `outputs/m2c5/fused_access/report/report.html` 的 SHA-256 为 `74bf0ee0b5c55c490d3c5e306385c4e7ce3ffb9f651d64fc564fc01b053f2563`，与上一轮交付/规格一致；未修改报告或自动更新精选预览。
+- 本轮仅修改文档并检查差异空白、本地链接及状态一致性；未重新运行 pytest、模型构建或浏览器，599 项测试及浏览器核验仍是上一轮记录。
+- 用户未提供审阅姓名、浏览器或逐项操作细节，未补造这些信息。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- RI-A12 不再待用户确认；后续版本改变须重新界定审阅对象，不能自动沿用本报告结论。
+- 后续 Q01～Q05 与 M4 仍按独立规格/授权推进。本轮不启动新实现，不改变模型数值/契约，不恢复 HTTP 或 Profiling。
+
+---
+
+### 2026-12-07 13:51 | Implement M2 C6 KDA 卷积边界与物化核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+续接用户“继续补充和完善 M2 分析”的任务，先在既有 M2 SPEC 定义 C6 的证据、边界与验收，再实现独立只读卷积审计。沿已确认的 R01～R13 和固定 vLLM 调用路径核验输入 cast、FP32 权重、历史状态原地更新与 packed 输出；不修改首批 RI-A12 已验收的产品数值或报告。
+
+#### 改动的文件
+
+- `src/model2hardware/kda_convolution.py` — 独立边界公式、profile/固定来源/权重头部与 IR 依赖/shape/alias 交叉核验，保留未知和物化条件；不执行上游代码。
+- `scripts/audit_kimi3_convolution.py` — 独立开发入口，沿用 256 MiB Artifact 读取与不同内容拒绝覆盖；JSON/CSV 均携带完整上下文及逐层明细。
+- `tests/test_kda_convolution.py` — 新增 39 项测试，覆盖独立元素枚举、W=2～7、非法值、错误图/来源/条件、缺失/冲突头部、输入不变、输出可重复与 CSV 回读。
+- `docs/M2_MODEL_ANALYSIS_SPEC.md`、`docs/DEVELOPMENT.md`、`docs/MVP_DEVELOPMENT_PLAN.md`、`AGENTS.md` — 记录 C6 范围、命令、来源结论、结果和后续边界；保留此前 RI-A12 的文档改动。
+- `AI_WORKLOG.md` — 追加本条开发交接记录。
+
+#### 当前状态
+
+C6 独立核验技术实现与回归完成；最终 JSON/CSV 位于 `outputs/m2c6/final/`，重复运行位于 `outputs/m2c6/repeat/`，验证摘要为 `outputs/m2c6/validation.json`。M2 全量仍进行中，本批未接入产品指标，未改 schema/CLI/依赖/CI/来源基线，也未更新 HTML 或 previews。
+
+#### 验收情况
+
+- 最终 `make preflight M0_REPORT_DIR=outputs/m2c6/preflight_final` 完整通过：638 项测试（205.83 s）、Ruff/58 文件格式、mypy/35 文件、311 个固定来源哈希、695 项 M0 核验通过；新审计入口与模块的单独 mypy 检查也通过。CI 未运行，本条报告本地验证。
+- 实际 69 个 KDA 层、207 个卷积参数头部核验；H=96、D=128、W=4。每层 kernel 边界已知读/写为 884736 / 221184 B，全部层为 61046784 / 15261696 B，均为每个单请求 Decode token 的逻辑 payload。已知读中权重为 40697856 B、输入/历史为 20348928 B；完整值仍 null，不是 HBM 流量或全模型结果。
+- JSON/CSV 两次生成逐字节相同，CSV 可完整还原 JSON。最终 JSON 为 523521 B，SHA-256 `f08cb8c440a02f3f330931c546291450bb2ddea378019b12783c0f949ebce3b1`；CSV 为 515424 B，SHA-256 `3ab99a68d4842e312739bc47145d1256162955559a2c3e3595cffa7860309c43`。
+- C5 已验收 JSON/CSV/HTML 哈希分别仍为 `01e43606919182ac6d70d0c56b34701536475204721e1fb9e027aa7e25cf06a0`、`f7ae5583ebae4547ba573431d40b742f52b2f4036b6edd6bf26f5062c4e25d2d`、`74bf0ee0b5c55c490d3c5e306385c4e7ce3ffb9f651d64fc564fc01b053f2563`。本批不含新图表，没有重新执行浏览器或人工图审；不扩大原签核范围。
+- 差异空白及修改规格/开发文档/计划的本地 Markdown 链接检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 调用方先 `empty_like(mixed_qkv_ns)` 分配输出；包装器保存原 dtype，再把输入转为 conv state BF16。**kernel 输入 BF16 不代表 packed 输出 BF16**。输出保留原投影 dtype，来源不足时输出字节继续未知；不可采信输入 Artifact 中随意填入的精度/容量。
+- 状态索引的注释 int32 或 kernel 内转 int64 都不能替代生产端存储宽度证据。输入转换可能不分配或发生复制，其边界外流量不能默认零。本审计只数 kernel 唯一边界 payload，不计重复加载和 padding lane。
+- 已有产品参数计划包含卷积权重读取，不能把 C6 小计直接加到 C5。后续产品接入需定义独立融合区域、唯一计费与替换规则，包含 convolution 子树之外的 sibling `conv_history_write`；不遗漏、不重复收费，且不误将边界外 input cast 标为零。
+- 下一步可继续补投影/索引生产端证据及转换条件，再实施经规格界定的卷积产品接入；扩充公开来源须按清单、固定 commit、许可/哈希流程，不原地改上游资料。Q01～Q05、完整池与临时峰值、M0/M2 整体和 M4/M5 均未关闭。
+
+---
+
+### 2026-12-07 14:36 | Implement M2 C7 投影与索引生产端证据
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+续接用户“补齐投影与索引生产端证据”及中断续做要求。补采固定 vLLM commit 的生产端源码，沿 block table 分配/传递、普通 Decode 与 CUDA Graph 暂存追踪索引；核对投影量化 ignore、融合构造与 split、条件 GEMM 输出，输出独立只读 JSON/CSV。不执行上游代码，不把 checkpoint 格式或 BF16 输入转换冒充原投影输出证据。
+
+#### 改动的文件
+
+- `src/model2hardware/kda_producer_sources.py`、`scripts/kda_producer_sources.py` — 开发用有界白名单采集/离线验证/缺失恢复，校验原固定 Git tree、Git blob、SHA-256、大小和 SPDX，拒绝符号链接、不同内容覆盖及清单漂移。
+- `evals/m2/kda_producer_sources.json`、`sources/.gitignore` — 18 份新增同 commit Apache-2.0 源码（549399 B）及原 LICENSE 的独立收据；当前逐文件白名单为 231 份。保留原字节和版权，原 M0 收据、313 项 zip 及许可收据不变。
+- `scripts/audit_kimi3_producers.py` — 复用 C6 的 profile/来源/头部/IR 核验，附条件化生产链结论、行号和未知项；不更改产品 CLI 或指标。
+- `tests/test_kda_producers.py`、`tests/test_source_bundle.py` — 新增 22 项测试；原 213 项白名单断言保留，另核对补充清单并集，未放开其他缓存或大文件。
+- M2 SPEC、开发/复现说明、开发计划、`sources/README.md`、`AGENTS.md` — 记录来源范围、命令、已证实条件及剩余技术缺口。
+
+#### 当前状态
+
+C7 本批独立核验交付完成。结果在 `outputs/m2c7/final/`，复跑在 `outputs/m2c7/repeat/`。未回填产品 index/dtype，未改 C5/C6、profile/schema/产品 CLI/依赖/CI/预览；不关闭 M2 全量或 Q01～Q05。
+
+#### 验收情况
+
+- `make preflight M0_REPORT_DIR=outputs/m2c7/preflight_final` 通过：660 项测试（206.41 s）、Ruff/62 文件格式、mypy/38 文件、311 项原来源哈希及 695 项 M0 核验。补充 19 项来源另行离线验证通过；固定 tree 中不存在根 NOTICE，原 LICENSE 与文件 SPDX 保留。未运行远端 CI。
+- 定向测试覆盖来源/树/清单篡改、重复 JSON 键、大小限制、符号链接、缺失恢复与不覆盖、投影元素独立枚举、未知输出保留及 CSV 完整回读。
+- 真实 69 层核验与两次导出一致：JSON 598619 B，SHA-256 `6cfe9117acfee7d03253786370cdbb7ae0d9d0fcf14c62e374a940f65388dd02`；CSV 578940 B，SHA-256 `de7f32946fabc30f5fef5d50dca9e95cf9928ea10bee1be74439d52806a91694`。CSV 的上下文及 69 行边界可还原完整 JSON。
+- C5 JSON/CSV/已验收 HTML 和 C6 JSON/CSV 的哈希均与此前记录一致。本批未生成新图，不新增浏览器/人工图审，不扩大 RI-A12 签核。
+- 初轮预检在新增脚本 mypy 检查处失败（638 项旧测试已通过）；已修复返回类型/脚本模块导入。真实初跑暴露配置应取 `text_config.quantization_config` 和来源行号范围问题，均修复后重新生成，以上仅登记最终结果。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- INT32 结论限逐文件核验的 **V1 GPU runner、PCP=1、普通非 align/非投机 Decode**；FULL graph 与元数据复用分支分别有分配/复制证据，不自动选择 graph 模式或其他 runner。INT64 slot mapping 与 kernel 内 int64 转换不是该索引的存储类型。
+- 每层卷积唯一边界索引 payload 4 B，69 层 276 B；该条件下卷积 kernel 读为 61047060 B，写仍仅小计 15261696 B、完整写 null。不是模块总流量/HBM，不含 metadata/staging、padding 或内部重复加载；递推若读取同一索引应另按边界计，不把 C7/C6/C5 相加。
+- 官方 self_attn ignore 支持未量化投影路径；TP=1 packed 49376 元素、padding=0、QKV 36864 元素。未量化、checkpoint BF16、部分 GEMM 的 BF16 输出条件不能证明所有层激活都是 BF16。跨层 hidden_states 精度、在线量化覆盖及实际线性实现选择仍待核验；转换是否物化和输出字节继续未知。
+- 下一步补模型输入/AttnRes/跨层精度与后端条件；新增 profile 选择须评审。之后单独定义卷积区域及旧计划替换，包含 sibling `conv_history_write` 与边界外 cast，再进入产品接入。
+
+---
+
+### 2026-12-08 08:43 | Implement M2 C8 跨层激活精度与线性后端条件
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+续接用户“补齐跨层激活精度与线性后端条件”及中断续做要求。沿固定源码核对 loader/embedding、AttnRes prefix 与 block 存储、跨层替换及 KDA 线性输出，生成逐层条件化精度报告和后端准入/回退表。不执行上游代码，不把存储类型证明扩大为运行成功、全模型激活精度或累加精度验收。
+
+#### 改动的文件
+
+- `src/model2hardware/activation_analysis.py`、`scripts/audit_kimi3_activations.py` — 独立只读审计、未知传播与全部层组绑定校验；固定 profile/模型/权重校验复用 C6，证据引用固定文件哈希与行号，JSON/CSV 可完整回读。
+- `src/model2hardware/activation_sources.py`、`scripts/activation_sources.py`、`evals/m2/activation_sources.json` — 10 份新增固定 commit 源码（319423 B）及原 LICENSE 的 11 项收据，默认离线验证，显式恢复缺失文件，不覆盖不同内容。
+- `sources/.gitignore`、`tests/test_source_bundle.py` — 当前逐文件白名单为 241 份，原 213/C7 231 项作为历史集合继续核验；原 M0/C7 收据和来源 zip 不变。
+- `tests/test_activation_analysis.py` — 新增 26 项测试，覆盖替换点、未知传播、非法输入、缺失层组、来源/树/收据篡改、有界恢复、只读性与导出回读。
+- M2 SPEC、开发/复现说明、开发计划、`sources/README.md`、`AGENTS.md` — 记录条件、未知项、来源许可、复现入口与后续关口。
+
+#### 当前状态
+
+C8 本批条件化独立审计实现与真实报告核验完成；最终 JSON/CSV 在 `outputs/m2c8/final/`，复跑在 `outputs/m2c8/repeat/`。报告标记 `conditional_proof_not_new_profile_selection`，所有线性后端 `selected=false`，没有选择具体 GPU。产品 profile/schema/CLI/资源指标和 C5～C7/预览均未修改；M2 及 Q01～Q05 未关闭。
+
+#### 验收情况
+
+- 完整 `make preflight M0_REPORT_DIR=outputs/m2c8/preflight_final` 通过：686 项测试（207.45 s）、Ruff/67 文件格式、mypy/42 文件、311 个原来源哈希、695 项 M0 核验；最终层组校验另经 26 项定向测试通过，随后最终代码复跑 `make check` 再次全部通过（686 项，204.49 s）。C8 补充 11 项来源离线验证通过，未运行远端 CI。
+- 真实 93 层、69 个 KDA：零基层号 0、12、24、36、48、60、72、84 的 prefix 替换点全部为 KDA。在报告列明的普通 BF16、无额外覆盖条件下，prefix/block 存储与 AttnRes 输出边界、69 个 KDA 投影/core/o_proj 边界可证 BF16；24 个 MLA 输出、MLP/MoE 输出及内部累加保持未知。
+- JSON/CSV 两次逐字节一致，CSV 的上下文及 93 条层记录可还原完整 JSON。JSON 164160 B，SHA-256 `2c5a83b71627dcc138aa35f8c6dabe1d6302d2ceb84fa3444e7d933a146744a6`；CSV 168372 B，SHA-256 `17930b59f79bdd2bafa6c95b8e7a9b879f3dc3d0458bb6ce30c0e41dd889978e`。
+- C5 JSON/CSV/已验收 HTML、C6 和 C7 JSON/CSV 的哈希均保持前述记录不变；没有新增图表、浏览器或人工图审，不扩大 RI-A12 签核。差异空白及 54 个本地 Markdown 文件链接目标检查通过。
+- 收尾修复了来源收据的 mypy 类型和层绑定校验。原生 CUDA 文件没有 SPDX，已核对固定 blob，保留 NVIDIA 原版权头，以原仓库 Apache-2.0 LICENSE 为许可依据并在收据说明，不修改上游原字节。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 原生 AttnRes 包装器 `empty_like(prefix)` 与 Triton `prefix.new_empty` 证明输出分配类型；C++ 内 BF16 指针强转不是输入转换。MLA/MoE delta 和全部权重参数是否满足原生调用契约仍须独立核验，不能据本批宣布 kernel 运行正确。
+- 不是每层都替换 prefix：非替换层的未知 delta 不改变现有存储类型；替换点若来自未知输出，则后续传播必须保持未知。内部 FP32 加法/FP32 state 不等于 BF16 边界升为 FP32。
+- `auto` 是策略而非 kernel；普通 CUDA/skinny、FlashInfer、batch-invariant、KIMI low-latency 分别有准入与回退。TP=1 排除 GEMM-RS/AR 和 TP=8 projection overlap；checkpoint self_attn ignore 不能排除后续 online target 覆盖。原 profile 未表达在线覆盖/autocast 等边界，本报告不自动选入产品配置。
+- 仅在明示条件下，卷积输入已 BF16、dtype cast 不产生转换副本，packed 输出为 BF16；本批不新增容量/访问/峰值或 HBM 数值，不能把 C5/C6/C7 小计相加。
+- 下一步优先核验原生 AttnRes 的 delta/权重参数条件，再形成卷积区域产品接入规格，明确旧权重计划替换、唯一归属、sibling `conv_history_write` 和边界外 cast。尚未授权的 profile 契约变更仍须评审。
+
+---
+
+### 2026-12-08 09:11 | Implement M2 C9 AttnRes 参数契约核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+续接用户“执行下一步”和中断续做要求，核验普通 forward 中 Attention 前/后及最终 AttnRes 的参数构造、加载、delta 来源和原生准入条件；补充 MLA 最终输出边界的条件证据，独立生成逐调用 JSON/CSV。卷积区域接入仅整理待评审边界，不改产品配置或资源数值。
+
+#### 改动的文件
+
+- `src/model2hardware/attnres_analysis.py`、`scripts/audit_kimi3_attnres.py` — 复用 C8 的场景/来源/IR 核验，枚举调用、校验权重头部及 shape，区分 dtype 契约、静态 shape 准入和实际设备/布局条件；输出只读可重复报告。
+- `src/model2hardware/attnres_sources.py`、`scripts/attnres_sources.py`、`evals/m2/attnres_sources.json` — 3 份固定 commit 的 RMSNorm/权重加载/复制实现（107651 B）及原 LICENSE，Git blob/SHA-256/大小/Apache-2.0 校验，保留原字节；默认离线，显式恢复缺失文件，不覆盖不同内容。
+- `tests/test_attnres_analysis.py` — 33 项测试：独立 block/call 枚举、未知保留、权重缺失/冲突、来源篡改/恢复、只读性、条件范围、CSV 回读及拒绝覆盖。
+- `sources/.gitignore`、`tests/test_source_bundle.py` — 白名单现为 244 项，旧 213/C7 231/C8 241 项历史集合继续核验，原来源包和收据未改。
+- M2 SPEC、开发/复现说明、开发计划、`sources/README.md`、`AGENTS.md` — 同步本批条件、证据、命令、技术缺口及卷积接入待评审边界。
+
+#### 当前状态
+
+本批独立报告位于 `outputs/m2c9/final/`，复跑位于 `outputs/m2c9/repeat/`。真实 187 次调用、560 个权重参数；在明示条件内 94 次调用的参数 dtype 闭合，93 次仍有 MLP/MoE delta 未知。原生后端未选，设备/布局未实测，未执行上游代码或 GPU，未改 profile/schema/产品 CLI/指标、C5～C8 或 previews；M2 全量仍未关闭。
+
+#### 验收情况
+
+- 33 项新增测试与来源包测试合计 58 项定向通过；补充 4 项来源离线验证通过。中断续做后完整重跑 `make preflight M0_REPORT_DIR=outputs/m2c9/preflight_final` 通过：719 项测试（210.60 s）、Ruff/72 文件格式、mypy/46 文件、311 个原来源哈希及 695 项 M0 核验，进程退出码 0；完整输出保存在 `outputs/m2c9/preflight-resume.log`。未运行远端 CI，静态/工程核验不等于 GPU 执行验收。
+- JSON 795919 B，SHA-256 `82fba20e4c88b882c874b1e29b05a37e04abf7f04470acc9cff6a77178d4879d`；CSV 766801 B，SHA-256 `a91d4f96122d80155080f73b147359c46277c8f9a71910a04283e1712ba347bc`。两次导出逐字节一致，CSV 可还原全部上下文及 187 条调用记录。
+- 560 个实际权重头部均 BF16，shape 与构造一致；checkpoint dtype 和运行时分配类型分开记录。9 次无 delta，85 次 Attention delta（61 KDA、24 MLA）有条件化类型证据；93 个未知 delta 对应 1 个 dense MLP 和 92 个 MoE 输出。
+- C5 JSON/CSV/已验收 HTML、C6/C7/C8 JSON/CSV 哈希全部保持此前记录。无新增图表、浏览器或人工图审，不扩大 RI-A12 签核。差异空白与 57 个本地 Markdown 文件链接目标检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 94 次 dtype 闭合不是 GPU 成功数，93 次未知不是运行错误数。native 的 BF16 指针转换不转换底层数据；shape/stride/SM100/op-existence guard 不验证全部 dtype/同设备条件。
+- 条件限 stock model.forward、PP=1、无辅助采集/专用 Decode、普通 BF16 loader 及无额外覆盖，扩展到 MLA gate/o_proj 与 AttnRes 参数。MLA 输出边界 BF16 不等于内部激活/累加全部 BF16，也未修改 C8 历史报告。
+- RMSNorm/score projection 按默认类型分配，权重加载最终 `dst.copy_(src)` 保留目标类型；score projection 明确 `quant_config=None`。最终 AttnRes 无 output norm 参数；模型 final norm 是后续单独步骤。首层 score 参数虽无历史块参与打分，仍按实际传参核验，不能据参数表计算访问量。
+- 下一步只需沿 dense MLP/MoE 最终输出链补 delta 类型与条件，不必先完成所有内部资源核算。卷积接入要另评审条件入口、旧权重计划替换、唯一归属、sibling `conv_history_write`、边界外 cast 及新报告验收，不能把 C5/C6/C7 小计相加。
+
+---
+
+### 2026-12-08 15:31 | Implement M2 C10 dense/MoE 输出边界审计
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+续接用户“请执行下一步”，核验 C9 未闭合的 dense/MoE delta 生产端。沿固定配置、权重头部、SiTU、共享专家和普通 latent MoE runner 的最终返回链提供条件化证据；独立导出 JSON/CSV，不选择专家后端，不把 checkpoint 格式或消费端 BF16 指针当作运行时输出证明。
+
+#### 改动的文件
+
+- `src/model2hardware/mlp_analysis.py`、`scripts/audit_kimi3_mlp.py` — 逐层 FFN/下一次 AttnRes 绑定、dense/共享参数头部、ignore 分派及 latent 配置/头部衔接缺口，未知保留，产品输入只读。
+- `src/model2hardware/mlp_sources.py`、`scripts/mlp_sources.py`、`evals/m2/mlp_sources.json` — 6 份固定 commit 的公开 MoE/量化实现及原 LICENSE，共 7 项独立收据，新增 89810 B；Git tree/blob/SHA-256/大小/Apache-2.0 核验，默认离线、显式恢复缺失项。
+- `tests/test_mlp_analysis.py`、`tests/test_source_bundle.py`、`sources/.gitignore` — 28 项新增测试，当前来源逐文件白名单 250 项，历史集合和旧收据/zip 保持不变。
+- M2 SPEC、开发/复现说明、开发计划、`sources/README.md`、`AGENTS.md` — 同步条件、结果、复现入口与新发现的技术关口。
+
+#### 当前状态
+
+本批独立结果位于 `outputs/m2c10/final/`，重复导出位于 `outputs/m2c10/repeat/`。1 个 dense 输出与 92 个共享专家输出条件化 BF16；AttnRes 参数 dtype 闭合 95/187，92 个完整 MoE 输出仍未知。未改产品 profile/schema/CLI/指标或 C5～C9/预览，不关闭 M2。
+
+#### 验收情况
+
+- 28 项新增测试与来源包测试合计 53 项定向通过；7 项补充来源离线验证、独立 Ruff/mypy 通过。完整 `make preflight M0_REPORT_DIR=outputs/m2c10/preflight_final` 退出码 0：747 项测试（224.84 s）、Ruff/77 文件格式、mypy/50 文件、311 个原来源哈希及 695 项 M0 核验通过；完整输出保存至 `outputs/m2c10/preflight-final.log`。未运行远端 CI。
+- 93 层、279 个 dense/共享权重头部和另 184 个 latent 投影头部核验；两次 JSON/CSV 逐字节一致，CSV 可完整还原上下文与 93 条层记录。JSON 581482 B，SHA-256 `76e098464ed9ce5b26ad72f2a59007051409ff18c7ec08b4e7c84b4e1b64d9ad`；CSV 567612 B，SHA-256 `2cc8844efe23c6dfe942f040dce415941d5ab5c60353411e41e6446784831518`。
+- C5 JSON/CSV/已验收 HTML 和 C6～C9 JSON/CSV 的 11 个哈希全部保持历史值。差异空白及 60 个本地 Markdown 链接目标检查通过。无新增图表、浏览器、人工图审或 GPU 执行验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 普通 runner 调 routed transform 时不传 residual，最后是 out-of-place `shared_output + fused_output`。不能误用另一分支的 `residual.addmm_` 认定共享 BF16 固定整体类型；TP=1/EP 关闭已排除跨卡融合尾部与 MegaMoE。
+- 184 个实际 `block_sparse_moe.routed_expert_{down,up}_proj` 前缀不匹配当前 ignore，按所读未修改的 Linear 配置分派 MXFP4；头部却为普通 BF16 `.weight` 且没有对应 packed/scale。报告登记 `configuration_header_gap`，不是实测加载失败。不要自动补 ignore、改官方来源或把运行格式强设 BF16。
+- 下一步优先追踪配置规范化、量化方法与加载链能否解释此缺口，再核验适用的专家/latent 输出类型；需要新增配置或接口时另行评审。卷积产品接入仍须明确条件、区域唯一计费和旧计划替换，不能相加审计小计。95 次类型闭合不是 GPU 成功次数。
+
+---

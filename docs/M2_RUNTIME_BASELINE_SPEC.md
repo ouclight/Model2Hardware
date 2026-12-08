@@ -51,7 +51,7 @@ recurrence 区域已经包含 A_log/dt_bias，不能再加 C3 同一参数的必
 
 2026-12-06：用户整组采纳 RI-D01～D06 并依次要求执行配置兼容层、“状态与副本”及下一步。至 2026-12-07，显式 profile 新计划已接入两类状态的活动 slot 布局和有效容量小计、指定条件零副本及 packed recurrence 融合边界访问；完整池和激活/index 宽度仍未知。具体计划身份、条件编码、计费归属和验证/人工审阅状态见[产品接入规格](M2_RUNTIME_INTEGRATION_SPEC.md)，不再重复确认这六项。C4 只读审计仍仅接受旧 C3，不自动接受新计划 Artifact；共用加载器位于 `runtime_profile.py`，原导入入口与输出字节保持兼容。
 
-以下为已采纳并实施的接入规则摘要；RI-A01～A11 技术核验完成，RI-A12 人工审阅待签核：
+以下为已采纳并实施的接入规则摘要；RI-A01～A11 技术核验完成，用户于 2026-12-07 确认 RI-A12 人工审阅通过。首批 KDA 接入验收完成，审阅对象与哈希见[人工审阅结论](M2_RUNTIME_INTEGRATION_SPEC.md#ri-a12-人工审阅结论)：
 
 1. 保留旧 analysis_plan 与默认行为；新增独立 plan 身份，不静默升级旧 JSON。显式选择新 profile 时才使用已确认条件。
 2. 优先沿用 `formats_and_conditions` 的已有扩展容器，至少分别表达 `runtime_profile`、`model_dtype`、`kda_conv_state_dtype`、`kda_recurrent_state_dtype`、`kda_conv_state_layout` 以及后端/并行/缓存条件。旧 `kda_state_dtype` 不用任一单精度填满；新 plan 对其保留 null 并说明异构状态。

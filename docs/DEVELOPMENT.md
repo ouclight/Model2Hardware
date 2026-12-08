@@ -122,7 +122,73 @@ JSON 记录配置身份、配置哈希、来源、公式和未知项；CSV 含�
 
 **当前完成已约定的 KDA 首批接入，不是 KDA 全部资源分析。** 新报告使用 `m2-resource-2-kda-baseline`，接入 BF16 卷积状态 / FP32 递推状态的活动 slot 布局、incomplete 容量小计、指定条件零副本及 packed recurrence 融合边界访问。访问唯一归属到既有叶节点，替换旧参数计划而不重复收费；内部条件零保留数学计算与范围说明。完整池、激活/index 宽度、区域外物化及完整模型读写仍未知。只读回验 Artifact 使用 `validate`，仍是结构检查；不能把新计划 Artifact 传给只接受旧 C3 的 C4 独立审计。
 
-第三步使用上述 `fused_access/`；第一步 `configuration/`、第二步 `state_copies/final/` 及所有历史产物不要覆盖。`previews/kimi3-decode.html` 仍是原 M3 报告，不自动更新。599 项测试、来源/元数据、确定性、旧路径兼容与双浏览器离线回归通过；新报告人工图审仍需 Reviewer，具体哈希、数值和定位/截图清单见[第三步审阅入口](M2_RUNTIME_INTEGRATION_SPEC.md#浏览器与待人工审阅项)。
+第三步使用上述 `fused_access/`；第一步 `configuration/`、第二步 `state_copies/final/` 及所有历史产物不要覆盖。`previews/kimi3-decode.html` 仍是原 M3 报告，不自动更新。599 项测试、来源/元数据、确定性、旧路径兼容与双浏览器离线回归通过；用户于 2026-12-07 确认新报告 RI-A12 人工审阅通过，首批 KDA 接入验收完成，见[人工审阅结论与报告哈希](M2_RUNTIME_INTEGRATION_SPEC.md#ri-a12-人工审阅结论)。这不表示 M2 全模型分析或 M4 需求反推完成。
+
+## C6：KDA 卷积边界独立核验
+
+在显式 KDA profile 的 C5 状态/访问接入产物上执行（不接受旧默认 C3 Artifact）：
+
+```bash
+.venv/bin/python scripts/audit_kimi3_convolution.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c6/final/kimi3_convolution.audit.json --csv outputs/m2c6/final/kimi3_convolution.audit.csv
+```
+
+这是独立开发审计，不更改产品 CLI 或输入 Artifact；同名同内容可重跑，拒绝覆盖不同内容。仍使用已确认 profile，支持开发参数 `--profile`、`--sources-root`、`--manifest`，输入上限沿用 256 MiB。复现时先恢复公开来源并构建上节 C5 Artifact；无需安装 vLLM、PyTorch 或下载完整权重。
+
+报告复核固定来源、权重头部和既有 IR 的 shape/依赖/状态 alias，输出卷积 kernel 边界的逻辑读写、物化条件、来源和未知原因。BF16 转换后的输入不等于 BF16 输出；packed 输出保留原投影 dtype。索引宽度、输入转换是否物化、输出字节数及临时峰值仍未知。CSV 首行为共享审计上下文，后续为逐层边界，解析 `details_json` 可完整还原 JSON，不丢公式、来源或限制。
+
+权重读取已包含在 C5 产品参数计划中，审计不能直接加到产品小计，也不改变 C5 已验收的 HTML 或精选预览。真实 69 层的 kernel 边界读/写已知小计为 61046784 / 15261696 B，均为每个单请求 Decode token 的逻辑 payload，不是总流量或 HBM 带宽。详细口径见 [M2 C6 规格](M2_MODEL_ANALYSIS_SPEC.md#c6kda-卷积边界与物化核验)。
+
+## C7：投影与索引生产端证据
+
+先恢复原来源包（含固定 Git tree、索引与头部），补充 18 份公开源码随 Git 逐文件同步。从仓库根目录执行：
+
+```bash
+.venv/bin/python scripts/kda_producer_sources.py
+.venv/bin/python scripts/audit_kimi3_producers.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c7/final/kimi3_producers.audit.json --csv outputs/m2c7/final/kimi3_producers.audit.csv
+```
+
+默认离线核验；补充文件缺失时显式运行 `.venv/bin/python scripts/kda_producer_sources.py --fetch`，仅从固定 commit 下载白名单文件，核对 Git blob 和收据，拒绝覆盖不同内容。不修改原 M0 来源包，不执行上游代码。审计入口仍使用 C5 显式 KDA Artifact，输入上限 256 MiB；不改变产品 CLI，CSV 可完整回读，输出拒绝覆盖不同内容。
+
+见 [C7 结论与边界](M2_MODEL_ANALYSIS_SPEC.md#c7-本批结论与适用边界)。已核验 V1 GPU runner 分支下索引 INT32，卷积 kernel 唯一边界读为 61047060 B/单请求 Decode token；投影量化排除和 shape 已核验，输出 dtype/转换物化仍未知。不改产品指标、旧报告或预览。补充来源单独运行上述第一条命令核验；`make preflight` 保持原 M0 来源检查范围。
+
+## C8：跨层精度与线性后端条件
+
+在恢复原来源包及 C7 来源后，从仓库根目录运行：
+
+```bash
+.venv/bin/python scripts/activation_sources.py
+.venv/bin/python scripts/audit_kimi3_activations.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c8/final/kimi3_activations.audit.json --csv outputs/m2c8/final/kimi3_activations.audit.csv
+```
+
+第一条默认只离线校验 11 项固定来源（10 份新增文件及原 LICENSE）。缺文件时显式使用 `--fetch`；逐项核对原 Git tree、blob、SHA-256、大小和许可标注，不执行源码、不修改原 M0/C7 收据。第二条仅开发审计，输入上限仍 256 MiB、拒绝覆盖不同内容；CSV 含共享上下文与 93 行层明细，可完整还原 JSON。
+
+输出解释见 [C8 条件化结论](M2_MODEL_ANALYSIS_SPEC.md#c8-条件化精度结论)：在报告列明的普通 BF16、无额外覆盖条件下，69 个 KDA 边界存储类型可证；所有线性后端仍未选定，其他未知激活不补值。原生 AttnRes 全参数有效性与产品接入另行推进，不改 C5～C7 或预览。`make preflight` 仍核验原 M0 来源；C7/C8 补充资料分别用各自入口校验。
+
+## C9：AttnRes 参数契约
+
+恢复原来源包及 C7/C8 来源后执行：
+
+```bash
+.venv/bin/python scripts/attnres_sources.py
+.venv/bin/python scripts/audit_kimi3_attnres.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c9/final/kimi3_attnres.audit.json --csv outputs/m2c9/final/kimi3_attnres.audit.csv
+```
+
+第一条离线核验 4 项来源（3 份新增实现和原 LICENSE）；缺失时显式加 `--fetch` 从固定 commit 恢复，拒绝不同内容覆盖。第二条只读审计、256 MiB 输入上限，输出不同内容拒绝覆盖。CSV 的上下文与 187 条调用记录可还原完整 JSON。
+
+条件见 [C9 参数与调用结论](M2_MODEL_ANALYSIS_SPEC.md#c9-参数与调用结论)：94 次条件化 dtype 闭合不是运行验证成功数；其余 93 次保留 MLP/MoE delta 未知。不改产品 dtype/资源、不选 GPU/kernel、不更新图形。`make preflight` 仍检查原来源，C7/C8/C9 补充来源用各自入口验证。
+
+## C10：dense / MoE 最终输出边界
+
+恢复原来源包及 C7～C9 来源后执行：
+
+```bash
+.venv/bin/python scripts/mlp_sources.py
+.venv/bin/python scripts/audit_kimi3_mlp.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c10/final/kimi3_mlp.audit.json --csv outputs/m2c10/final/kimi3_mlp.audit.csv
+```
+
+第一条离线核验 7 项来源（6 份新增实现及原 LICENSE），缺失时显式 `--fetch`，不覆盖不同内容。审计输入限 256 MiB，JSON/CSV 拒绝不同内容覆盖；CSV 包含上下文及逐层记录，可还原 JSON。复跑请换 `outputs/m2c10/repeat/`。
+
+报告区分 dense/共享专家的条件化输出和 routed 分支的未知类型；`configuration_header_gap` 表示所读配置分派与 checkpoint 头部未衔接，不是实测加载失败。不得据此自动扩充 ignore、修改上游或回填产品 dtype。详情见 [C10](M2_MODEL_ANALYSIS_SPEC.md#c10dense-mlp--moe-最终输出边界)。
 
 ## 检查命令
 
@@ -168,6 +234,7 @@ M0-03 的外部依赖内部算子语义、M0-04 的具体精度/布局和 M0-05 
 | `src/model2hardware/snapshots.py` | 固定 M0 收据及本批使用资料的哈希、路径校验，不执行上游代码 |
 | `src/model2hardware/checkpoint.py`、`weight_binding.py` | 只读头部/索引校验、权重与 IR 映射、有限运行时参数容量，独立于逻辑访问计划 |
 | `scripts/audit_kimi3_storage.py` | 开发用权重存储对账 JSON/CSV；保留来源、缺口与格式边界，不改产品契约 |
+| `kda_convolution.py`、`scripts/audit_kimi3_convolution.py` | C6 卷积边界只读核验与 JSON/CSV，不向产品指标自动收费 |
 | `src/model2hardware/kimi3.py` | 增量 Decode 适配器；逐层结构、跨层/跨步状态和未展开区域 |
 | `src/model2hardware/kimi3_ops.py` | 模块内部逻辑算子与 Tensor 展开；动态专家批次和条件化格式边界 |
 | `src/model2hardware/resource_rules.py` | C 首批逻辑收缩、归约、特殊操作和存储公式；内部算子参数不扩展 schema |

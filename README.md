@@ -22,7 +22,7 @@ M1-D01～D06 已确认执行，M2 C 已实现逻辑计算量核算，并接入�
 
 返回 `status=partial` 是预期结果，不是完整模型已验收。新路径避免覆盖已有 M2 A/B/C 产物；权重和运行时布局审计 JSON/CSV 的生成方法见开发说明。[M2 实施规格](docs/M2_MODEL_ANALYSIS_SPEC.md)列出算子表达范围、资源公式、独立数值检查与剩余核验关口。
 
-现可用 `--runtime-profile evals/m2/kimi3_runtime_baseline.json` 显式选择已采纳的 KDA 基线；未传时旧默认不变。当前已接入状态活动 slot 布局、有效容量小计、指定条件零副本及 packed recurrence 融合边界读写。完整状态池、激活/index 宽度和区域外物化仍未知，不代表完整 KDA 分析；自动化技术核验完成，人工审阅待签核。新入口和独立输出目录见[开发说明](docs/DEVELOPMENT.md#显式运行时-profile配置与兼容层)。
+现可用 `--runtime-profile evals/m2/kimi3_runtime_baseline.json` 显式选择已采纳的 KDA 基线；未传时旧默认不变。当前已接入状态活动 slot 布局、有效容量小计、指定条件零副本及 packed recurrence 融合边界读写。完整状态池、激活/index 宽度和区域外物化仍未知，不代表完整 KDA 分析；自动化技术核验完成，用户于 2026-12-07 确认 RI-A12 人工审阅通过，首批接入验收完成。新入口和独立输出目录见[开发说明](docs/DEVELOPMENT.md#显式运行时-profile配置与兼容层)。
 
 [首版开发方案与开发条件评估](docs/MVP_DEVELOPMENT_PLAN.md)包含范围、模块设计、实施里程碑、验收标准和待核验事项。
 

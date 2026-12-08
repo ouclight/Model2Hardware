@@ -1,0 +1,59 @@
+{
+  "collected_at": "2026-12-08T07:23:28.962907+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 5031,
+      "git_blob_sha1": "e68310f98d0de129e7f13eeb21e5472958854494",
+      "path": "vllm/model_executor/layers/fused_moe/__init__.py",
+      "sha256": "84194ecf4380ec367b3a37266ae86309fb4d8d06c453abc16af5097c77cf8d56",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/__init__.py"
+    },
+    {
+      "bytes": 20787,
+      "git_blob_sha1": "cbe6d0ce893875789ad0896e049b9d4f5664aa93",
+      "path": "vllm/model_executor/layers/fused_moe/layer.py",
+      "sha256": "95b94b8696577ee7bf4a05fa6f05d113b1c0eabdb12536119db4fe9e4b1341e0",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/layer.py"
+    },
+    {
+      "bytes": 42330,
+      "git_blob_sha1": "0751a517b90b27b7083db174ef19e2311bbc66ee",
+      "path": "vllm/model_executor/layers/fused_moe/runner/moe_runner.py",
+      "sha256": "d5172e7973de8ac9d57af11c59c6c856748b9303e716236d06465e2a71a5dcd9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/runner/moe_runner.py"
+    },
+    {
+      "bytes": 7384,
+      "git_blob_sha1": "e9d80b75c46ec37c0c41eb916df023f81cfba6c9",
+      "path": "vllm/model_executor/layers/fused_moe/runner/shared_experts.py",
+      "sha256": "f217b9bbd99db5f69c8fb460b5656435ceee564830b070dab7f959859fd66bce",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/runner/shared_experts.py"
+    },
+    {
+      "bytes": 11058,
+      "git_blob_sha1": "c4c875d153de88924712d41abcdc500a34032bb7",
+      "path": "vllm/model_executor/layers/fused_moe/router/router_factory.py",
+      "sha256": "8b0eee85ada1a92e89bc346c076d97c08e3b6edb5a66686267929c364c2b17a5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/router_factory.py"
+    },
+    {
+      "bytes": 3220,
+      "git_blob_sha1": "f0eead0779626c3f79d65c26f8919848ce3863cd",
+      "path": "vllm/model_executor/layers/quantization/compressed_tensors/schemes/compressed_tensors_w4a4_mxfp4.py",
+      "sha256": "d6db21fb839e4c3dceae7e88dd394f039043e4e47a076d5f199323340b86c830",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/compressed_tensors/schemes/compressed_tensors_w4a4_mxfp4.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c10_mlp_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}
