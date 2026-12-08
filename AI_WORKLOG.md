@@ -3536,3 +3536,38 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+### 2026-12-08 | Post-merge check and handoff status update
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户创建 PR #1 并合并 UI 优化分支后，同步本地 `main` 并做合并后核验；更新 UI 交接文档状态为“已合并”。
+
+#### 改动的文件
+
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 状态行、分支/合并结果表、收尾清单改为“已合并 PR #1（`fe59aed`）”，保留“人工图审与 previews 未完成”。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+- `origin/main` = `fe59aed`「Merge pull request #1 from ouclight/feat/m3-ui-optimization」；本地 `main` 已 ff 同步。
+- `git diff origin/main feat/m3-ui-optimization` 为空：合并后 `main` 与分支树完全相同。
+- 分支 `feat/m3-ui-optimization` 仍在本地与远端，已可删除（未自动删除）。
+- `previews/kimi3-decode.html` 仍为旧 M3（`887352aa…`），未更新。
+
+#### 验收情况
+
+- `main` 上复跑 `make check`：756 passed；Ruff/格式/mypy 通过。
+- 合并前已在合并态完成：Artifact JSON `01e43606…` / CSV `f7ae5583…` 字节一致、`report.html` `fc4c45f9…`、`audit_delivery` 通过、Chrome 600 模块边 / 0 控制台错误。
+- 未做人工图审；未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- UI 改动已在 `main`：`_report_ui.py`、`_report_assets.py`、`presentation.py`（竖向布局/分组索引）、对应测试。
+- `presentation.py` 与数据层相邻；改它要在 `main` 上走分支 + PR，并保持 `analysis.json`/`nodes.csv` 字节不变。
+- `previews/` 更新需人工批准，且会同时改变 UI 与数据版本（旧 M3/C3 → 新 C5）。
+
+---
+
