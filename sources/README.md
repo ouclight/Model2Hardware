@@ -4,6 +4,14 @@
 
 2026-12-04 用户批准专用公开资料备份包，并允许为协同开发放开必要忽略规则。当前 213 份原文件（约 3.5 MiB）可随 Git 直接同步；大体积索引、96 个头部和 API 元数据从 `repro/kimi3-c7945ea0/` 的完整备份包恢复。新克隆运行 `.venv/bin/python scripts/source_bundle.py restore`，校验已有原文件并补齐缺项，恢复后共 311 份原 M0 资料及两份补充许可证，不改旧收据。详见[协同开发与恢复说明](../docs/REPRODUCIBILITY.md)。
 
+2026-12-07 C7 补充 18 份同 commit 的 KDA 生产端源码，当前逐文件白名单共 231 份。补充收据见 [evals/m2/kda_producer_sources.json](../evals/m2/kda_producer_sources.json)，保留 Apache-2.0 SPDX 与原 LICENSE；新增资料不在旧 zip 内，随 Git 同步。先恢复旧包，再运行 `.venv/bin/python scripts/kda_producer_sources.py` 核验；仅缺项时显式加 `--fetch` 下载固定 blob。原 M0 收据和来源包不变，详见[补充恢复说明](../docs/REPRODUCIBILITY.md#c7-补充来源恢复)。
+
+2026-12-08 C8 收尾补充 10 份同 commit 的跨层精度/线性实现源码，当前白名单共 241 份；[独立收据](../evals/m2/activation_sources.json)保留原 LICENSE，CUDA AttnRes 文件的 NVIDIA 版权及无 SPDX 情况单独记录。恢复旧包后运行 `.venv/bin/python scripts/activation_sources.py`，缺项时显式加 `--fetch`；不改旧包或 M0/C7 清单。详见 [C8 恢复说明](../docs/REPRODUCIBILITY.md#c8-补充来源恢复)。
+
+2026-12-08 C9 另增 3 份固定 AttnRes 参数构造/加载源码，当前白名单共 244 份；收据 `evals/m2/attnres_sources.json` 含 4 项（原 LICENSE 复用），旧包/旧收据不变。恢复旧包后用 `scripts/attnres_sources.py` 离线验证，缺失时显式 `--fetch`；原 Apache-2.0 SPDX 与字节保留，不导入执行。
+
+2026-12-08 C10 新增 6 份固定 MoE runner/router/MXFP4 分派源码，白名单现为 250 项；独立收据 `evals/m2/mlp_sources.json` 登记 7 项（复用原 LICENSE）。用 `scripts/mlp_sources.py` 离线核验，缺失时显式 `--fetch`；旧收据/zip 不变，全部保留 Apache-2.0 SPDX 和原始字节，不执行源码。
+
 ## 布局与当前基线
 
 ```text

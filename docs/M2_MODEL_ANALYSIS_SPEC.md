@@ -134,6 +134,192 @@ F-C-ROLLUP-1 按直接子节点汇总可相加的指标，不再累加所有后�
 
 2026-12-07：第三步“区域访问与导出”实现及自动化技术回归完成。`kda_access.py` / `access_regions.py` 核验区域及真实边界，替换旧参数计划、唯一计费并包含 sibling 状态写回；69 层融合区域读/写已知小计为 437528448 / 434110464 B，根小计为 478226304 / 434110464 B，完整值仍未知。状态容量沿用第二步，数学计数和语义结构不变；未填写激活/index 精度、完整池或区域外物化。新产物在 `outputs/m2c5/fused_access/`；599 项测试、来源/M0、确定性、旧路径兼容和双浏览器离线回归通过。RI-A12 人工审阅仍待签核，具体审阅对象和哈希见[接入规格](M2_RUNTIME_INTEGRATION_SPEC.md#第三步实施与验证记录)；M2 全量、M4/M5 及 HTTP 状态不变。
 
+2026-12-07 人工确认：用户反馈“R1-A12审阅后没有问题”，对应 RI-A12；首批 KDA 接入的技术与人工验收闭合，报告哈希及范围见[人工审阅结论](M2_RUNTIME_INTEGRATION_SPEC.md#ri-a12-人工审阅结论)。上一条的待签核状态已更新；本确认不改变 `partial/not_verified` 或既有未知项，不关闭 M2 整体，不改变旧 M3 C/M4/M5 与 HTTP 范围。
+
+## C6：KDA 卷积边界与物化核验
+
+2026-12-07 用户要求继续完善 M2。本批在已采纳的 M0-03～05 和 R01～R13 下，核验普通单步 Decode 的 `causal_conv1d_update`，先交付独立开发审计，不改 RI-A12 已审阅的 Artifact、HTML、产品 plan/schema/CLI 或资源公式版本。范围仅为显式 KDA 基线、B=1、TP=1、triton/native、有效正状态槽、无 bias/varlen/投机分支；不适用于 Prefill 或其他后端。开发输出使用 `outputs/m2c6/`，不是新的产品结果。
+
+固定证据为已登记 vLLM commit 的 `kda.py`（FP32 卷积参数构造及普通 Decode 调用）和 `causal_conv1d.py`（包装器与 kernel），并复核官方配置、q/k/v 三个卷积权重头部、profile 和输入 Artifact 的固定来源清单。只读源码，不导入执行。错误快照、条件、shape、状态 alias 或相矛盾的权重证据拒绝；权重头部缺失保留未知，不从可编辑的 Artifact 容量反推。
+
+关键区别：调用方先 `empty_like(mixed_qkv_ns)` 分配 `packed_conv_out`；包装器保存 `original_x_dtype` 后才把输入转为 `conv_state.dtype`。因此 kernel 输入为 BF16，而输出仍采用原投影 dtype，不能把输出也填为 BF16。输入转换可能复用原 tensor，也可能另行物化；输出缓冲区明确分配，但其字节数未知。SD 状态的 transpose 是视图，状态原地更新，不分配另一个完整状态池。
+
+令通道数 `C=3HD`，卷积宽度 `2≤W≤7`。遵循 R13 的边界唯一逻辑 payload，不统计 kernel 内的重复 load、padding lane、缓存命中或实际 HBM 事务：
+
+| 边界项 | 元素数 | 宽度依据 | 每层逻辑字节 |
+| --- | --- | --- | --- |
+| 读：转换后的当前输入 | C | conv state 为 BF16 | `2C` |
+| 读：历史状态 | C(W−1) | BF16 活动 slot | `2C(W−1)` |
+| 读：卷积权重 | CW | 源码 FP32 参数且三个头部均核验 | `4CW`；证据缺失为未知 |
+| 读：状态索引 | 1 | 生产端宽度未核验；注释 int32 / 转 int64 不证明存储 | 未知 |
+| 写：原地历史更新 | C(W−1) | BF16 活动 slot | `2C(W−1)` |
+| 写：packed 输出 | C | 与原投影相同，格式待核验 | 未知 |
+
+输入转换发生在该 kernel 边界之外，不能把其读写默认为零，也不能在不知道是否物化时再收费。`window/product/sum/sigmoid/silu` 是融合 kernel 内的数学步骤，不据此生成独立读写。索引只按一个有效请求计一份 payload，不把各通道 block 的重复索引加载算进逻辑量。
+
+输出包含每层相关 IR ID、公式、来源 URL/哈希/定位、头部证据、物化条件、已知读写小计与未知原因，以及 JSON/CSV。读/写完整值保持 null；不改变容量、不计算临时峰值或需求带宽。卷积权重读取已存在于产品旧参数计划，**本审计小计不得直接加到现有产品小计**；报告分别列出权重与非权重已知读取。未来产品接入须单独定义区域、唯一计费归属及替换规则，并重新核验报告；注意 `conv_history_write` 位于 convolution 子树之外，不能遗漏或重复收取状态写回。
+
+验收：独立小尺寸与 W 边界公式；错误条件/来源/shape/alias 拒绝；缺失权重及未知精度保守保留；审计不修改输入、不信任输入容量值；JSON/CSV 可重复且对应；真实 69 层核验；完整工程预检。该批完成不关闭 Q03/Q05、M0 或 M2 整体，不沿用 RI-A12 给新产品报告签核。
+
+实施结果：`kda_convolution.py` 与独立入口 `scripts/audit_kimi3_convolution.py` 已完成上述核验，最终输出位于 `outputs/m2c6/final/`。69 层均为 H=96、D=128、W=4；207 个卷积参数头部核验，69 份状态 storage 未重复计数。每层 kernel 边界读取已知小计 884736 B、写入已知小计 221184 B；全部层合计 61046784 / 15261696 B。已知读细分为权重 40697856 B 和输入/历史 20348928 B；没有填写未知项或改变产品数值。
+
+重复运行输出 JSON/CSV 字节一致，CSV 的上下文与 69 行明细可还原全部 JSON。JSON 为 523521 B，SHA-256 `f08cb8c440a02f3f330931c546291450bb2ddea378019b12783c0f949ebce3b1`；CSV 为 515424 B，SHA-256 `3ab99a68d4842e312739bc47145d1256162955559a2c3e3595cffa7860309c43`。C5 已验收 JSON/CSV/HTML 的哈希与 RI 记录一致；未生成新 HTML，不需要把旧人工图审扩大解释为本批图审。
+
+最终 `make preflight M0_REPORT_DIR=outputs/m2c6/preflight_final` 通过：638 项测试（本批新增 39 项）、Ruff/格式、mypy、311 个来源哈希及 695 项 M0 检查通过。单独检查新审计入口的 mypy 也通过。验证摘要在 `outputs/m2c6/validation.json`；不表示运行时执行、完整模型资源或真实硬件时延已验证。
+
+## C7：投影与状态索引生产端证据
+
+2026-12-07 用户授权继续补齐生产端证据。本批沿 C6 核验范围追踪 KDA 普通 Decode 的 packed 投影与状态索引，必要时补采**同一 vLLM commit** 的公开实现。补充来源采用单独清单与逐文件校验，不改 M0 原始收据、既有产品来源清单、C5/C6 产物、profile 或 schema。下载仅限已核验 Git tree 中的显式源码白名单和许可证，核对大小、Git blob SHA-1、SHA-256，保留 SPDX；不执行源码、不获取权重。
+
+投影证据需串起官方量化 ignore、KDA 的融合投影构造/拆分、实际线性实现与条件优化路径；checkpoint BF16 或通用 model_dtype 单独不能证明激活输出。索引需串起 block table 分配、模型元数据传递、普通切片及 CUDA Graph staging；两条路径须分别核验，不借用 speculative index 或 int64 slot mapping 的格式。若证据仅覆盖某分支，输出条件化结论与剩余缺口，不能提前回填全局 dtype。
+
+最终交付为补充来源清单、逐项生产链结论、独立验证与复现入口；资料不完整时明确技术阻碍。任何有据可依的新字节数仅作为开发核验，不自动合并进 C5 指标或 C6 原报告。卷积/递推产品接入及图形更新不属于本批。
+
+### C7 本批结论与适用边界
+
+实现 `scripts/audit_kimi3_producers.py`，先复用 C6 的 profile、快照、权重头部与 IR 核验，再验证补充来源。[来源收据](../evals/m2/kda_producer_sources.json)含 18 份新增源码和原有 Apache-2.0 LICENSE；全部与 M0 固定 Git tree 的 blob/大小匹配。新增源码共 549399 B，保留原字节、版权和 SPDX，逐文件放行；M0 收据、`sources.zip` 及产品来源清单不变。未导入、安装或执行 vLLM。
+
+| 核验对象 | 生产端证据与结论 | 限制 |
+| --- | --- | --- |
+| 普通 Decode 索引 | `gpu/block_table.py` 的 `StagedWriteTensor(dtype=torch.int32)` → 同 dtype 分配 → `zeros_like`/gather → GPU runner → hybrid `prepare_attn` → `CommonAttentionMetadata.block_table_tensor` → Kimi builder 的 `[:,0]` → `decode_conv_indices` | 限已核验 **V1 GPU runner、PCP=1、非 align、非投机普通 Decode**；不扩为其他 runner/平台或恢复分支 |
+| CUDA Graph / 元数据复用 | Kimi builder 继承 GDN；GDN 的 `non_spec_state_indices_tensor` 明确分配 INT32，Kimi FULL graph 复制/切片与继承的 `update_block_table` 路径均保留宽度 | 分别核验两个条件分支，不替用户选择 CUDA Graph 模式；INT64 slot mapping 不是该索引 |
+| 投影量化 | 官方 **`text_config.quantization_config`** 的 `re:.*self_attn.*` ignore → 空 quant scheme → 未量化线性方法，无 transform 配置 | 限固定 checkpoint 配置、无额外在线量化/transform 覆盖；不能用全局 MXFP4 判断 KDA，也不能由未量化推断输出 BF16 |
+| 投影布局 | 普通 `in_proj_qkvgfab` 的 `[HD,HD,HD,HD,D,H]` 经 split 得 QKV/g/f_a/beta，f_a 再过 f_b；TP=1、H=96、D=128 时共 49376 元素，16 对齐 padding=0，QKV 为 36864 元素 | 元素数量不是字节数；split/view 不代表每片独立分配，未新增容量计费 |
+| 条件优化 | overlap 启用门槛 TP=8，本基线 TP=1 不选；GEMM 后端分派、skinny 沿用输入 dtype、FlashInfer BF16 包装器显式指定 BF16、低时延 BF16 准入均有定位 | 尚未闭合所有层输入 dtype、实际后端和运行覆盖，不声称全路径逐位等价 |
+| 转换/物化 | C6 输出先 `empty_like` 原投影，输入随后转状态 BF16；若原投影已 BF16，不发生 dtype 转换，否则需转换 | 条件仍未选择；输出 dtype/字节、转换物化及边界外流量未知。AttnRes 沿用 prefix dtype，需继续追溯跨层生产链 |
+
+JSON/CSV 为源码结论附 URL、不可变 commit、哈希、行号。哈希仅证明来源身份，不是自动证明所有运行分支；静态推导与公式测试不替代 Profiling。产品 profile 未新增 runner/linear-backend 字段，**index 条件结论未写入产品 IR**。
+
+上述条件下，每层卷积 kernel 唯一边界索引 payload 为 `1 × 4 = 4 B`，69 层合计 276 B。读完整边界值为每层 884740 B、合计 61047060 B；写入仍仅有已知小计 15261696 B，完整写入为 null。“完整读取”仅指已列出的 kernel 边界，**不是卷积模块总流量、全图流量或 HBM 流量**。不含重复索引加载、metadata 构造、host/device staging 或 padding 请求。递推区域若读取同一索引，应在自己的边界计费，本批不改其值；不将 C7、C6、C5 小计相加。
+
+最终 JSON/CSV 在 `outputs/m2c7/final/`，`repeat/` 重跑逐字节一致；CSV 的上下文与 69 行边界可完整还原 JSON。JSON 为 598619 B，SHA-256 `6cfe9117acfee7d03253786370cdbb7ae0d9d0fcf14c62e374a940f65388dd02`；CSV 为 578940 B，SHA-256 `de7f32946fabc30f5fef5d50dca9e95cf9928ea10bee1be74439d52806a91694`。C5 已验收 JSON/HTML、C6 JSON/CSV 哈希不变；未生成新图或扩大 RI-A12 签核。
+
+验证：`make preflight M0_REPORT_DIR=outputs/m2c7/preflight_final` 通过，660 项测试（新增 22 项）、Ruff/62 文件格式、mypy/38 文件、311 个原来源哈希及 695 项 M0 检查通过；补充来源 19 项单独校验通过。新增测试涵盖清单/原文/树/符号链接篡改、缺失恢复、重复不覆盖、独立投影元素枚举、未知保留和 CSV 回读。未新增依赖、改 CI、schema、产品 CLI 或执行浏览器/人工图审。
+
+下一步：补齐模型输入/AttnRes/跨层输出到 KDA hidden_states 的精度传递，以及在线量化覆盖与线性实现选择条件；若需增加运行基线选项，先评审，不自行固定。再定义卷积区域唯一归属、旧参数读取替换、`conv_history_write` 与边界外 cast 的处理，进入独立产品接入。M0/M2、Q01～Q05、完整池和临时峰值未关闭。
+
+## C8：跨层激活精度与线性后端条件
+
+2026-12-07 用户授权继续补齐跨层激活精度与线性后端条件。本批沿 C7 独立审计推进，不更改产品 schema、profile、指标或旧报告。核验 token embedding/模型加载 dtype、AttnRes 的原地 prefix 与 block 写入、每个 block 首层的 prefix 替换，以及 KDA 投影/输出线性分派。必须区分存储 dtype、内部累加 dtype、后端准入条件和用户尚未选择的运行配置；不把某一 GPU 或环境开关默认为已选。
+
+新增源码仅限同一固定 commit 的显式小型白名单，保存独立收据、原版权和许可证，核对原 Git tree/文件哈希，不执行上游代码。结果为独立逐层 JSON/CSV 与条件表；不能证明的支路阻断相关推导而非默认 BF16。若因新配置选择才可继续，先登记并请求评审。验证包括跨层 prefix 替换传播、未知阻断、后端条件、来源篡改、重复导出及原 C5～C7 不变。
+
+### C8 条件化精度结论
+
+实现 `activation_analysis.py` / `scripts/audit_kimi3_activations.py`。读取 C5 Artifact 后复用 C6 的固定 profile、来源、权重头部及 KDA IR 校验，并核对全部层组的 ID、层号和父阶段。另验证 C7 与 [C8 补充来源收据](../evals/m2/activation_sources.json)，不把新增资料混入旧产品快照。报告为 `conditional_proof_not_new_profile_selection`，**不是新增默认运行配置**。
+
+本批证明的条件：NVIDIA 普通 Decode、原 loader/model BF16、既定 TP=PP=1/SP 关闭、token ID 经原 embedding、无外部 inputs_embeds/模型补丁/adapter、无覆盖 KDA 线性层的在线量化/激活/transform 配置、无外部 autocast，并遵循所列普通算子契约。不是声称已观测服务器按这些条件运行。
+
+| 环节 | 固定源码结论 | 推导边界 |
+| --- | --- | --- |
+| 模型加载与 Embedding | 原 loader 在 `set_default_torch_dtype(model_config.dtype)` 中创建模型；文本 embedding 未指定额外量化/dtype，权重按默认类型分配；TP=1 直接 `F.embedding` | 在上述 BF16/token-ID 条件下得到 BF16 起点；外部 embedding 旁路不能直接沿用 |
+| prefix 与 block storage | 初始 `prefix_sum=hidden_states`，block_residual 用 `new_empty`；Triton prefix 加法内部 FP32，再写回原存储 | 内部 FP32 不等于 prefix 存储 FP32，也不证明全部中间算子精度 |
+| Attention 前/后 AttnRes | Triton 输出 `prefix.new_empty`；原生包装器输出 `empty_like(prefix)` | 两个输出分配分支都保留 prefix 类型，不必为了存储类型选择某张 GPU |
+| 跨层替换点 | 零基层号 **0、12、24、36、48、60、72、84** 在 post-attention 将 prefix 替换成当前 Attention 输出；官方配置中这 8 层全部为 KDA | 不是“所有层相同”；若替换点换成尚未证明输出类型的层，后续 prefix 推导必须变未知 |
+| KDA 输出链 | 投影分片保留线性输出类型；`core_attn_out` 按输入 hidden_states 类型预分配，再经 o_proj；TP=1 排除 GEMM-RS/AR，TP=8 projection overlap 也不适用 | 在已列明未量化 BF16 线性分支下，prefix 替换仍为 BF16，因此可归纳到后续层 |
+
+真实 93 层的条件化传播核验得到：全部 prefix、block storage 和 AttnRes 输出至 Attention/MLP 的边界为 BF16；其中 **69 个 KDA 层的输入、已覆盖投影边界、core 输出与 o_proj 输出为 BF16**。这里不包括 AttnRes 的全部输入参数：24 个 MLA 的输出、MLP/MoE 输出和内部激活/累加仍保持 null，不能扩大为“全模型所有激活都是 BF16”。未证明的线性覆盖或 prefix 替换源会阻断传播；测试覆盖这种失效情况。
+
+在该条件证明中，卷积原输入已 BF16，`to(conv_state.dtype)` 不产生 dtype 转换副本，`empty_like` packed 输出也是 BF16；这是条件化物化结论，**未写入产品字段、未新增访问/容量/峰值数值**。C5/C6/C7 小计均保持原样，不相加。
+
+### C8 线性后端条件表
+
+| 分支 | 主要准入与回退 | BF16 存储结论 |
+| --- | --- | --- |
+| CUDA auto | 未量化方法按配置分派；skinny 需计划/shape/token 数、CUDA 二维输入、BF16、权重连续性及行 stride 满足；否则 F.linear | skinny 按输入 dtype 分配；普通 BF16 输入/权重 F.linear 保持 BF16，限无外部 autocast 的算子契约 |
+| FlashInfer CuTe DSL | 显式选择且环境支持；CUDA SM100 family、同设备 BF16、连续/非空、K 为 128 倍数、32 字节地址对齐等；不满足回退 F.linear | 包装器显式 `out_dtype=bfloat16`，不是 FP32 累加类型推断 |
+| Batch invariant | CUDA 下 `VLLM_BATCH_INVARIANT` 优先于普通 GEMM 分派 | 检查输入/权重同类型，未指定 out_dtype 的 persistent matmul 按输入类型分配 |
+| KIMI low-latency | BF16 model、设备/shape 表命中、原方法恰为未量化；运行时还检查输入/权重布局；不满足或计划无输出回退父方法 | CuTe 或 DSV3 输出保留 BF16；不声称特定设备或 shape 一定命中 |
+| 在线量化/激活覆盖 | `resolve_quant_method` 在 checkpoint 方法之后处理 online target；未量化层也可被替换，部分 target 可改激活配置 | 超出上述证明；不能仅凭官方 self_attn ignore 推断最终线性实现 |
+
+`auto` 是选择策略，不是 kernel 名；本审计的所有后端条目 `selected=false`。不自动选择 GPU、linear_backend、batch-invariant 或在线量化配置，不声称数值逐位等价、运行成功或性能已验证。
+
+### C8 保留的核验缺口
+
+- 原生 AttnRes 的 C++ kernel 将相关参数按 BF16 指针解释，**没有因此自动把未知 delta 转换为 BF16**。本批确认输出分配类型，但 MLA/MoE delta 与全部权重参数是否满足原生调用契约仍须分别核验；存储类型证明不是 kernel 参数/计算正确性验收。
+- 产品 profile 尚未表达在线量化/外部 autocast 等覆盖条件。若下一步要将本条件证明选入产品，需先明确这些边界及后端适用范围，不因生成了审计结果就默认为已选。
+- 下一步优先核验原生 AttnRes 的 delta/权重参数条件，随后形成卷积区域产品接入规格：唯一计费、替换旧权重计划、覆盖 sibling `conv_history_write`、显式处理输入 cast。暂不新增型号建议、时延预测、Profiling 或图形报告；M2、Q01～Q05 仍未关闭。
+
+### C8 本批验证与交付
+
+2026-12-08 收尾：最终 JSON/CSV 在 `outputs/m2c8/final/`，重复运行在 `outputs/m2c8/repeat/`，两次逐字节一致；CSV 上下文与 93 条层记录可还原完整 JSON。JSON 为 164160 B，SHA-256 `2c5a83b71627dcc138aa35f8c6dabe1d6302d2ceb84fa3444e7d933a146744a6`；CSV 为 168372 B，SHA-256 `17930b59f79bdd2bafa6c95b8e7a9b879f3dc3d0458bb6ce30c0e41dd889978e`。
+
+完整预检 `make preflight M0_REPORT_DIR=outputs/m2c8/preflight_final` 通过：686 项测试、Ruff/67 文件格式、mypy/42 文件、311 个原来源哈希及 695 项 M0 核验。新增 26 项测试覆盖跨层替换与未知传播、层组绑定、来源/tree/收据篡改、缺失恢复与拒绝覆盖、输入不变、重复导出和 CSV 回读。C8 的 11 项补充来源另行离线验证通过（10 份新增源码及原 LICENSE）；没有修改原 M0/C7 收据和 zip。
+
+C5 JSON/CSV/已验收 HTML、C6 与 C7 JSON/CSV 的哈希保持原记录不变。本批不含新图表，未运行浏览器或新增人工图审，不扩大 RI-A12 签核。上述验证是本地静态分析与工程回归，不是 GPU 执行、Profiling 或完整模型语义验收。
+
+## C9：原生 AttnRes 参数契约核验
+
+2026-12-08 用户授权执行 C8 的下一步。本批独立核验普通 Decode 的 Attention 前/后及最终 AttnRes 调用，逐项记录 prefix、delta、blocks、score norm/projection 与可选 output norm 的 shape/存储类型、生产端、权重头部和原生准入条件。复用 C8 明示条件，但不把它选入产品 profile；输出分配类型和参数有效性分开，未知的 MLA/MoE 输出不能因被传给原生 kernel 就补成 BF16。
+
+新增来源限同一固定 commit 的 RMSNorm、默认权重加载及其 `copy_weight_` 实现，独立收据/哈希/许可核验，不改旧来源包。交付独立 JSON/CSV、条件/缺口与卷积产品接入的待评审边界；不修改产品字段或旧报告。验证包括调用枚举、block 写入/最终调用、delta 来源及未知保留、权重 shape/头部缺失或冲突、来源完整性、只读性与确定性。本批不承担 GPU 执行正确性、性能或完整模型验收。
+
+### C9 参数与调用结论
+
+实现 `attnres_analysis.py` / `scripts/audit_kimi3_attnres.py`，复用 C8 的场景/来源/IR 校验，另核对全部 AttnRes 调用节点及权重头部。限定 **stock model.forward、PP=1、无辅助隐藏状态采集/专用 Decode 路径**；C8 的普通 BF16、无额外覆盖条件扩展到 MLA 的 gate/o_proj 与 AttnRes 参数，不改变 profile。最终 AttnRes 的可选 output norm 是 `None`，之后的模型 final norm 不算进本次调用参数。
+
+| 参数/生产链 | 静态证据与本批结论 |
+| --- | --- |
+| score norm 与 output norm | RMSNorm 默认按 torch dtype 分配；模型未传独立 dtype；默认 loader → `copy_weight_` → `dst.copy_(src)`。BF16 loader 下目标参数保持 BF16，不是用文件 dtype 替换目标存储 |
+| score projection | `ReplicatedLinear(H,1,quant_config=None)` 按默认参数类型分配，shape 检查后复制，调用前 squeeze；参数 `[1,H]`、传入 `[H]`，条件化 BF16。没有在线量化 resolver，不按专家权重处理 |
+| KDA Attention delta | C8 投影/core/o_proj 边界证明；非 block 替换层的 post-attention delta 为条件化 BF16 |
+| MLA Attention delta | Q-LoRA 路径按 hidden_states dtype 分配 attn_out，门控为 `attn_out * sigmoid(gate)`，最后 o_proj；在无 MLA 线性覆盖/外部 autocast、既定未量化线性条件下，24 层 MLA **最终输出边界**为 BF16。不证明内部格式/累加或实际 kernel 成功 |
+| MLP/MoE delta | pre-attention 接前一层 MLP 输出，最终 AttnRes 接最后一层 MLP；dense down_proj 与不同 expert runner 的输出链尚未闭合，保留 null。不能因被原生 BF16 指针消费而默认 BF16 |
+| 原生准入 | H=7168、dense prefix/delta/output 行、block 数 0～8、有效写入索引、SM100 family、已编译 op。shape 条件不等于 dtype、同设备/布局条件已满足；不选 GPU/native，不证明运行正确 |
+
+真实固定模型共 **187 次调用（93×2+1）**、**560 个权重参数**；560 个头部均为 BF16、shape 与构造一致。首次 pre-attention 和 8 个 block 首层的 post-attention 共 9 次无 delta。85 个 post-attention delta 中，61 个来自 KDA、24 个来自 MLA。在本批条件内，94 次调用的参数存储类型闭合（首次 pre-attention + 全部 93 次 post-attention）；剩余 93 次仅 delta 类型未闭合（92 次 pre-attention + 最终调用），对应 1 个 dense MLP 和 92 个 MoE 输出。**94 不是 GPU 验证成功数，93 不是运行失败数。**
+
+逐调用保存参数 shape/dtype、delta 生产端、权重来源/哈希、block 索引、dtype 状态及静态 shape 准入结果；`native_selected=false`、`runtime_execution_verified=false`。缺失头部保留未知，shape/非浮点格式冲突拒绝。首层 score 参数虽不参与历史块打分，仍按实际传参核验，不据参数表计算访问量。
+
+### C9 交付记录
+
+最终报告位于 `outputs/m2c9/final/`，重复生成位于 `outputs/m2c9/repeat/`，JSON/CSV 均逐字节一致，CSV 可还原全部上下文及 187 条调用记录。JSON 795919 B，SHA-256 `82fba20e4c88b882c874b1e29b05a37e04abf7f04470acc9cff6a77178d4879d`；CSV 766801 B，SHA-256 `a91d4f96122d80155080f73b147359c46277c8f9a71910a04283e1712ba347bc`。
+
+补充来源收据 `evals/m2/attnres_sources.json` 共 4 项：3 份新源码及原 LICENSE，新增 107651 B。逐文件核验固定 Git tree/blob/SHA-256/大小和 Apache-2.0 SPDX，原始字节不改，来源白名单当前为 244 项。默认离线校验，显式 `--fetch` 只恢复缺失项，旧 M0/C7/C8 收据和 zip 不变。
+
+完整预检 `make preflight M0_REPORT_DIR=outputs/m2c9/preflight_final` 已通过：719 项测试（本批新增 33 项）、Ruff/72 文件格式、mypy/46 文件、311 个原来源哈希及 695 项 M0 核验；完整输出在 `outputs/m2c9/preflight-resume.log`。4 项补充来源另经离线校验。C5～C8 的 JSON/CSV 及已验收 C5 HTML 哈希不变；无新增浏览器、人工图审或 GPU 执行验收。
+
+### 卷积区域产品接入的待评审边界
+
+以下是接入准备，不是已冻结接口或实现批准；不新增 profile 字段，也不将 C9 结果回填产品。
+
+1. **条件入口**：明确固定源码、普通非 align/非投机 runner、BF16 激活/线性无覆盖条件在产品计划中的表达；缺条件不得自动选定或回填 BF16/INT32。MLP/MoE delta 缺口仍需展示，不据分配类型证明宣称完整路径有效。
+2. **区域归属**：卷积成员包含 convolution 子树及 sibling `conv_history_write`，数学计数不变；只替换同区域旧权重读取，不叠加 C5/C6/C7 总数，递推区域自己的索引边界单独计费。
+3. **转换与输出**：输入 cast 在 kernel 边界外；只有原投影 BF16 已证实且条件明确选入时，才标记无 dtype 转换副本。packed 输出按原投影 dtype，而非按 conv state 盲填；其他情况保留未知。
+4. **验收**：独立公式与重叠/遗漏/别名/替换负例、旧默认兼容、真实图父级去重、JSON/CSV/HTML 对照及新报告人工审阅；不自动更新 previews 或沿用 RI-A12。全池、峰值、HBM 流量与 M2 全量仍有缺口。
+
+下一项技术工作聚焦 dense MLP/MoE 的**最终输出边界**及条件分支，不必先实现全部内部资源核算。需要扩展 profile/接口时再评审，不把已采纳运行基线重新交给用户选值，也不让用户猜选 delta dtype。
+
+## C10：dense MLP / MoE 最终输出边界
+
+2026-12-08 用户授权继续下一步。本批沿 C9 的 93 个未知 delta 生产端核验 dense MLP、共享专家及普通 latent MoE runner 的最终返回类型。限定已有 TP=1、EP/SP 关闭及 stock forward 条件；不自动选择专家/GEMM 后端，不以消费端 BF16 指针反推生产类型。量化 ignore、SiTU 输出分配、共享输出与 routed 输出合并分别提供固定来源证据。未覆盖的后端/覆盖分支显式保持未知；边界存储证明不扩为内部算术、设备有效性或执行成功证明。
+
+交付独立 `outputs/m2c10/` JSON/CSV、逐层输出/消费调用绑定、条件与未知项，以及来源完整性、分支/未知传播、只读性和重复导出测试。新增公开来源按固定 Git tree/blob、许可证和哈希独立登记；不改 C5～C9、产品 profile/schema/CLI/指标或 previews。卷积产品接入仍须单独评审条件入口与唯一计费。
+
+### C10 条件化结论与新缺口
+
+入口 `scripts/audit_kimi3_mlp.py`，实现 `mlp_analysis.py`。复用 C9 的来源/profile/调用核验，逐层绑定 `.ffn` 和下一层 pre-attention（末层绑定 final AttnRes），不修改 C9 的历史报告。
+
+| 边界 | 本批证据与结论 |
+| --- | --- |
+| 第 0 层 dense MLP | 官方 ignore 同时覆盖 gate/up/融合 gate_up/down；279 个 dense/共享权重头部中的 3 个属于该层。普通 BF16 loader、已覆盖未量化线性实现、无额外覆盖条件下，gate-up → SiTU → down 输出 BF16 |
+| 92 层共享专家 | `block_sparse_moe.shared_experts` 明确被 ignore；276 个权重头部均 BF16，shape 符合两共享专家的合并中间维。共享专家按原始 hidden input 计算，串行/异步包装保留返回类型，条件化输出 BF16 |
+| SiTU | native 内部 FP32 运算后 `.to(x.dtype)`；CUDA 按 `x.dtype` 分配输出。说明边界存储类型，不把内部累加也写成 BF16 |
+| MoE 最终汇合 | TP=1 排除 LatentMoERunner 的 TP>1 融合尾部；EP 关闭排除 MegaMoE。普通 runner 调用 routed transform 时**不传 residual**，随后执行 `shared_output + fused_output`，不能借共享输出类型证明整体输出，也不能误用另一分支的 `residual.addmm_` |
+| latent 上/下投影 | 92×2=184 个实际前缀 `block_sparse_moe.routed_expert_{down,up}_proj` 不匹配现有 ignore；按所读未修改的 `Linear` 配置会分派到 MXFP4 scheme。实际头部都是普通 BF16 `.weight`，未找到对应 `.weight_packed` / `.weight_scale`；此为**配置分派与权重头部的衔接缺口**，不是实测加载/执行失败 |
+
+真实 93 层报告中，1 个完整 dense 输出可条件化闭合，92 个共享输出可条件化闭合，但 92 个完整 MoE 输出仍未知。AttnRes 的条件化参数 dtype 闭合从 C9 的 **94/187 增至 95/187**；其余 **92 次**仍缺 MoE delta。279 个 dense/共享参数头部与另 184 个 routed 投影头部均核验，checkpoint dtype 和运行时类型仍分开记录。没有选 GPU、专家 kernel 或 MXFP4 线性后端，不证明 native 调用能成功执行。
+
+下一步先核验**配置规范化、量化方法选择及加载链**是否补全上述衔接，再沿实际适用的专家/latent 输出边界收口。不能通过直接给原配置补 ignore、把 BF16 checkpoint 当运行时类型，或把未核验路径假设为可执行来跳过此项。若最终需要新增配置条件或修改产品契约，单独提交评审；本批不做修复假设。
+
+### C10 交付记录
+
+新增 6 份同 commit Apache-2.0 实现，共 89810 B，独立 `evals/m2/mlp_sources.json` 登记 7 项（含原 LICENSE），来源白名单当前 250 项。`scripts/mlp_sources.py` 默认离线校验，显式 `--fetch` 仅恢复缺失项；旧 M0/C7～C9 收据和 zip 未改。
+
+最终结果位于 `outputs/m2c10/final/`：JSON 581482 B，SHA-256 `76e098464ed9ce5b26ad72f2a59007051409ff18c7ec08b4e7c84b4e1b64d9ad`；CSV 567612 B，SHA-256 `2cc8844efe23c6dfe942f040dce415941d5ab5c60353411e41e6446784831518`。`outputs/m2c10/repeat/` 两次导出逐字节一致，CSV 可完整还原报告。
+
+完整 `make preflight M0_REPORT_DIR=outputs/m2c10/preflight_final` 退出码 0：747 项测试（新增 28 项，224.84 s）、Ruff/77 文件格式、mypy/50 文件、311 个原来源哈希及 695 项 M0 核验通过；完整日志在 `outputs/m2c10/preflight-final.log`。7 项补充来源另经离线验证，C5～C9 的 11 个历史产物哈希不变。审计工程交付完成，**92 个 MoE 输出类型及 M2 全量仍未闭合**；无新浏览器/人工图审或 GPU 验证。
+
 ## 输入与来源边界
 
 - 模型固定 `moonshotai/Kimi-K3@c7945ea0e737dcaddd22c68ddb7639b1407c081c`；运行时证据固定 vLLM v0.34.0 的 `62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`。

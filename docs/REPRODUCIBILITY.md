@@ -22,6 +22,30 @@
 
 报告交接已从 `temp/` 改为受控 `previews/`。移除的两份旧 HTML 均已与本机 `outputs/m3/` 中的副本核对一致，恢复路径见 [预览说明](../previews/README.md)。删除须随本次变更提交后才会在 A 生效；未改写历史，旧提交中的报告仍可恢复。除明确批准的精选报告外，不得把生成物搬到其他目录规避 `outputs/` 规则。
 
+## C7 补充来源恢复
+
+2026-12-07 新增 18 份同一 vLLM commit 的公开源码（549399 B），当前白名单共 231 份；原 Apache-2.0 LICENSE 复用。[补充收据](../evals/m2/kda_producer_sources.json)逐项登记 URL、大小、SHA-256 和 Git blob SHA-1；原字节和版权/SPDX 保留。原 313 项备份包、M0 收据和许可收据不重写，新增文件不在旧 zip 内。
+
+新克隆先运行既有 `scripts/source_bundle.py restore`，再运行 `.venv/bin/python scripts/kda_producer_sources.py`。正常 Git 同步含这 18 份文件，无需联网；仅缺文件时显式加 `--fetch` 从固定 commit 恢复，不覆盖不同内容。校验依赖已恢复的原 Git tree，不接受漂移的 main 或任意路径。不得执行或安装上游文件。本文件原有 213 项/449 项测试等数字为 12 月 4 日历史记录，C7 当前范围以本节为准。
+
+## C8 补充来源恢复
+
+2026-12-08 C8 收尾，在 C7 之上新增 10 份同 commit 的公开源码（319423 B），当前逐文件白名单共 241 份；独立 [activation_sources.json](../evals/m2/activation_sources.json) 共登记 11 项（含原 LICENSE），原 M0/C7 收据和来源包不变。Python 文件保留 Apache-2.0 SPDX；`csrc/kimi_k3/attn_res_kernel.cu` 没有 SPDX，保留其 NVIDIA 版权头，以原仓库 Apache-2.0 LICENSE 为许可依据，收据单独说明，不给原文件补写许可证头。
+
+恢复原来源包后运行 `.venv/bin/python scripts/activation_sources.py`；正常 Git 同步无需联网，仅缺文件时显式加 `--fetch` 从固定 blob 恢复。新资料不在旧 zip 内，不能以只还原旧 zip 就视为 C8 来源已齐全；校验失败不覆盖已有不同内容，不执行或安装下载源码。以下旧 213 项及前节 231 项均为历史批次范围，当前以本节及逐文件白名单为准。
+
+## C9 补充来源恢复
+
+2026-12-08：新增 3 份同 commit 的公开实现（107651 B），独立 [attnres_sources.json](../evals/m2/attnres_sources.json) 含 4 项（含原 LICENSE）；保留 Apache-2.0 SPDX 与原字节。当前逐文件白名单共 244 项，原 213/C7 231/C8 241 项是历史范围，原收据及 zip 均不变。
+
+恢复原来源包并取得 Git 中的补充源码后，运行 `.venv/bin/python scripts/attnres_sources.py` 离线验证；仅缺失时显式 `--fetch` 按固定 Git tree/blob/SHA-256 恢复，不执行上游代码。旧 zip 不包含这 3 份补充实现，单独恢复旧包不代表 C9 来源完整。
+
+## C10 补充来源恢复
+
+2026-12-08：新增 6 份同 commit 的 MoE runner、router 和 MXFP4 分派实现；独立 [mlp_sources.json](../evals/m2/mlp_sources.json) 含 7 项（复用原 LICENSE）。原 Apache-2.0 SPDX、Git blob、SHA-256 与字节保留，当前逐文件白名单 250 项；旧收据及来源包不改。
+
+恢复原包和 C7～C9 来源后用 `.venv/bin/python scripts/mlp_sources.py` 离线验证；缺失时显式 `--fetch` 只恢复白名单固定文件，不覆盖不同内容、不安装或执行上游。旧 zip 不包含本批 6 份源码。
+
 ## 日常协同开发
 
 首次到另一台服务器时执行后面的完整环境恢复。完成首次配置后，日常不必重复下载或重建全部环境：

@@ -182,8 +182,23 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
         for line in (REPO / "sources/.gitignore").read_text().splitlines()
         if line.startswith("!/") and line not in {"!/.gitignore", "!/README.md"}
     }
-    assert expected == allowed
-    assert len(allowed) == 213
+    assert len(expected) == 213  # Original inventory remains unchanged.
+    supplement = json.loads((REPO / "evals/m2/kda_producer_sources.json").read_bytes())
+    extra = {
+        "runtimes/vllm/" + supplement["runtime_commit"] + "/" + r["path"]
+        for r in supplement["files"]
+    }
+    assert len(expected | extra) == 231  # C7 inventory remains unchanged.
+    c8 = json.loads((REPO / "evals/m2/activation_sources.json").read_bytes())
+    precision = {"runtimes/vllm/" + c8["commit"] + "/" + r["path"] for r in c8["files"]}
+    assert len(expected | extra | precision) == 241  # C8 inventory remains unchanged.
+    c9 = json.loads((REPO / "evals/m2/attnres_sources.json").read_bytes())
+    attnres = {"runtimes/vllm/" + c9["commit"] + "/" + r["path"] for r in c9["files"]}
+    assert len(expected | extra | precision | attnres) == 244
+    c10 = json.loads((REPO / "evals/m2/mlp_sources.json").read_bytes())
+    mlp = {"runtimes/vllm/" + c10["commit"] + "/" + r["path"] for r in c10["files"]}
+    assert expected | extra | precision | attnres | mlp == allowed
+    assert len(allowed) == 250  # C10 adds 6 files; LICENSE shared again.
 
 
 def git_ignore_patterns(paths):

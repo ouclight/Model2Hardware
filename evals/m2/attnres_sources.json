@@ -1,0 +1,38 @@
+{
+  "collected_at": "2026-12-08T00:55:37.013699+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 16122,
+      "git_blob_sha1": "9789dc1751246b06874f0c3243b97453d3569243",
+      "path": "vllm/model_executor/layers/layernorm.py",
+      "sha256": "45a29c6f8a78c6a76fb6abf4dbe68ff3ab21b73293cd0fe63d612322f098e0c6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/layernorm.py"
+    },
+    {
+      "bytes": 75996,
+      "git_blob_sha1": "c868de57c89e8dad6f8df7341a054282635efe46",
+      "path": "vllm/model_executor/model_loader/weight_utils.py",
+      "sha256": "b29c151f6db7e5ccc08fd43011cfd6217da9e75915af9325cd3e64707efaa419",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/model_loader/weight_utils.py"
+    },
+    {
+      "bytes": 15533,
+      "git_blob_sha1": "7c6d435bf5e379f4ce1fb493163385752fc38a22",
+      "path": "vllm/model_executor/utils.py",
+      "sha256": "5cd436e78977c12679d410fdc3f9b4836caad091f32061c27835fc7d11285498",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/utils.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c9_attnres_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}
