@@ -119,6 +119,98 @@ _CORE = r"""
     var line = svg("line", attributes);
     line.appendChild(svg("title", {}, JSON.stringify(edge))); return line;
   }
+  function roundedPath(points, radius) {
+    var clean = [];
+    points.forEach(function (point) {
+      var last = clean[clean.length - 1];
+      if (!last || last.x !== point.x || last.y !== point.y) clean.push(point);
+    });
+    if (clean.length < 2) return "";
+    var d = "M" + clean[0].x + " " + clean[0].y;
+    for (var i = 1; i < clean.length - 1; i++) {
+      var prev = clean[i - 1], current = clean[i], next = clean[i + 1];
+      var v1x = current.x - prev.x, v1y = current.y - prev.y;
+      var v2x = next.x - current.x, v2y = next.y - current.y;
+      var len1 = Math.hypot(v1x, v1y), len2 = Math.hypot(v2x, v2y);
+      if (!len1 || !len2) { d += " L" + current.x + " " + current.y; continue; }
+      var r = Math.min(radius, len1 / 2, len2 / 2);
+      var beforeX = current.x - v1x / len1 * r, beforeY = current.y - v1y / len1 * r;
+      var afterX = current.x + v2x / len2 * r, afterY = current.y + v2y / len2 * r;
+      d += " L" + beforeX + " " + beforeY + " Q" + current.x + " " + current.y +
+        " " + afterX + " " + afterY;
+    }
+    var last = clean[clean.length - 1];
+    return d + " L" + last.x + " " + last.y;
+  }
+  function routedEdge(edge, positions, height) {
+    var a = edge.before !== null && Object.prototype.hasOwnProperty.call(positions, edge.before)
+      && positions[edge.before];
+    var b = edge.after !== null && Object.prototype.hasOwnProperty.call(positions, edge.after) &&
+      positions[edge.after];
+    var entryTail = 12, exitTail = 34, radius = 10;
+    var points;
+    if (a && b) {
+      var startX = a.x + 125, startY = a.y + 60, endX = b.x + 125, endY = b.y;
+      var obstacles = Object.keys(positions).map(function (key) {
+        var p = positions[key];
+        return {x: p.x - 8, y: p.y - 8, w: 266, h: 76};
+      });
+      var maxX = Math.max.apply(null, Object.keys(positions).map(function (key) {
+        return positions[key].x + 290;
+      }));
+      var clearV = function (x, y1, y2) {
+        var low = Math.min(y1, y2), high = Math.max(y1, y2);
+        return !obstacles.some(function (o) {
+          return x >= o.x && x <= o.x + o.w && high >= o.y && low <= o.y + o.h;
+        });
+      };
+      var clearH = function (y, x1, x2) {
+        var low = Math.min(x1, x2), high = Math.max(x1, x2);
+        return !obstacles.some(function (o) {
+          return y >= o.y && y <= o.y + o.h && high >= o.x && low <= o.x + o.w;
+        });
+      };
+      if (Math.abs(startX - endX) < 1 && clearV(startX, startY + entryTail, endY - exitTail)) {
+        points = [{x: startX, y: startY}, {x: endX, y: endY}];
+      } else {
+        var lanes = [];
+        Object.keys(positions).forEach(function (key) {
+          var p = positions[key];
+          lanes.push(p.x - 12); lanes.push(p.x + 262);
+        });
+        lanes.push(20); lanes.push(maxX - 20);
+        var midX = (startX + endX) / 2;
+        lanes = lanes.filter(function (value, index, list) {
+          return list.indexOf(value) === index;
+        }).sort(function (left, right) {
+          return Math.abs(left - midX) - Math.abs(right - midX);
+        });
+        var lane = null;
+        for (var i = 0; i < lanes.length; i++) {
+          var candidate = lanes[i];
+          if (clearV(candidate, startY + entryTail, endY - exitTail) &&
+            clearH(startY + entryTail, startX, candidate) &&
+            clearH(endY - exitTail, candidate, endX)) { lane = candidate; break; }
+        }
+        if (lane === null) lane = midX < maxX / 2 ? 20 : maxX - 20;
+        points = [{x: startX, y: startY}, {x: startX, y: startY + entryTail},
+          {x: lane, y: startY + entryTail}, {x: lane, y: endY - exitTail},
+          {x: endX, y: endY - exitTail}, {x: endX, y: endY}];
+      }
+    } else if (a && !b) {
+      points = [{x: a.x + 125, y: a.y + 60}, {x: a.x + 125, y: a.y + 60 + entryTail},
+        {x: 20, y: a.y + 60 + entryTail}, {x: 20, y: height - 30}];
+    } else if (!a && b) {
+      points = [{x: 20, y: 30}, {x: 20, y: b.y - exitTail},
+        {x: b.x + 125, y: b.y - exitTail}, {x: b.x + 125, y: b.y}];
+    } else {
+      points = [{x: 20, y: 30}, {x: 20, y: height - 30}];
+    }
+    var d = roundedPath(points, radius);
+    var path = svg("path", {d: d, "class": "edge " + edge.kind,
+      "marker-end": "url(#m3-arrow-" + edge.kind + ")"});
+    path.appendChild(svg("title", {}, JSON.stringify(edge))); return path;
+  }
   function saveBlob(parts, name) {
     var url = URL.createObjectURL(new Blob(parts, {type: "application/octet-stream"}));
     var link = document.createElement("a"); link.href = url; link.download = name;

@@ -376,3 +376,20 @@ def test_developer_script_success_and_errors(tmp_path):
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["scope"] == "m3a_developer_preview"
     assert subprocess.run(good, capture_output=True).returncode == 0
+
+
+def test_routed_edge_returns_an_orthogonal_path():
+    edge = {"kind": "data", "before": "a", "after": "b", "relation_ids": ["r1"]}
+    positions = {"a": {"x": 40, "y": 70}, "b": {"x": 340, "y": 300}}
+    path = svg_helpers(f"routedEdge({json.dumps(edge)}, {json.dumps(positions)}, 500)")
+    assert path["tag"] == "path"
+    assert path["attributes"]["class"] == "edge data"
+    assert path["attributes"]["marker-end"] == "url(#m3-arrow-data)"
+    assert path["attributes"]["d"].startswith("M")
+
+
+def test_rounded_path_uses_quadratic_corners():
+    d = svg_helpers("roundedPath([{x:0,y:0},{x:0,y:100},{x:100,y:100}], 12)")
+    assert d.startswith("M0 0")
+    assert "Q" in d
+    assert d.endswith("L100 100")

@@ -2871,3 +2871,668 @@ C8 本批条件化独立审计实现与真实报告核验完成；最终 JSON/CS
 - 下一步优先追踪配置规范化、量化方法与加载链能否解释此缺口，再核验适用的专家/latent 输出类型；需要新增配置或接口时另行评审。卷积产品接入仍须明确条件、区域唯一计费和旧计划替换，不能相加审计小计。95 次类型闭合不是 GPU 成功次数。
 
 ---
+
+> 说明：以下 UI 优化记录来自 `feat/m3-ui-optimization` 分支（2026-12-07～12-08），合并时保留在 M2 C6–C10 记录之后；两边内容均未删改。
+
+### 2026-12-07 | Plan/Implement UI 优化分支与交接记录
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求为页面优化创建独立分支，避免干扰在 `main` 上做 M2 补充的同事。整理 ByHand DiagramView 的实际参考内容、UI 范围/非范围、文件所有权、数据不变承诺、比对方案、验证门槛及与 M2 的协作规则，形成分支交接文档。本轮未修改 UI 代码，未改 `main`，未更新 `previews/`。
+
+#### 改动的文件
+
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 新增分支交接：目标 A/B、ByHand 参考、范围/非范围、文件所有权、设计方向、P0/P1 工作包、比对方案、合并门槛、M2 协作边界、当前状态。
+- `AI_WORKLOG.md` — 追加本条开发记录；保留既有历史。
+- 分支 `feat/m3-ui-optimization` — 从本地 `main` `8f37b12` 创建；`main` 未修改。
+
+#### 当前状态
+
+分支与交接文档已完成；UI 代码尚未开始。本机仍无 `.venv`、无 `outputs/`；本次 `git fetch origin` 因本机代理 `127.0.0.1:7897` 不可达失败，`origin/main` 引用仍为 `8f37b12`。合并前必须重新 fetch 并同步最新 `origin/main`。视觉方向（浅色专业/深色/紧凑/保持现状）待用户确认。
+
+#### 验收情况
+
+- 只读核对 `main` 工作树干净，分支创建成功；未运行 pytest、`make check`、`make preflight`、模型重建或浏览器。
+- 未修改产品代码、schema、CLI、依赖、锁文件、CI、来源资料或 `previews/`。
+- 交接文档记录的是 ByHand 页面实际可见内容：`DiagramView` 的分组/折叠、节点/边类型、浮动缩放、全屏、论文方向、设计令牌/模块族色；明确不照搬黄色主色、代码/图 split、稀疏密度和分组数值合成。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- UI 分支只改 `_report_ui.py`、`_report_assets.py`、`presentation.py`（仅展示布局）、UI 测试与 M3 文档；不改 `contracts.py`、`kimi3.py`、`resource_*`、`runtime_*`、`scenarios.py`、`snapshots.py`、`cli.py`、schema、依赖或 `previews/`。
+- 旧 C3/C4/M3 JSON/CSV/HTML 与 M1 Schema 必须字节兼容；UI 不重算数值、不合并 C4、不隐藏 unknown/unsupported。
+- M2 同事在 `main` 工作时，UI 分支定期 `git merge origin/main`；M2 改动优先保留，不 force push；若 `presentation.py`/M3 文档冲突，先同步再改。
+- 比对材料放 `outputs/ui-comparison/`，不入 Git；`previews/` 仅在人工批准后单独更新。
+- 下一步：恢复 `.venv`/`outputs`、重新 fetch origin、确认视觉方向，再做 P0（设计令牌、顶栏、卡片、浮动缩放/全屏、详情折叠）。
+
+---
+
+### 2026-12-07 | Implement UI 优化 P0 第一批（浅色专业仪表盘）
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户确认的浅色专业仪表盘方向，完成 UI 优化 P0 第一批：设计令牌、顶部白底摘要条与摘要卡、节点卡片类型色/状态点、浮动缩放 pill、专注图模式、详情摘要卡。仅修改展示模板，未改数据、schema、CLI、依赖或 `previews/`。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — CSS 设计令牌与浅色覆盖；HTML 顶栏/摘要卡/缩放 pill/专注按钮；JS 摘要卡、节点族分类、节点卡样式、详情摘要、专注模式与 `+/-/0` 快捷键。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录视觉方向已确认、P0 第一批范围与静态检查结果。
+- `AI_WORKLOG.md` — 追加本条开发记录。
+
+#### 当前状态
+
+P0 第一批代码已落地，未导出 candidate、未运行浏览器；本机仍无 `.venv`、无 `outputs/`。分支 `feat/m3-ui-optimization` 已通过 `gnp`（清空 GitHub 代理）推送，远程分支为 `origin/feat/m3-ui-optimization`。边图例/过滤、分组折叠、焦点路径、小地图、分层布局仍属后续 P1。
+
+#### 验收情况
+
+- Python AST 解析通过；`node --check` 对生成的 `SCRIPT` 通过；`git diff --check` 通过。
+- 未运行 `make check` / `make preflight` / pytest / 浏览器；不宣称 UI 或图形验收通过。
+- 未修改 Artifact/JSON/CSV/指标/schema/CLI/依赖/`previews/`；旧 C3/C4/M3/Schema 字节未受影响。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 采用“旧 CSS + 末尾覆盖”而不是整体重写，降低破坏既有选择器的风险；后续可再清理旧规则。
+- 摘要卡从 `index.summary.counts` 与根节点已有 metrics 读取，不重算；未知/小计仍显式。
+- 节点族色按 label/operator 分类，仅视觉分组，不改语义；KDA/MLA 都归 attention 族。
+- 专注图模式隐藏 header/nav/detail，Esc 退出；`+/-/0` 缩放，输入框内不触发。
+- 下一步：恢复 `.venv`/`outputs`，导出 candidate 到 `outputs/ui-comparison/`，做浏览器/人工审阅；再做 P1 边过滤/分组/焦点/小地图。
+
+---
+
+### 2026-12-07 | Restore environment and export UI candidate
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求恢复本机开发环境并导出 UI candidate：创建 `.venv`，安装固定版本依赖和项目本身；恢复 313 个公开来源文件；用已采纳的 KDA profile 构建 C5 candidate；用新 UI 模板导出离线四文件包；运行工程检查、完整 preflight 和交付数据审计；把旧预览复制为 baseline 供人工比对。
+
+#### 改动的文件
+
+- `outputs/ui-comparison/` — candidate 四文件包、baseline-m3.html、candidate.html、validation、README；`outputs/` 不入 Git。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录环境恢复、candidate 哈希、验证结果与下一步。
+- `AI_WORKLOG.md` — 追加本条开发记录。
+
+#### 当前状态
+
+Candidate 已导出并通过工程/数据审计；浏览器交互与人工图审未做。`previews/` 未更新。UI 分支 `feat/m3-ui-optimization` 仍只包含 P0 第一批，P1（边过滤/分组/焦点/小地图/布局）未开始。
+
+#### 验收情况
+
+- `.venv` 使用 Python 3.12.13；`repro/requirements-dev-py312.txt` 安装、editable install、`pip check` 通过。
+- `source_bundle.py restore`：313 文件、137 MB；`make preflight` 复核 311 个来源哈希、695/695 M0 审计通过。
+- `build-kimi3 --runtime-profile evals/m2/kimi3_runtime_baseline.json`：18,392 节点、511 个 unsupported。
+- `make check` 599 passed；`make preflight` 599 passed；Ruff/格式/mypy 通过。
+- `audit_delivery.py`：`delivery_data_verified`；全字段/展示记录/内嵌下载一致。
+- Candidate HTML 19,426,043 B，SHA-256 `e1b1c87d…`；`analysis.json` 178,157,860 B / `01e43606…`，`nodes.csv` 73,927,222 B / `f7ae5583…`，与 C5 输入一致，UI 未改数据。
+- 未运行浏览器、未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- Candidate 使用 C5 新 plan（KDA 状态/融合访问），不是旧 C3；因此与旧 `previews` 的数值内容不同，比对时需区分“UI 变化”和“数据版本变化”。
+- `baseline-m3.html` 是旧预览原字节副本（`887352aa…`）；`candidate.html` 是新 UI（`e1b1c87d…`）。
+- `outputs/` 不入 Git；只有 `docs/UI_OPTIMIZATION_HANDOFF.md` 与日志进入分支。
+- 本机根分区可用约 51 GB，已触发 >90% 告警；不要下载完整权重。
+- 下一步：Chromium/Firefox 离线交互检查（摘要卡、节点族色、缩放、专注图、详情摘要），再由 Reviewer 人工图审；通过后再考虑更新 `previews/` 与合并 `main`。
+
+---
+
+
+### 2026-12-07 | Implement P1 竖向布局、边过滤与上下游高亮
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户反馈“不要横着摆放、希望竖着摆放”，把默认图布局从横向分层改为竖向分层；同一 rank 最多 6 列后换行，投影成环仍网格回退。新增边过滤（全部/数据/控制）和选中节点上下游高亮/无关边淡化。导出 P1 candidate 并做工程与数据审计。
+
+#### 改动的文件
+
+- `src/model2hardware/presentation.py` — `_layout` 改为竖向分层；rank 从上到下，同 rank 换行。
+- `src/model2hardware/_report_ui.py` — 新增 `edge-filter`；绘制边过滤；`highlight()` 高亮上下游边/邻接节点并淡化无关边；历史状态保存边过滤。
+- `tests/test_presentation.py` — 新增竖向布局与宽 rank 换行测试。
+- `tests/test_report_ui.py` — 必选控件加入 `edge-filter`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录 P1 第一批范围、candidate 哈希与剩余项。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+P1 第一批完成；`outputs/ui-comparison/candidate-p1.html` 已导出。分组/折叠、小地图、正交边路由/绕障、窄屏专门优化仍属 P1 后续；浏览器与人工图审未做，`previews/` 未更新。
+
+#### 验收情况
+
+- `make check`：601 passed；Ruff/格式/mypy 通过。
+- `audit_delivery.py` 对 P1 candidate：`delivery_data_verified`。
+- P1 candidate：19,428,959 B，SHA-256 `3d6c4ede…`；`analysis.json`/`nodes.csv` 仍与 C5 输入一致，UI 未改数据。
+- 未运行浏览器、未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 竖向布局是默认方向；`edgeCoordinates` 仍使用中心到中心的直线与端点裁切，尚未做正交/绕障路由。
+- 边过滤只影响绘制，不删除完整依赖列表，也不改变数据/指标。
+- 上下游高亮是逻辑依赖高亮，不是执行时间线、HBM 流量或实测。
+- 下一步先让用户查看 `candidate-p1.html` 的竖向效果；确认方向后再决定是否继续分组/折叠/小地图/边路由。
+
+---
+
+
+### 2026-12-07 | Fix 选中节点长焦点框与文本溢出
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户反馈选中模块时出现较长框并与右侧模块重叠。用 Playwright + 系统 Chrome 实际选中 Layer 0 与 Module 复现：默认 SVG 焦点框 `outline: auto 5px` 围绕整个 `<g>`，而长指标文本超出 250px 卡片，使 `<g>` 边界达到约 280–360px，焦点框伸入右侧卡片。修复为禁用 SVG 默认焦点框，并给每个节点文本加 `clipPath`、收紧截断长度。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `svg g[data-node-id]` / focus / focus-visible 设置 `outline: none !important`；节点文本增加 `clipPath`；标题/元信息/指标截断收紧。
+- `tests/test_report_ui.py` — 新增防回归：禁用默认 SVG outline + 文本 `clip-path`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录问题定位、修复与修复版 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+修复版 candidate 已导出：`outputs/ui-comparison/candidate-p1-fix.html`，19,429,585 B，SHA-256 `de0340cc…`。Chrome 实测 Layer 0 与 Module 的 `outline-style` 均为 `none`，选中态仅保留 250px 卡片描边。浏览器完整交互/人工图审仍待做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check`：602 passed；Ruff/格式/mypy 通过。
+- `audit_delivery.py`：修复版 `delivery_data_verified`。
+- Playwright + `/usr/bin/google-chrome`：选中 Layer 0 / Module，`outline-style=none`；卡片宽 250px；文本有 `clip-path`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 长框根因不是卡片本身，而是默认 SVG 焦点框围绕 `<g>` 的边界，而边界被长指标文本撑宽。
+- 仅去掉 outline 不够；文本仍需 `clipPath`，否则文本会视觉溢出到右侧卡片。
+- `clipPath` 的 `getBoundingClientRect` 为 0 是正常现象（不渲染），不要用它判断裁切是否生效。
+- 修复不改变数据/指标；`candidate-p1-fix` 与 P1 数据相同，仅 UI/HTML 变化。
+- 下一步：用户查看 `candidate-p1-fix.html`；确认选中框问题消失后，再继续分组/折叠/小地图/边路由。
+
+---
+
+
+### 2026-12-07 | Implement P1 第二批：层类型跳转、小地图与窄屏
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+继续 P1 剩余项：新增按层类型跳转（KDA + dense / KDA + MoE / MLA + MoE）、当前页小地图（节点/边/视口，点击跳转）、680px 窄屏布局优化。导出 P1 第二批 candidate，并用 Chrome 实测小地图、层类型跳转和窄屏。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `layer-type` 下拉、小地图 DOM/CSS/JS、`requestAnimationFrame` 节流、窄屏规则。
+- `tests/test_report_ui.py` — 必选控件加入 `layer-type`、`minimap`；新增层类型分组测试。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录 P1 第二批、candidate 哈希与剩余项。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+P1 第二批完成；`outputs/ui-comparison/candidate-p1-2.html` 已导出。分组概览/折叠、正交边路由/绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check`：606 passed；Ruff/格式/mypy 通过。
+- Chrome 实测：小地图 100 节点/591 边/1 视口；点击后 scrollTop 0 → 9753；层类型选择跳转到 Layer 1；680px 单列、详情全宽、小地图 120px；控制台错误 0。
+- `audit_delivery.py`：P1 第二批 `delivery_data_verified`。
+- Candidate HTML 19,435,289 B，SHA-256 `d1c7d691…`；`analysis.json`/`nodes.csv` 与 C5 输入一致。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 层类型跳转只是导航分组，不合成指标，不改变原始层顺序。
+- 小地图绘制当前页全部位置（含状态筛选隐藏节点）；点击只改变视口，不改变筛选/数值。
+- 小地图使用 `requestAnimationFrame` 节流，避免 scroll 高频重绘。
+- 下一步：分组概览/折叠与正交边路由仍属 P1 后续；先让用户查看 `candidate-p1-2.html` 的小地图/类型跳转/窄屏效果。
+
+---
+
+### 2026-12-07 | Adjust 小地图移除与稀疏焦点边
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户反馈“小地图没有作用、边线还是太乱”调整：移除小地图；边线默认改为“焦点边”，未选中只显示边界边，选中只显示该节点相关边，最多绘制 24 条，完整列表保留。层类型跳转与窄屏保留。过程中 Chrome 发现 `drawn` 残留引用导致图不渲染，已删除并复测。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 移除小地图 DOM/CSS/JS；新增稀疏 `applyEdgeFocus`；默认 `edge-filter=focus`；边切换只重算显示，不重绘图。
+- `tests/test_report_ui.py` — 移除 `minimap` 必选控件；保留层类型测试。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录小地图移除、稀疏焦点边、最终 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+最终 P1 candidate：`outputs/ui-comparison/candidate-p1-3d.html`，19,432,259 B，SHA-256 `2c498a0f…`。分组概览/折叠、正交边路由/绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：606 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：初始显示 24 条（总 600 绘制线/782 关系）；选中节点最多 24 条；切换“全部”显示 600 条；层类型跳转 Layer 1；无控制台错误。
+- `audit_delivery.py`：最终 P1 `delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 小地图被用户判定无价值，已完全移除；不要再默认加回。
+- 焦点边最多 24 条是**显示上限**，不是数据截断；完整边列表仍 782 条，可切换“全部/数据/控制”。
+- 未选中时焦点模式只显示边界边；选中时只显示该节点相关边；这是降低密集图噪音的默认策略。
+- Chrome 运行时检查能捕获 `make check` 抓不到的 JS 未定义变量；新增/修改 UI 后必须实际打开 HTML。
+- 下一步：分组概览/折叠、正交边路由/绕障仍属 P1 后续；先让用户查看 `candidate-p1-3d.html`。
+
+---
+
+
+### 2026-12-07 | Keep module-to-module edges by default
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求“模块间的边还是需要保留，展示前后依赖关系”，把默认边模式从“焦点边”改为“模块边”：默认保留全部模块前后依赖（Chrome 实测 600 条），选中节点时高亮相关边、淡化其他边；焦点边保留为可选降噪模式（最多 24 条）。小地图已移除，层类型跳转保留。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `edge-filter` 增加默认 `module`；`applyEdgeFocus` 模块边全保留并加 `.module-edge` 淡化样式；焦点边保留 24 条上限；导航/历史默认 module。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 更新默认模块边、焦点边可选、最终 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+最终 P1 candidate：`outputs/ui-comparison/candidate-p1-3e.html`，19,432,702 B，SHA-256 `2f250a5f…`。分组概览/折叠、正交边路由/绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：606 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：模块边 600 条；选中节点仍 600 条但高亮相关/淡化其他；焦点边 24 条；层类型跳转 Layer 1；无控制台错误。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 用户明确要求模块前后依赖必须可见，不能再默认只显示 24 条；默认 `module` 模式保留全部 600 条。
+- “焦点边”仍是可选模式，用于密集时降噪；不是默认。
+- 模块边用 `opacity:.55` 淡化；选中节点的相关边高亮、其他边 dim 到 .16，仍可见但退后。
+- 若 600 条仍太乱，下一步应做正交边路由/绕障或边聚合，而不是再次隐藏模块边。
+- 下一步：分组概览/折叠、正交边路由/绕障、完整人工图审。
+
+---
+
+
+### 2026-12-07 | Implement 正交边路径与模块边保留
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+把模块间边从直线改为正交路径：向下依赖从源卡片底部到目标顶部；回边/侧向依赖走左右 lane；边界边保留入口/出口端点。默认仍保留全部模块前后依赖（600 条），选中节点高亮相关边、淡化其他边；焦点边仍为可选降噪模式。更新浏览器脚本选择器为 `path.edge`，新增 `routedEdge` 单测。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — 新增 `routedEdge` 正交路径。
+- `src/model2hardware/_report_ui.py` — 绘制改用 `routedEdge`；`applyEdgeFocus`/`highlight` 改为 `path[data-edge-index]`；新增 path 样式。
+- `tests/test_report_bundle.py` — 新增 `routedEdge` 返回 path 的测试。
+- `evals/m3/browser_interaction.py` — 边选择器改为 `#graph path.edge`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B，SHA-256 `7d3dc2d9…`。分组概览/折叠、复杂绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：模块边 600 条、焦点边 24 条、层类型跳转 Layer 1、无控制台错误；边为 `path.edge`。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 正交路径是基础绕行，不是完整障碍物避让；密集区域仍可能重叠，下一步可做 lane 分配/边聚合。
+- 模块前后依赖必须默认可见；焦点边只是可选降噪，不要改回默认。
+- 单元测试仍保留 `directedEdge` 的 line 测试；浏览器实际使用 `routedEdge` path，选择器已更新。
+- 下一步：分组概览/折叠、复杂绕障、完整人工图审。
+
+---
+
+
+### 2026-12-07 | Implement 三栏可调宽度
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+为导航栏、中间图、右侧详情增加左右可拖拽分隔条：拖动调整导航/详情宽度，中间栏自动伸缩；支持键盘 `←/→`（每次 10px）、双击重置 240/380、`localStorage` 记忆；窄屏隐藏分隔条。更新候选并 Chrome 实测。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `split-left`/`split-right` DOM/CSS；CSS 变量 `--nav-width`/`--detail-width`；拖拽/键盘/重置/存储逻辑；响应式隐藏规则。
+- `tests/test_report_ui.py` — 必选控件加入两个分隔条。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录可调宽度、Chrome 结果与最终 candidate。
+- `AI_WORKLOG.md` — 追加本条。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-5.html`，19,442,439 B，SHA-256 `8547bd18…`。分组概览/折叠、复杂绕障、完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：导航 240→320、详情 380→460；键盘 320→310；双击重置 240/380；680px 分隔条均隐藏；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 宽度用 `#workspace` 的 CSS 变量 `--nav-width` / `--detail-width`；分隔条绝对定位在 12px gap 内，不改变三栏 DOM 结构。
+- 中间栏最小 320px；导航 180–420px、详情 280–640px；窗口过窄时 CSS 媒体查询优先。
+- 宽度存 `localStorage`，仅 UI 状态；不影响 Artifact/数值。
+- 下一步：分组概览/折叠、复杂绕障、完整人工图审。
+
+---
+
+
+### 2026-12-07 | Implement 分组概览/折叠与层类型过滤
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+新增分组概览/折叠：`overview-toggle` 按层类型显示概览卡（KDA+dense/KDA+MoE/MLA+MoE/其他模块），点击展开为对应层类型过滤；新增 `layer-filter` 可直接筛选。概览计数仅导航，不合成指标。修复画布拖拽拦截概览卡/路径点击的问题（`pointerdown` 忽略 `g[data-overview-type]` 与 `path.edge`）。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `overview-toggle`、`layer-filter`、`drawOverview`、`matchesLayer`；概览卡点击/键盘展开；画布拖拽排除概览卡与 path.edge；快照/历史保存层过滤与概览状态。
+- `tests/test_report_ui.py` — 必选控件加入 `layer-filter`、`overview-toggle`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-6b.html`，19,447,543 B，SHA-256 `754abef7…`。复杂绕障与完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：4 个概览组（其他模块 7 / KDA+dense 1 / KDA+MoE 68 / MLA+MoE 24）；点击 KDA+MoE 后过滤为 75 个节点（68 层 + 7 模块）；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 概览卡只显示计数，不合成指标，不改变原始层顺序；点击后是层类型过滤，不是数值汇总。
+- 概览模式不画边；展开后恢复模块边与正交路径。
+- 画布拖拽必须排除 `g[data-overview-type]` 和 `path.edge`，否则点击会被拖拽吞掉；已修复。
+- 下一步：复杂绕障、完整人工图审；不要再用“隐藏模块边”解决密度问题。
+
+---
+
+
+### 2026-12-07 | Implement 边聚合模式
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+新增 `edge-filter=bundle` 聚合边模式：按源/目标层类型合并模块边，绘制带条数的聚合正交路径；点击聚合边查看该组覆盖的具体模块边。修复边模式切换未重绘导致聚合边不出现的问题（`edge-filter` change 改为 `drawGraph`）。默认仍为模块边，精确依赖可随时切回。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `bundle` 选项、`drawBundles`、`bundleDetails`、聚合路径/标签样式；边模式切换重绘；聚合路径点击/键盘。
+- `tests/test_report_ui.py` — 无新增测试（复用现有必选控件/浏览器检查）。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录聚合结果与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-7b.html`，19,452,438 B，SHA-256 `a1b5b2cd…`。复杂绕障与完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：聚合边 13 组、覆盖 591 条模块边、完整列表 782 条；点击聚合边显示明细；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 聚合边只改变展示，不改变数据/指标/依赖；精确依赖用“模块边”查看。
+- 聚合按层类型而非具体层，故会合并同类型内部与跨类型边；点击可下钻到具体模块边。
+- 切换边模式必须重绘（`drawGraph`），不能只调用 `applyEdgeFocus`；否则聚合边不会生成。
+- 下一步：复杂绕障或人工图审。
+
+---
+
+
+### 2026-12-07 | Implement 复杂绕障
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+为模块边实现复杂绕障：以节点卡片矩形为障碍，选择不穿过卡片的竖向 lane，水平段走行间通道；边界入口/出口边沿图外侧 lane 绕行。Chrome 采样 600 条路径、10,800 个点，落入卡片 0 次。初始版本边界边仍为直线导致 154 条路径交叉，改为外侧 lane 后归零。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — `routedEdge` 增加障碍矩形、竖向 lane 检查、水平通道检查、外侧 lane 回退；边界边绕行。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录绕障结果与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-8b.html`，19,453,824 B，SHA-256 `bc43d1fc…`。P1 功能项基本完成，剩余完整人工图审；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：600 条模块边、10,800 采样点、0 次落入卡片；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 绕障基于当前页节点矩形；不跨页、不处理边与边交叉，只保证边不穿过卡片。
+- 边界边必须走外侧 lane；初始直线边界边是主要交叉来源。
+- 复杂绕障是确定性几何路由，不改变数据/指标；不是执行路径或时延。
+- 下一步：人工图审；如仍需优化，可做 lane 分层/边捆绑，而不是隐藏模块边。
+
+---
+
+
+### 2026-12-07 | Implement 详情折叠
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+将详情 section 改为原生 `<details>`：身份/计算/访存默认展开，输入输出、需求预算、运行时、器件建议、依据限制默认折叠；详情工具栏新增“全部展开/折叠”。Chrome 实测 14 个 section、默认 9 个展开，切换全开/全关正常。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — `block` 改为 `<details>`；`nodeDetails` 设置默认折叠；新增 `toggle-details` 与 `toggleAllDetails`；CSS summary 样式。
+- `tests/test_report_ui.py` — 必选控件加入 `toggle-details`。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-9.html`，19,455,091 B，SHA-256 `c75c744d…`。完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：607 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：14 个 section，默认 9 个展开；点击“全部展开”后 14 个全开，再点全关；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 折叠只影响详情展示，不改变指标、节点或数据。
+- 默认展开核心区（身份/计算/访存），折叠输入输出/需求预算/运行时/器件/证据；可按需调整默认项。
+- `toggleAllDetails` 作用于所有 `details.detail-section`，包括嵌套 section。
+- 下一步：人工图审；如需继续优化，可做问题视图/完整路径高亮/深链接。
+
+---
+
+
+### 2026-12-07 | Implement 圆角弯折箭头
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+为边路径增加 `roundedPath`：在正交折线拐点使用二次曲线圆角（半径 12），保留 `marker-end` 箭头；路径仍遵守节点障碍与外侧 lane。Chrome 实测 600 条路径中 534 条含圆角，10,200 采样点 0 次落入卡片。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — 新增 `roundedPath`；`routedEdge` 改为点集 + 圆角路径。
+- `src/model2hardware/_report_ui.py` — 边路径增加圆角/线端样式，线宽 1.8。
+- `tests/test_report_bundle.py` — 新增 `roundedPath` 二次曲线测试。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-10.html`，19,456,528 B，SHA-256 `90cba594…`。完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：608 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：600 条路径、534 条含圆角、10,200 采样、0 次落入卡片；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 圆角只改变路径几何，不改变依赖/数据/指标。
+- 66 条为直线/边界短路径，无需圆角；不是缺失。
+- 圆角半径固定 12，保持确定性；不要改成随机或基于时间。
+- 下一步：人工图审；如需继续，可做问题视图/完整路径高亮/深链接。
+
+---
+
+
+### 2026-12-07 | Fix 拐点与箭头间距
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+针对“模块边输入路径的拐点离箭头太近”，调整路径几何：起点引入段 12px、末端引入段 34px、圆角半径 10px，确保圆角后末端直线至少 24px；边界入口边同样使用 34px 末端引入段。Chrome 实测末端直线最短 24px、0 条短于 24px，0 穿卡。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — `entryTail=12`、`exitTail=34`、`radius=10`；通道点与边界边使用新 tail。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录修复与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-11.html`，19,456,685 B，SHA-256 `1d360e5b…`。完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：608 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：600 条路径、10,200 采样点 0 次落入卡片；末端直线最短 24px，0 条短于 24px；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 箭头 marker 约 12px；末端直线 ≥24px 可保证圆角后仍有约 12px 空隙。
+- 起点没有箭头，entryTail 保持 12px；末端 exitTail 34px。
+- 短边若空间不足，当前会使用较短通道；后续如需可增加专用短边回退。
+- 下一步：人工图审；如需继续，可做问题视图/完整路径高亮/深链接。
+
+---
+
+
+### 2026-12-08 | Implement 选中浅底与细描边
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户采纳方案调整选中样式：删除旧 `svg g.selected rect` / `svg g:focus rect`，避免左侧族色条被误加橙色描边；普通节点选中改为浅蓝背景 + 2px 强调描边；unsupported 节点保留红底与红色描边；族色条不随选中变化；文字显式 `text-shadow:none; stroke:none; paint-order:normal`。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 删除旧选中规则；新增浅底/2px 描边、unsupported 保留红底、stripe 不描边、文字无阴影样式。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-12.html`，19,457,091 B，SHA-256 `fc4c45f9…`。完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：608 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：选中卡片 fill `rgb(219,234,254)`、stroke 2px；stripe stroke `none`、族色 fill 保持；文字 `text-shadow:none`、`stroke:none`、`paint-order:normal`。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 左侧边框变化来自旧 CSS 误伤 `node-stripe`；已删除旧规则，族色条保持稳定。
+- 选中用浅底 + 2px 描边；unsupported 保留红底，不能用选中色覆盖状态编码。
+- 文字没有真正的 text-shadow；移除旧描边后视觉“阴影”应消失。
+- 下一步：人工图审；如需继续，可做问题视图/完整路径高亮/深链接。
+
+---
+
+### 2026-12-08 | Merge origin/main (M2 C6–C10) into UI branch
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求把 UI 优化分支与 `main` 上同事的 M2 数据整理工作合并。`gnp fetch` 首次 TLS 失败、重试后取得 `origin/main` = `52642e1`（M2 C7/8/9/10，36 个非来源文件 + `sources/` 新增）。`git merge --no-ff origin/main` 仅 `AI_WORKLOG.md` 冲突：以 `origin/main` 全文为底追加本分支 17 条 UI 记录并加一行顺序说明，校验对 main 与分支各 0 行删除、冲突标记 0。合并后在合并态重新构建、导出、审计与浏览器核验。
+
+#### 改动的文件
+
+- `AI_WORKLOG.md` — 解决追加冲突：保留 M2 C6–C10 与本分支 17 条 UI 记录，双方零删除。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录合并提交、逐字节一致性与合并后验证结果。
+- 合并带入（同事）：`activation_analysis.py`、`attnres_analysis.py`、`mlp_analysis.py`、`kda_convolution.py`、对应 sources/审计脚本/测试、`evals/m2/*.json`、M2 文档。
+- 本分支 UI 代码（`_report_ui.py`、`_report_assets.py`、`presentation.py`）未改动。
+
+#### 当前状态
+
+合并提交 `58c328c`；分支 `feat/m3-ui-optimization` 已推送到 `origin`。审阅入口 `outputs/ui-comparison/merged/report/report.html`。完整人工图审与合并 `main` 仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- 合并后 `build-kimi3 --runtime-profile evals/m2/kimi3_runtime_baseline.json`：18,392 节点、511 unsupported；JSON `01e43606…`、CSV `f7ae5583…` 与合并前逐字节相同。
+- 合并后 `export_m3.py`：`report.html` 19,457,091 B、`fc4c45f9…`，与合并前 `candidate-p1-12.html` 相同。
+- `audit_delivery.py`：`delivery_data_verified`，98,563 指标、138 个无引用 storage。
+- `make check` / `make preflight`：756 passed；311 来源哈希；M0 695/695；Ruff/格式/mypy 通过。
+- Chrome：Decode 100 节点 / 600 模块边 / 534 圆角 / 概览 4 组 / 聚合 13 组 / 详情 14 section / 控制台错误 0；680px 单列；选中 fill `rgb(219,234,254)`、stripe `none`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 同事的 C6–C10 模块只被审计脚本引用，未接入 `build-kimi3`，因此产品 Artifact 未变；合并后已用字节哈希确认。
+- `AI_WORKLOG.md` 是唯一冲突文件；解决时必须以 `origin/main` 为底再追加，不能整文件取 ours/theirs。
+- 合并后必须重新导出 candidate：数据虽未变，但旧 candidate 不能代表合并态。
+- `gnp`（清空 GitHub 代理）可绕过 TLS/代理问题；`git fetch` 直连会失败。
+- 下一步：人工图审 → 开 PR → 由人工合并 `main` → 通知同事 `gnp pull` → 单独决定 `previews/` 更新。
+
+---
+

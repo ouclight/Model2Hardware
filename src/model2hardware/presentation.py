@@ -54,7 +54,7 @@ class Presentation:
 
 
 def _layout(children: list[str], edges: list[Record]) -> Record:
-    """Topological layers; valid leaf DAGs may have cyclic container projections."""
+    """Vertical topological layers; valid leaf DAGs may have cyclic projections."""
     adjacency: dict[str, set[str]] = {key: set() for key in children}
     indegree = dict.fromkeys(children, 0)
     rank = dict.fromkeys(children, 0)
@@ -75,17 +75,29 @@ def _layout(children: list[str], edges: list[Record]) -> Record:
             if indegree[after] == 0:
                 heapq.heappush(queue, after)
     cyclic = len(order) != len(children)
+    # Vertical layout: dependency ranks flow top-to-bottom. Within one rank, nodes
+    # wrap into at most six columns so a wide fan-out stays readable.
+    max_columns = 6
     pages: list[Record] = []
     for start in range(0, len(children), PAGE_SIZE):
         selected = (children if cyclic else order)[start : start + PAGE_SIZE]
-        rows: dict[int, int] = defaultdict(int)
         positions = {}
-        ranks = {value: i for i, value in enumerate(sorted({rank[key] for key in selected}))}
-        for i, key in enumerate(selected):
-            column = i % 4 if cyclic else ranks[rank[key]]
-            row = i // 4 if cyclic else rows[column]
-            rows[column] += 1
-            positions[key] = {"x": 40 + 300 * column, "y": 70 + 110 * row}
+        if cyclic:
+            for i, key in enumerate(selected):
+                column, row = i % max_columns, i // max_columns
+                positions[key] = {"x": 40 + 280 * column, "y": 70 + 120 * row}
+        else:
+            ranks = {value: i for i, value in enumerate(sorted({rank[key] for key in selected}))}
+            by_rank: dict[int, list[str]] = defaultdict(list)
+            for key in selected:
+                by_rank[ranks[rank[key]]].append(key)
+            row = 0
+            for rank_index in sorted(by_rank):
+                values = by_rank[rank_index]
+                for offset in range(0, len(values), max_columns):
+                    for column, key in enumerate(values[offset : offset + max_columns]):
+                        positions[key] = {"x": 40 + 280 * column, "y": 70 + 120 * row}
+                    row += 1
         visible = set(selected)
         relevant = [
             i

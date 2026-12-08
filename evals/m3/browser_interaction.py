@@ -231,9 +231,9 @@ def exercise(page, artifact, screenshot_dir, browser_name):
             filename = f"{browser_name}-{number:02}-node.png"
             page.screenshot(path=str(screenshot_dir / filename))
             visits[-1]["node_screenshot"] = filename
-        if page.locator("#graph line").count():
-            edge = json.loads(page.locator("#graph line title").first.text_content())
-            page.locator("#graph line").first.focus()
+        if page.locator("#graph path.edge").count():
+            edge = json.loads(page.locator("#graph path.edge title").first.text_content())
+            page.locator("#graph path.edge").first.focus()
             page.keyboard.press("Enter")
             page.wait_for_function(
                 "() => document.getElementById('detail-title').textContent.startsWith('合并依赖')"
@@ -373,14 +373,14 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         page.wait_for_function(
             "() => document.getElementById('page-label').textContent === '第 1 / 2 页'"
         )
-        control = page.locator("#graph line.control").first
+        control = page.locator("#graph path.edge.control").first
         control.focus()
         page.keyboard.press("Enter")
         page.wait_for_function(
             "() => document.getElementById('detail-content').textContent.includes('合成跨页控制')"
         )
         assert "scalar-inner" not in page.locator("#detail-content").inner_text()
-        data = page.locator("#graph line.data").first
+        data = page.locator("#graph path.edge.data").first
         data.focus()
         page.keyboard.press("Enter")
         page.wait_for_function(
