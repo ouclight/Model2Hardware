@@ -147,6 +147,7 @@ _CORE = r"""
       && positions[edge.before];
     var b = edge.after !== null && Object.prototype.hasOwnProperty.call(positions, edge.after) &&
       positions[edge.after];
+    var entryTail = 12, exitTail = 34, radius = 10;
     var points;
     if (a && b) {
       var startX = a.x + 125, startY = a.y + 60, endX = b.x + 125, endY = b.y;
@@ -169,7 +170,7 @@ _CORE = r"""
           return y >= o.y && y <= o.y + o.h && high >= o.x && low <= o.x + o.w;
         });
       };
-      if (Math.abs(startX - endX) < 1 && clearV(startX, startY + 12, endY - 12)) {
+      if (Math.abs(startX - endX) < 1 && clearV(startX, startY + entryTail, endY - exitTail)) {
         points = [{x: startX, y: startY}, {x: endX, y: endY}];
       } else {
         var lanes = [];
@@ -187,25 +188,25 @@ _CORE = r"""
         var lane = null;
         for (var i = 0; i < lanes.length; i++) {
           var candidate = lanes[i];
-          if (clearV(candidate, startY + 12, endY - 12) &&
-            clearH(startY + 12, startX, candidate) &&
-            clearH(endY - 12, candidate, endX)) { lane = candidate; break; }
+          if (clearV(candidate, startY + entryTail, endY - exitTail) &&
+            clearH(startY + entryTail, startX, candidate) &&
+            clearH(endY - exitTail, candidate, endX)) { lane = candidate; break; }
         }
         if (lane === null) lane = midX < maxX / 2 ? 20 : maxX - 20;
-        points = [{x: startX, y: startY}, {x: startX, y: startY + 12},
-          {x: lane, y: startY + 12}, {x: lane, y: endY - 12},
-          {x: endX, y: endY - 12}, {x: endX, y: endY}];
+        points = [{x: startX, y: startY}, {x: startX, y: startY + entryTail},
+          {x: lane, y: startY + entryTail}, {x: lane, y: endY - exitTail},
+          {x: endX, y: endY - exitTail}, {x: endX, y: endY}];
       }
     } else if (a && !b) {
-      points = [{x: a.x + 125, y: a.y + 60}, {x: a.x + 125, y: a.y + 72},
-        {x: 20, y: a.y + 72}, {x: 20, y: height - 30}];
+      points = [{x: a.x + 125, y: a.y + 60}, {x: a.x + 125, y: a.y + 60 + entryTail},
+        {x: 20, y: a.y + 60 + entryTail}, {x: 20, y: height - 30}];
     } else if (!a && b) {
-      points = [{x: 20, y: 30}, {x: 20, y: b.y - 12},
-        {x: b.x + 125, y: b.y - 12}, {x: b.x + 125, y: b.y}];
+      points = [{x: 20, y: 30}, {x: 20, y: b.y - exitTail},
+        {x: b.x + 125, y: b.y - exitTail}, {x: b.x + 125, y: b.y}];
     } else {
       points = [{x: 20, y: 30}, {x: 20, y: height - 30}];
     }
-    var d = roundedPath(points, 12);
+    var d = roundedPath(points, radius);
     var path = svg("path", {d: d, "class": "edge " + edge.kind,
       "marker-end": "url(#m3-arrow-" + edge.kind + ")"});
     path.appendChild(svg("title", {}, JSON.stringify(edge))); return path;

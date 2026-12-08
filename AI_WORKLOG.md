@@ -3207,3 +3207,38 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+
+### 2026-12-07 | Fix 拐点与箭头间距
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+针对“模块边输入路径的拐点离箭头太近”，调整路径几何：起点引入段 12px、末端引入段 34px、圆角半径 10px，确保圆角后末端直线至少 24px；边界入口边同样使用 34px 末端引入段。Chrome 实测末端直线最短 24px、0 条短于 24px，0 穿卡。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — `entryTail=12`、`exitTail=34`、`radius=10`；通道点与边界边使用新 tail。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录修复与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-11.html`，19,456,685 B，SHA-256 `1d360e5b…`。完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：608 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：600 条路径、10,200 采样点 0 次落入卡片；末端直线最短 24px，0 条短于 24px；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 箭头 marker 约 12px；末端直线 ≥24px 可保证圆角后仍有约 12px 空隙。
+- 起点没有箭头，entryTail 保持 12px；末端 exitTail 34px。
+- 短边若空间不足，当前会使用较短通道；后续如需可增加专用短边回退。
+- 下一步：人工图审；如需继续，可做问题视图/完整路径高亮/深链接。
+
+---
+

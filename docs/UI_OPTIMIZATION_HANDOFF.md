@@ -217,10 +217,11 @@
 
 ## 圆角弯折箭头（2026-12-07）
 
-- 新增 `roundedPath`：正交折线在拐点用二次曲线圆角（半径 12），保留箭头 marker-end。
+- 新增 `roundedPath`：正交折线在拐点用二次曲线圆角（半径 10），保留箭头 marker-end。
+- 末端引入段 `exitTail=34`、起点 `entryTail=12`；圆角后末端直线 ≥24px，箭头不再贴拐点。
 - 路径仍遵守节点障碍与外侧 lane；圆角只改变几何，不改变依赖/数据。
-- Chrome 实测：600 条路径中 534 条含圆角，10,200 采样点 0 次落入卡片，控制台错误 0。
-- 最终 candidate：`outputs/ui-comparison/candidate-p1-10.html`，19,456,528 B，SHA-256 `90cba594…`；`audit_delivery.py` 通过。
+- Chrome 实测：600 条路径、10,200 采样点 0 次落入卡片；末端直线最短 24px，0 条短于 24px；控制台错误 0。
+- 最终 candidate：`outputs/ui-comparison/candidate-p1-11.html`，19,456,685 B，SHA-256 `1d360e5b…`；`audit_delivery.py` 通过。
 - `make check` / `make preflight`：608 passed；311 来源、695/695 M0。
 
 ## 比对方案
@@ -271,7 +272,7 @@
 - [x] 边聚合（按层类型合并，点击查看明细）；
 - [x] 复杂绕障（600 路径 / 10800 采样 / 0 次落入卡片）；
 - [x] 详情折叠 + 全部展开/折叠；
-- [x] 圆角弯折箭头（534/600 条圆角，0 穿卡）；
+- [x] 圆角弯折箭头 + 末端直线 ≥24px（0 穿卡，0 条箭头贴拐点）；
 - [ ] 完整浏览器交互与人工图审；
 - [ ] 合并后单独更新 `previews/`。
 
