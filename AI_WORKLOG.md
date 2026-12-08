@@ -3497,3 +3497,42 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+### 2026-12-08 | Merge origin/main (M2 C6–C10) into UI branch
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+按用户要求把 UI 优化分支与 `main` 上同事的 M2 数据整理工作合并。`gnp fetch` 首次 TLS 失败、重试后取得 `origin/main` = `52642e1`（M2 C7/8/9/10，36 个非来源文件 + `sources/` 新增）。`git merge --no-ff origin/main` 仅 `AI_WORKLOG.md` 冲突：以 `origin/main` 全文为底追加本分支 17 条 UI 记录并加一行顺序说明，校验对 main 与分支各 0 行删除、冲突标记 0。合并后在合并态重新构建、导出、审计与浏览器核验。
+
+#### 改动的文件
+
+- `AI_WORKLOG.md` — 解决追加冲突：保留 M2 C6–C10 与本分支 17 条 UI 记录，双方零删除。
+- `docs/UI_OPTIMIZATION_HANDOFF.md` — 记录合并提交、逐字节一致性与合并后验证结果。
+- 合并带入（同事）：`activation_analysis.py`、`attnres_analysis.py`、`mlp_analysis.py`、`kda_convolution.py`、对应 sources/审计脚本/测试、`evals/m2/*.json`、M2 文档。
+- 本分支 UI 代码（`_report_ui.py`、`_report_assets.py`、`presentation.py`）未改动。
+
+#### 当前状态
+
+合并提交 `58c328c`；分支 `feat/m3-ui-optimization` 已推送到 `origin`。审阅入口 `outputs/ui-comparison/merged/report/report.html`。完整人工图审与合并 `main` 仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- 合并后 `build-kimi3 --runtime-profile evals/m2/kimi3_runtime_baseline.json`：18,392 节点、511 unsupported；JSON `01e43606…`、CSV `f7ae5583…` 与合并前逐字节相同。
+- 合并后 `export_m3.py`：`report.html` 19,457,091 B、`fc4c45f9…`，与合并前 `candidate-p1-12.html` 相同。
+- `audit_delivery.py`：`delivery_data_verified`，98,563 指标、138 个无引用 storage。
+- `make check` / `make preflight`：756 passed；311 来源哈希；M0 695/695；Ruff/格式/mypy 通过。
+- Chrome：Decode 100 节点 / 600 模块边 / 534 圆角 / 概览 4 组 / 聚合 13 组 / 详情 14 section / 控制台错误 0；680px 单列；选中 fill `rgb(219,234,254)`、stripe `none`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 同事的 C6–C10 模块只被审计脚本引用，未接入 `build-kimi3`，因此产品 Artifact 未变；合并后已用字节哈希确认。
+- `AI_WORKLOG.md` 是唯一冲突文件；解决时必须以 `origin/main` 为底再追加，不能整文件取 ours/theirs。
+- 合并后必须重新导出 candidate：数据虽未变，但旧 candidate 不能代表合并态。
+- `gnp`（清空 GitHub 代理）可绕过 TLS/代理问题；`git fetch` 直连会失败。
+- 下一步：人工图审 → 开 PR → 由人工合并 `main` → 通知同事 `gnp pull` → 单独决定 `previews/` 更新。
+
+---
+

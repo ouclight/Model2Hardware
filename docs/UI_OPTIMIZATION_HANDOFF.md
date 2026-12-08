@@ -1,6 +1,6 @@
 # UI 优化分支交接
 
-日期：2026-12-08（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 + P1（竖向、模块边、圆角弯折箭头、复杂绕障、边聚合、层类型、窄屏、可调三栏、分组概览/折叠、详情折叠、选中浅底）+ 选中框修复已导出并通过工程/数据审计；完整人工图审待做。**
+日期：2026-12-08（以仓库最新提交时间线为准）。状态：**分支已创建并推送；已合并 `origin/main`（M2 C6–C10）；P0 + P1（竖向、模块边、圆角弯折箭头、复杂绕障、边聚合、层类型、窄屏、可调三栏、分组概览/折叠、详情折叠、选中浅底）+ 选中框修复已导出并通过工程/数据审计；完整人工图审与合并 `main` 待做。**
 
 本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
 
@@ -10,8 +10,8 @@
 | --- | --- |
 | 分支 | `feat/m3-ui-optimization` |
 | 创建基线 | 本地 `main` = `8f37b12b4f20f3a8623aa34fe75c746df6532a55` |
-| 远端同步 | 2026-12-07 已通过 `gnp`（清空 GitHub 代理）成功推送 `origin/feat/m3-ui-optimization`；本地 `origin/main` 仍为 `8f37b12`，合并前仍需 `gnp pull` 同步最新 main |
-| `main` 状态 | 未修改；UI 工作全部在本分支 |
+| 远端同步 | 2026-12-07 已通过 `gnp`（清空 GitHub 代理）成功推送 `origin/feat/m3-ui-optimization`；2026-12-08 再次 `gnp fetch` 取得 `origin/main` = `52642e1`（M2 C7/8/9/10）并合入本分支 |
+| `main` 状态 | 未修改；UI 工作全部在本分支；合并到 `main` 由人工评审后执行 |
 | 预览 | `previews/kimi3-decode.html` 仍是旧 M3（`887352aa…`），本分支不自动替换 |
 
 ## 目标与非目标
@@ -234,6 +234,28 @@
 - 最终 candidate：`outputs/ui-comparison/candidate-p1-12.html`，19,457,091 B，SHA-256 `fc4c45f9…`；`audit_delivery.py` 通过。
 - `make check` / `make preflight`：608 passed；311 来源、695/695 M0。
 
+## 合并 main（M2 C6–C10）（2026-12-08）
+
+同步与合并：
+
+- `gnp fetch origin`（首次 TLS 失败，重试后成功）取得 `origin/main` = `52642e1`「M2 C7/8/9/10」；
+- 同事改动 36 个非来源文件（新增 `activation_analysis` / `activation_sources` / `attnres_analysis` / `attnres_sources` / `kda_convolution` / `kda_producer_sources` / `mlp_analysis` / `mlp_sources` 及其测试与审计脚本、`evals/m2/*.json`、文档）+ 若干 `sources/` 公开文件；
+- **唯一冲突：`AI_WORKLOG.md`**（双方都追加）。解决方式：以 `origin/main` 全文为底，追加本分支 17 条 UI 记录，并加一行说明顺序；校验对 `main` 与分支各 **0 行删除**，冲突标记 0；
+- 合并提交 `58c328c`（`--no-ff`），未 squash、未 rebase、未 force push。
+
+合并后验证：
+
+- `build-kimi3 --runtime-profile evals/m2/kimi3_runtime_baseline.json` 输出与合并前 **逐字节相同**：JSON `01e43606…`、CSV `f7ae5583…`；18,392 节点、511 unsupported 不变 → 同事的 C6–C10 未改变产品 Artifact，UI 也未改数据；
+- `export_m3.py` 导出 `outputs/ui-comparison/merged/report/`：`report.html` 19,457,091 B、SHA-256 `fc4c45f9…`，与合并前 `candidate-p1-12.html` **完全相同**；
+- `audit_delivery.py`：`delivery_data_verified`，98,563 指标、138 个无引用 storage；
+- `make check`：**756 passed**，Ruff/格式/mypy 通过（含同事新增 ~149 项测试）；
+- `make preflight`：**756 passed**；311 个来源哈希；M0 695/695；
+- Chrome（1440×1000）：Decode 视图 100 节点 / 600 条模块边 / 534 条含圆角 / 概览 4 组 / 聚合边 13 组 / 详情 14 个 section / 文字 `text-shadow: none` / 控制台错误 0；
+- Chrome（680×900）：分隔条隐藏、单列 656px；
+- 选中样式：卡片 fill `rgb(219,234,254)`、stroke `rgb(29,78,216)`、族色条 stroke `none`。
+
+审阅入口（不入 Git）：`outputs/ui-comparison/merged/report/report.html`。
+
 ## 比对方案
 
 产物放 `outputs/ui-comparison/`，不入 Git：
@@ -284,7 +306,10 @@
 - [x] 详情折叠 + 全部展开/折叠；
 - [x] 圆角弯折箭头 + 末端直线 ≥24px（0 穿卡，0 条箭头贴拐点）；
 - [x] 选中样式：浅底 + 2px 描边，族色条不变，文字无阴影；
-- [ ] 完整浏览器交互与人工图审；
+- [x] 合并 `origin/main`（`52642e1`，M2 C6–C10）；仅 `AI_WORKLOG.md` 冲突，双方零删除；
+- [x] 合并后重新构建：Artifact 与合并前逐字节相同；`report.html` 与 `candidate-p1-12.html` 相同；`audit_delivery.py` 通过；`make check`/`make preflight` 756 passed；
+- [ ] 完整浏览器交互与人工图审（审阅入口 `outputs/ui-comparison/merged/report/report.html`）；
+- [ ] 开 PR 并由人工合并到 `main`；
 - [ ] 合并后单独更新 `previews/`。
 
 > 本分支的 UI 结论不等于模型数值验收；M0/M2/M4/M5 状态不变。
