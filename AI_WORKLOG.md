@@ -3170,3 +3170,40 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+
+### 2026-12-07 | Implement 圆角弯折箭头
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+为边路径增加 `roundedPath`：在正交折线拐点使用二次曲线圆角（半径 12），保留 `marker-end` 箭头；路径仍遵守节点障碍与外侧 lane。Chrome 实测 600 条路径中 534 条含圆角，10,200 采样点 0 次落入卡片。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_assets.py` — 新增 `roundedPath`；`routedEdge` 改为点集 + 圆角路径。
+- `src/model2hardware/_report_ui.py` — 边路径增加圆角/线端样式，线宽 1.8。
+- `tests/test_report_bundle.py` — 新增 `roundedPath` 二次曲线测试。
+- `docs/UI_OPTIMIZATION_HANDOFF.md`、`AI_WORKLOG.md` — 记录实现与 candidate。
+
+#### 当前状态
+
+最终 candidate：`outputs/ui-comparison/candidate-p1-10.html`，19,456,528 B，SHA-256 `90cba594…`。完整人工图审仍未做；`previews/` 未更新。
+
+#### 验收情况
+
+- `make check` / `make preflight`：608 passed；311 来源、695/695 M0；Ruff/格式/mypy 通过。
+- Chrome 实测：600 条路径、534 条含圆角、10,200 采样、0 次落入卡片；控制台错误 0。
+- `audit_delivery.py`：`delivery_data_verified`。
+- 未读取截图、未宣布视觉验收。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 圆角只改变路径几何，不改变依赖/数据/指标。
+- 66 条为直线/边界短路径，无需圆角；不是缺失。
+- 圆角半径固定 12，保持确定性；不要改成随机或基于时间。
+- 下一步：人工图审；如需继续，可做问题视图/完整路径高亮/深链接。
+
+---
+

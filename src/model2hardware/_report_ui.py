@@ -172,7 +172,8 @@ svg g.related rect.node-card { stroke: var(--accent-ink); }
 svg line.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
 svg line.dimmed { opacity: .16; }
 svg line.module-edge:not(.related):not(.dimmed) { opacity: .55; }
-svg path.edge { fill: none; stroke: #64748b; stroke-width: 1.4; cursor: pointer; }
+svg path.edge { fill: none; stroke: #64748b; stroke-width: 1.8; cursor: pointer;
+  stroke-linejoin: round; stroke-linecap: round; }
 svg path.edge.control { stroke: var(--fam-attention); stroke-dasharray: 5 4; }
 svg path.edge:focus { stroke: var(--accent); stroke-width: 3; }
 svg path.edge.related { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }

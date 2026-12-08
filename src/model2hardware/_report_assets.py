@@ -119,12 +119,35 @@ _CORE = r"""
     var line = svg("line", attributes);
     line.appendChild(svg("title", {}, JSON.stringify(edge))); return line;
   }
+  function roundedPath(points, radius) {
+    var clean = [];
+    points.forEach(function (point) {
+      var last = clean[clean.length - 1];
+      if (!last || last.x !== point.x || last.y !== point.y) clean.push(point);
+    });
+    if (clean.length < 2) return "";
+    var d = "M" + clean[0].x + " " + clean[0].y;
+    for (var i = 1; i < clean.length - 1; i++) {
+      var prev = clean[i - 1], current = clean[i], next = clean[i + 1];
+      var v1x = current.x - prev.x, v1y = current.y - prev.y;
+      var v2x = next.x - current.x, v2y = next.y - current.y;
+      var len1 = Math.hypot(v1x, v1y), len2 = Math.hypot(v2x, v2y);
+      if (!len1 || !len2) { d += " L" + current.x + " " + current.y; continue; }
+      var r = Math.min(radius, len1 / 2, len2 / 2);
+      var beforeX = current.x - v1x / len1 * r, beforeY = current.y - v1y / len1 * r;
+      var afterX = current.x + v2x / len2 * r, afterY = current.y + v2y / len2 * r;
+      d += " L" + beforeX + " " + beforeY + " Q" + current.x + " " + current.y +
+        " " + afterX + " " + afterY;
+    }
+    var last = clean[clean.length - 1];
+    return d + " L" + last.x + " " + last.y;
+  }
   function routedEdge(edge, positions, height) {
     var a = edge.before !== null && Object.prototype.hasOwnProperty.call(positions, edge.before)
       && positions[edge.before];
     var b = edge.after !== null && Object.prototype.hasOwnProperty.call(positions, edge.after) &&
       positions[edge.after];
-    var d;
+    var points;
     if (a && b) {
       var startX = a.x + 125, startY = a.y + 60, endX = b.x + 125, endY = b.y;
       var obstacles = Object.keys(positions).map(function (key) {
@@ -147,7 +170,7 @@ _CORE = r"""
         });
       };
       if (Math.abs(startX - endX) < 1 && clearV(startX, startY + 12, endY - 12)) {
-        d = "M" + startX + " " + startY + " L" + endX + " " + endY;
+        points = [{x: startX, y: startY}, {x: endX, y: endY}];
       } else {
         var lanes = [];
         Object.keys(positions).forEach(function (key) {
@@ -169,17 +192,20 @@ _CORE = r"""
             clearH(endY - 12, candidate, endX)) { lane = candidate; break; }
         }
         if (lane === null) lane = midX < maxX / 2 ? 20 : maxX - 20;
-        d = "M" + startX + " " + startY + " V" + (startY + 12) + " H" + lane +
-          " V" + (endY - 12) + " H" + endX + " V" + endY;
+        points = [{x: startX, y: startY}, {x: startX, y: startY + 12},
+          {x: lane, y: startY + 12}, {x: lane, y: endY - 12},
+          {x: endX, y: endY - 12}, {x: endX, y: endY}];
       }
     } else if (a && !b) {
-      d = "M" + (a.x + 125) + " " + (a.y + 60) + " V" + (a.y + 72) +
-        " H20 V" + (height - 30);
+      points = [{x: a.x + 125, y: a.y + 60}, {x: a.x + 125, y: a.y + 72},
+        {x: 20, y: a.y + 72}, {x: 20, y: height - 30}];
     } else if (!a && b) {
-      d = "M20 30 V" + (b.y - 12) + " H" + (b.x + 125) + " V" + b.y;
+      points = [{x: 20, y: 30}, {x: 20, y: b.y - 12},
+        {x: b.x + 125, y: b.y - 12}, {x: b.x + 125, y: b.y}];
     } else {
-      d = "M20 30 L20 " + (height - 30);
+      points = [{x: 20, y: 30}, {x: 20, y: height - 30}];
     }
+    var d = roundedPath(points, 12);
     var path = svg("path", {d: d, "class": "edge " + edge.kind,
       "marker-end": "url(#m3-arrow-" + edge.kind + ")"});
     path.appendChild(svg("title", {}, JSON.stringify(edge))); return path;
