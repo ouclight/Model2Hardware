@@ -1,6 +1,6 @@
 # UI 优化分支交接
 
-日期：2026-12-07（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 + P1（竖向、模块边、圆角弯折箭头、复杂绕障、边聚合、层类型、窄屏、可调三栏、分组概览/折叠、详情折叠）+ 选中框修复已导出并通过工程/数据审计；完整人工图审待做。**
+日期：2026-12-08（以仓库最新提交时间线为准）。状态：**分支已创建并推送；P0 + P1（竖向、模块边、圆角弯折箭头、复杂绕障、边聚合、层类型、窄屏、可调三栏、分组概览/折叠、详情折叠、选中浅底）+ 选中框修复已导出并通过工程/数据审计；完整人工图审待做。**
 
 本文件用于在 `feat/m3-ui-optimization` 分支内交接 UI 优化工作，便于在 `main` 上做 M2 补充的同事理解边界、避免冲突；不代表 UI 已验收或可合并。
 
@@ -224,6 +224,16 @@
 - 最终 candidate：`outputs/ui-comparison/candidate-p1-11.html`，19,456,685 B，SHA-256 `1d360e5b…`；`audit_delivery.py` 通过。
 - `make check` / `make preflight`：608 passed；311 来源、695/695 M0。
 
+## 选中样式：浅底 + 细描边（2026-12-08）
+
+- 删除旧 `svg g.selected rect` / `svg g:focus rect`，避免左侧族色条被误加橙色描边。
+- 普通节点选中：卡片背景 `--accent-soft`，描边 `--accent` 2px。
+- `unsupported` 节点选中：保留 `--unsupported-soft` 红底与红色描边，不丢失状态编码。
+- 左侧 `node-stripe` 不随选中变化；文字显式 `text-shadow:none; stroke:none; paint-order:normal`。
+- Chrome 实测：卡片 fill `rgb(219,234,254)`、stroke 2px；stripe stroke `none`、族色 fill 保持；text 无 shadow/stroke。
+- 最终 candidate：`outputs/ui-comparison/candidate-p1-12.html`，19,457,091 B，SHA-256 `fc4c45f9…`；`audit_delivery.py` 通过。
+- `make check` / `make preflight`：608 passed；311 来源、695/695 M0。
+
 ## 比对方案
 
 产物放 `outputs/ui-comparison/`，不入 Git：
@@ -273,6 +283,7 @@
 - [x] 复杂绕障（600 路径 / 10800 采样 / 0 次落入卡片）；
 - [x] 详情折叠 + 全部展开/折叠；
 - [x] 圆角弯折箭头 + 末端直线 ≥24px（0 穿卡，0 条箭头贴拐点）；
+- [x] 选中样式：浅底 + 2px 描边，族色条不变，文字无阴影；
 - [ ] 完整浏览器交互与人工图审；
 - [ ] 合并后单独更新 `previews/`。
 

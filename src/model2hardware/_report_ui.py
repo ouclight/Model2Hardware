@@ -42,8 +42,6 @@ svg .arrowhead.data { fill: #456e93; } svg .arrowhead.control { fill: #87529f; }
 svg rect { fill: #eaf3fc; stroke: #456e93; }
 svg rect.unsupported { fill: #fff0d5; stroke: #b47721; }
 svg g[data-node-id] { cursor: pointer; }
-svg g.selected rect { stroke: #ba6200; stroke-width: 3; }
-svg g:focus rect { stroke: #c06c00; stroke-width: 3; }
 svg .node-metric { font-size: 11px; } .legend { color: #50657a; font-size: 12px; }
 #detail-panel { max-height: 85vh; overflow: auto; }
 #detail-panel.closed { display: none; } #workspace.detail-closed { grid-template-columns: 260px
@@ -136,7 +134,7 @@ a { color: var(--accent-ink); }
 .zoom-pill button { border: 0; padding: 4px 8px; background: transparent; }
 #zoom-label { min-width: 44px; text-align: center; color: var(--muted); font-size: 12px;
   font-variant-numeric: tabular-nums; }
-svg text { fill: var(--ink); }
+svg text { fill: var(--ink); stroke: none; text-shadow: none; paint-order: normal; }
 svg text.node-title { font-weight: 600; }
 svg text.node-meta, svg text.node-metric { font-size: 11px; fill: var(--muted); }
 svg line { stroke: #64748b; stroke-width: 1.4; }
@@ -162,8 +160,16 @@ svg rect.node-stripe.family-structure { fill: var(--fam-structure); }
 svg circle.node-status { fill: var(--unknown); }
 svg circle.node-status.represented { fill: var(--known); }
 svg circle.node-status.unsupported { fill: var(--unsupported); }
-svg g.selected rect.node-card { stroke: var(--accent); stroke-width: 3; }
-svg g:focus rect.node-card { stroke: var(--accent); stroke-width: 3; }
+svg g.selected rect.node-card,
+svg g:focus rect.node-card {
+  fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2;
+}
+svg g.selected rect.node-card.unsupported,
+svg g:focus rect.node-card.unsupported {
+  fill: var(--unsupported-soft); stroke: var(--unsupported); stroke-width: 2;
+}
+svg g.selected rect.node-stripe,
+svg g:focus rect.node-stripe { stroke: none; }
 svg g:hover rect.node-card { stroke: var(--accent-ink); }
 svg g[data-node-id], svg g[data-node-id]:focus, svg g[data-node-id]:focus-visible {
   outline: none !important;
