@@ -192,6 +192,9 @@ svg text.bundle-label { font-size: 11px; fill: var(--accent-ink); paint-order: s
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .metric-card .label { display: block; color: var(--muted); font-size: 11px; }
 .detail-section { border-top-color: var(--line); }
+.detail-section > summary { font-weight: 600; font-size: 14px; padding: 4px 0; }
+.detail-section[open] > summary { margin-bottom: 4px; }
+.detail-title-text { font-weight: 600; }
 .badge { background: var(--surface-2); border-radius: var(--pill); font-size: 11px; }
 .badge.incomplete, .badge.unknown, .badge.unsupported {
   background: var(--incomplete-soft); color: var(--incomplete); }
@@ -317,6 +320,7 @@ HTML_BODY = """
   aria-label="调整详情宽度" tabindex="0"></div>
 <aside id="detail-panel" class="panel" aria-label="所选对象详情">
 <div class="toolbar"><h2 id="detail-title">详情</h2><button
+  id="toggle-details" disabled>全部展开</button><button
   id="close-details">关闭详情</button></div>
 <button id="descend" disabled>进入所选节点子级</button><div id="detail-content"></div>
 </aside></div>
@@ -356,9 +360,12 @@ UI_SCRIPT = r"""
     if (label) node.setAttribute("aria-label", label);
     node.addEventListener("click", function () { run(action); }); return node;
   }
-  function block(parent, title, note) {
-    var node = element("section", undefined, "detail-section");
-    node.appendChild(element("h3", title));
+  function block(parent, title, note, collapsed) {
+    var node = element("details", undefined, "detail-section");
+    node.open = !collapsed;
+    var summary = element("summary");
+    summary.appendChild(element("span", title, "detail-title-text"));
+    node.appendChild(summary);
     if (note) node.appendChild(element("p", note, "list-note"));
     parent.appendChild(node); return node;
   }
@@ -575,7 +582,7 @@ UI_SCRIPT = r"""
         node.layer_indices.join(", ")],
       ["支持状态", node.support], ["不支持原因", node.unsupported_reason]]);
     identity.appendChild(element("p", "represented 仅表示已有表征，不等于语义核验通过。", "muted"));
-    var io = block(parent, "输入输出与 Tensor 变化");
+    var io = block(parent, "输入输出与 Tensor 变化", null, true);
     await tensorList(block(io, "直接输入"), value.input_tensor_ids);
     await tensorList(block(io, "直接输出"), value.output_tensor_ids);
     if (value.navigation.children.length) {
@@ -589,11 +596,12 @@ UI_SCRIPT = r"""
     await showMetrics(block(parent, "访存特征"), value.metrics,
       ["resident_capacity", "logical_read", "logical_write"],
       "驻留容量与逻辑访问分别显示；逻辑字节不是 HBM 流量，关联 storage 不能替代已报告容量。");
-    await showMetrics(block(parent, "需求与预算"), value.metrics,
+    await showMetrics(block(parent, "需求与预算", null, true), value.metrics,
       ["stage_average_compute", "stage_average_bandwidth", "local_compute", "local_bandwidth",
         "allocated_budget"],
       "未提供的需求待 M4；时间预算不是预测 E2E、TTFT 或 TPOT。不在界面重算或相加。");
-    var runtime = block(parent, "运行时对照", "静态证据，不是已执行、实测或唯一命中。");
+    var runtime = block(parent, "运行时对照",
+      "静态证据，不是已执行、实测或唯一命中。", true);
     var sources = index.summary.snapshot && index.summary.snapshot.code_sources || [];
     sources.forEach(function (source) {
       fields(runtime, [["报告代码来源", source.repository], ["revision", source.requested_revision],
@@ -603,10 +611,10 @@ UI_SCRIPT = r"""
     await bindingList(block(runtime, "直接绑定"), value.binding_ids);
     await bindingList(block(runtime, "后代绑定索引"), value.descendant_binding_ids);
     var device = index.summary.device_recommendation;
-    fields(block(parent, "器件适配建议"), [["状态", device.status], ["目录版本",
+    fields(block(parent, "器件适配建议", null, true), [["状态", device.status], ["目录版本",
       device.catalog_version],
       ["原因", device.reason]]);
-    await evidenceList(block(parent, "依据与限制"), node.evidence);
+    await evidenceList(block(parent, "依据与限制", null, true), node.evidence);
   }
   async function tensorDetails(parent, tensor) {
     fields(block(parent, "Tensor 身份与形状"), [["ID", tensor.id], ["角色", tensor.role],
@@ -654,6 +662,7 @@ UI_SCRIPT = r"""
     say("detail-title", kind + " · " + (kind === "node" ? value.node.label : id));
     el("descend").disabled = !selected || !value.navigation.children.length;
     var content = el("detail-content"); clear(content);
+    el("toggle-details").textContent = "全部展开";
     content.setAttribute("aria-busy", "true"); content.removeAttribute("data-record-id");
     // Separate stages prevent an older asynchronous selection from replacing newer details.
     var stage = element("div"); content.appendChild(stage);
@@ -1222,6 +1231,12 @@ UI_SCRIPT = r"""
     setPanelWidth("right", 380);
     savePanelWidths();
   }
+  function toggleAllDetails() {
+    var details = el("detail-content").querySelectorAll("details.detail-section");
+    var anyClosed = Array.prototype.some.call(details, function (item) { return !item.open; });
+    details.forEach(function (item) { item.open = anyClosed; });
+    el("toggle-details").textContent = anyClosed ? "全部折叠" : "全部展开";
+  }
   function setFocusMode(on) {
     var active = !!on;
     document.body.classList.toggle("focus-mode", active);
@@ -1313,6 +1328,7 @@ UI_SCRIPT = r"""
     el("zoom-reset").addEventListener("click", function () { setZoom(1); });
     el("fit").addEventListener("click", fitGraph);
     el("show-details").addEventListener("click", function () { openDetails(true); });
+    el("toggle-details").addEventListener("click", toggleAllDetails);
     el("close-details").addEventListener("click", closeDetails);
     [["split-left", "left"], ["split-right", "right"]].forEach(function (pair) {
       var handle = el(pair[0]), kind = pair[1];
@@ -1374,8 +1390,8 @@ UI_SCRIPT = r"""
       if (event.ctrlKey) { event.preventDefault(); zoomBy(event.deltaY > 0 ? 0.8 : 1.25); }
     }, {passive: false});
     ["search-submit", "zoom-in", "zoom-out", "fit", "zoom-reset", "focus-mode",
-      "overview-toggle", "show-details", "report-info", "download-json", "download-csv",
-      "download-html", "inspect"].forEach(
+      "overview-toggle", "toggle-details", "show-details", "report-info", "download-json",
+      "download-csv", "download-html", "inspect"].forEach(
       function (id) { el(id).disabled = false; });
     await renderSummaryCards();
     await navigate(index.root_id, 0);
