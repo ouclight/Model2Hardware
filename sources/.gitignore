@@ -255,6 +255,12 @@
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/layernorm.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/model_loader/weight_utils.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/utils.py
+# C11: fixed model normalization, quantization and loading; original bytes only.
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/interfaces.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/config/model.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/mxfp4.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/config.py
 # C10: fixed MoE runner and MXFP4 dispatch evidence; original bytes only.
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/__init__.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/layer.py

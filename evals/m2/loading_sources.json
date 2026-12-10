@@ -1,0 +1,52 @@
+{
+  "collected_at": "2026-12-09T05:47:57.770338+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 66587,
+      "git_blob_sha1": "bd308f5d37ace04fe75b7d764c08c79b2b26c220",
+      "path": "vllm/model_executor/models/interfaces.py",
+      "sha256": "abab9e42dbdf50ac3c40838d703ce45353a74ad6fe0a31e3856777bb7f6098e5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/interfaces.py"
+    },
+    {
+      "bytes": 51821,
+      "git_blob_sha1": "ec2bb04efd059db170fb7e1e63f2c109bb9ca509",
+      "path": "vllm/model_executor/models/utils.py",
+      "sha256": "9b7418ae50f752c03f14f79c242284223afea3369a125ecafd2184c58860b06f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/utils.py"
+    },
+    {
+      "bytes": 114569,
+      "git_blob_sha1": "bfc99253896b2895db790201d0ebdc0b11402e41",
+      "path": "vllm/config/model.py",
+      "sha256": "4ee5b5082b30e54e8c66709a0e3ba9857f3426943ec14e5bc1ec31b2f613f473",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/config/model.py"
+    },
+    {
+      "bytes": 43642,
+      "git_blob_sha1": "d0ba8fd135292a10e4cef0836f21ee2dccd5c47e",
+      "path": "vllm/model_executor/layers/quantization/mxfp4.py",
+      "sha256": "5f2f051b3347453bfeccd987846669a705cc4888fc59e732d306bbac695d2b8a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/mxfp4.py"
+    },
+    {
+      "bytes": 71838,
+      "git_blob_sha1": "c714bb94cb49e4be98ed1e288d647436d6cc2ce8",
+      "path": "vllm/model_executor/models/config.py",
+      "sha256": "0e2446ca6fc3f489b54692f38163eade5b38e40ad726ac1583cd06e1fa773e45",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/models/config.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c11_loading_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

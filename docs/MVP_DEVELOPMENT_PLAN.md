@@ -44,6 +44,8 @@ M2 启动环境此前已预检通过：仓库 `.venv` 使用 Python 3.12.14，�
 
 2026-12-08 C10：[dense/MoE 输出边界审计](M2_MODEL_ANALYSIS_SPEC.md#c10dense-mlp--moe-最终输出边界)新增 1 个 dense 和 92 个共享专家的 BF16 条件证据，279 个参数头部核验；AttnRes 参数 dtype 条件化闭合数变为 95/187，92 个 MoE delta 仍未知。发现 184 个 latent 投影的配置分派/头部衔接缺口：所读配置下选 MXFP4，但头部为普通 BF16 weight、无 packed/scale；须继续核验配置规范化及加载链，不直接宣称 vLLM 运行错误。独立结果在 `outputs/m2c10/final/`，产品与 C5～C9/预览未改；下一步先解决该证据缺口，不自动补 ignore 或选择后端。
 
+2026-12-09 C11：[配置规范化与加载审计](M2_MODEL_ANALYSIS_SPEC.md#c11配置规范化与-latent-投影加载链)解释上述 184 个缺口：stock K3 前置配置更新选择 mxfp4 接口，其普通 Linear 使用未量化方法，184 个 BF16 latent weight 的名称/shape/参数类型条件化一致，无需补 ignore。原 C10 直接配置分派不是已证实的默认执行路径。独立结果在 `outputs/m2c11/final/`；92 个 MoE 输出及完整执行仍未知，未回填产品数值、未改 UI/旧报告/预览。下一步沿实际专家接口核验 routed 输出及 latent up/最终 shared+routed 合并。
+
 ## 首版范围
 
 首版交付本地 Web 应用，分析 KIMI 3 在文本 Decode 中生成一个 token 所涉及的逻辑计算、Tensor 和数据移动。用户输入上下文长度及单请求 Decode Token/s 目标，查看层次化运算图和节点资源需求，并导出离线交互 HTML 与机器可读结果。

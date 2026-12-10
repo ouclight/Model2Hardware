@@ -3571,3 +3571,39 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 
 ---
 
+### 2026-12-09 13:56 | M2 C11：配置规范化与 latent 投影加载链
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+沿 C10 的 184 个 latent 投影分派/头部缺口追踪模型配置钩子、量化方法、参数构造和首次加载。固定 vLLM 的 K3 更新器先同步改写 root/text/architecture 的量化方法为 mxfp4，再进行方法解析；mxfp4 对普通 Linear 使用未量化实现。184 个普通 BF16 weight 与条件化加载路径一致，解释了 C10 直接套用原配置产生的缺口；没有修改官方配置或补 ignore。
+
+#### 改动的文件
+
+- `src/model2hardware/loading_analysis.py`、`scripts/audit_kimi3_loading.py` — 独立审计、配置分支与逐层加载绑定、JSON/CSV 导出，不修改产品 Artifact。
+- `src/model2hardware/loading_sources.py`、`scripts/loading_sources.py`、`evals/m2/loading_sources.json` — 5 份固定公开源码及原 LICENSE 的 6 项收据；默认离线核验，显式 fetch 仅恢复固定 blob。
+- `sources/.gitignore`、`sources/README.md` — 逐文件白名单增至 255；原 SPDX、Git blob、SHA-256 和许可证保留，新源码 348457 B；旧收据/zip 不改。
+- `tests/test_loading_analysis.py`、`tests/test_source_bundle.py` — 27 项新增测试及白名单核验。
+- `docs/M2_MODEL_ANALYSIS_SPEC.md`、`docs/MVP_DEVELOPMENT_PLAN.md`、`docs/DEVELOPMENT.md`、`docs/REPRODUCIBILITY.md`、`AGENTS.md` — 结论、复现与下一步交接。
+
+#### 当前状态
+
+✅ C11 独立审计开发及本地验证完成，待 Reviewer 审阅；M2 全量仍进行中。结果在 `outputs/m2c11/final/`。184 个配置/头部缺口在明示条件下已解释，92 个 MoE 输出仍未知，AttnRes 条件化 dtype 闭合仍为 95/187。未把加载衔接证明扩为运行成功或资源完整结果。
+
+#### 验收情况
+
+- `make preflight M0_REPORT_DIR=outputs/m2c11/preflight_final` 退出码 0：783 项测试（新增 27 项，208.67 s），Ruff/82 文件格式、mypy/54 文件、原 311 个来源哈希及 695 项 M0 核验通过；完整日志在 `outputs/m2c11/preflight-final.log`。
+- 6 项 C11 来源离线验证通过。两次 JSON/CSV 逐字节一致，CSV 全字段回读一致。JSON SHA-256 `0aa640a3755147b43b0af7e1a171fe69a5eec9b74672d93ea5c7802319f5a54a`；CSV `2ed93ee25f3854633253a759f5094ce7ad5b27166961f7354109f38d04a882d6`。
+- C5～C10 的 13 个历史产物哈希不变，包括 JSON `01e43606…`、CSV `f7ae5583…` 及 RI-A12 HTML；UI/presentation、产品契约/profile/CLI、旧来源包及 previews 未变。
+- 本批不含新图表；未新增浏览器、人工图审、GPU 或 Profiling 验证。远端 CI 未运行。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 必须先走 K3 前置配置规范化，再讨论实际量化方法。C10 的直接原配置分派是历史中间结论，不能继续作为默认路径或运行失败证据；旧报告保留，C11 明确澄清。
+- 顶层 format 与 quant_method 同时匹配才改写。普通无额外覆盖路径下，不指定 quantization 或指定 mxfp4 兼容；显式 compressed-tensors 则与更新后方法冲突。无须重新向用户选择已采纳 profile，本批没有把该条件写成新的产品选项。
+- 下一步核验 `Mxfp4MoEMethod` 的专家输出、latent up 输入/返回及最终 shared+routed 合并；未选择后端时保留条件与未知。不可仅凭 BF16 checkpoint 或消费者指针补齐 92 个 MoE 输出。
+- 卷积产品接入另需评审条件入口与唯一计费；不关闭 M0/M2/M4/M5，不自动更新 previews，不动已合并 UI。
+
+---

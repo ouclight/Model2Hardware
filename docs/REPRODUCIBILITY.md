@@ -46,6 +46,12 @@
 
 恢复原包和 C7～C9 来源后用 `.venv/bin/python scripts/mlp_sources.py` 离线验证；缺失时显式 `--fetch` 只恢复白名单固定文件，不覆盖不同内容、不安装或执行上游。旧 zip 不包含本批 6 份源码。
 
+## C11 补充来源恢复
+
+2026-12-09：新增 5 份同 commit 的模型配置规范化、量化方法和加载分发实现，共 348457 B；[loading_sources.json](../evals/m2/loading_sources.json) 登记 6 项（复用 LICENSE）。原始 Apache-2.0 SPDX、Git blob 与 SHA-256 均核验，逐文件白名单现在为 255 项。此前各节数量为历史批次记录，旧收据和 zip 不变。
+
+恢复原包与 C7～C10 资料后，运行 `.venv/bin/python scripts/loading_sources.py` 离线验证；仅缺文件时显式 `--fetch` 恢复白名单固定版本。旧 zip 不含这 5 份源码，不覆盖已有不同内容、不安装或执行上游。
+
 ## 日常协同开发
 
 首次到另一台服务器时执行后面的完整环境恢复。完成首次配置后，日常不必重复下载或重建全部环境：

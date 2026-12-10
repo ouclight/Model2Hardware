@@ -320,6 +320,40 @@ C5 JSON/CSV/已验收 HTML、C6 与 C7 JSON/CSV 的哈希保持原记录不变�
 
 完整 `make preflight M0_REPORT_DIR=outputs/m2c10/preflight_final` 退出码 0：747 项测试（新增 28 项，224.84 s）、Ruff/77 文件格式、mypy/50 文件、311 个原来源哈希及 695 项 M0 核验通过；完整日志在 `outputs/m2c10/preflight-final.log`。7 项补充来源另经离线验证，C5～C9 的 11 个历史产物哈希不变。审计工程交付完成，**92 个 MoE 输出类型及 M2 全量仍未闭合**；无新浏览器/人工图审或 GPU 验证。
 
+## C11：配置规范化与 latent 投影加载链
+
+2026-12-09 沿 C10 继续核验模型初始化之前的配置处理、方法选择、参数构造与加载分发。只交付独立审计，不改变产品 profile/schema/CLI/指标、UI、历史报告或 previews。
+
+固定实现的 `KimiK3ForConditionalGenerationConfig` 在量化方法解析前，同时处理 HF、text 和 model-architecture 三份配置：当 `quant_method=compressed-tensors` 且顶层 `format=mxfp4-pack-quantized` 时改为 `mxfp4`。随后 `Mxfp4Config` 对普通 `LinearBase` 返回未量化方法，而不是 C10 直接按原始配置分析的 compressed-tensors MXFP4 Linear scheme。本批须逐一核对 184 个 latent 投影的普通 weight 名称/shape/头部与此条件路径，区分普通首次加载、额外在线量化/插件覆盖及显式量化参数冲突；不执行下载代码。
+
+C10 的 `configuration_header_gap` 是历史中间结论，不能用来断言实际默认路径加载失败。C11 即使补齐这条衔接，也不自动证明 routed 专家输出精度、整个 MoE 返回类型或 GPU 执行成功；所有产品未知值保留。新增固定来源独立登记许可、Git blob 与 SHA-256，测试条件分支、未知传播、来源完整性、只读性和 JSON/CSV 重复导出。
+
+### C11 条件化核验结果
+
+入口 `scripts/audit_kimi3_loading.py`，实现 `loading_analysis.py`。重新核验 C10 前置证据和头部，不读取历史报告充当权威输入，不运行上游源码。
+
+| 环节 | 已核验的条件与边界 |
+| --- | --- |
+| 配置入口 | 官方 `KimiK3ForConditionalGeneration` 注册到专用更新器；`ModelConfig` 先运行更新器，再解析量化。K3 HF 配置把 text 量化配置传到 root；更新器同步处理 root/text/architecture，而非仅改其中一份 |
+| 规范化条件 | 同时匹配原始方法 `compressed-tensors` 和**顶层**格式 `mxfp4-pack-quantized`。只有 group 格式匹配不够；不把所有模型或其他 checkpoint 格式都改为 mxfp4 |
+| 量化选择 | 在无自定义方法覆盖、额外在线量化等条件下，默认方法为 `mxfp4`。显式指定相同方法兼容；仍显式指定 `compressed-tensors` 会与规范化后的方法冲突。GPT-OSS 专用覆盖要求其 model_type，不能用于 KIMI |
+| 普通线性层 | `Mxfp4Config` 的 `LinearBase` 分支返回 `UnquantizedLinearMethod`；不继续套用原 compressed-tensors 的 Linear group。`SupportsQuant` 的名称/融合映射不是把 BF16 weight 自动量化为 MXFP4 |
+| 184 个 latent 投影 | 92 层的 down/up 都是 ReplicatedLinear；参数名为普通 `.weight`，shape 与经 C10 校验的 BF16 头部相符。普通 BF16 首次 loader 下，构造目标参数为 BF16，复制按 shape 检查；不存在 C10 假定的 packed/scale 必需项 |
+| 名称分发 | `AutoWeightsLoader` 递归分发到模型 loader。专家 `.weight_packed` 的重命名与 gate/up 合并不作用于这些 latent 普通 weight；不能用专家重命名解释成 latent 在线量化 |
+| 未知边界 | 只证明上述条件下名称、shape、参数 dtype 衔接；不证明完整模型加载、硬件适用性、专家输出 dtype、所有 GEMM 后端或执行成功。92 个 MoE 输出仍未知，AttnRes 条件化 dtype 闭合仍为 95/187 |
+
+**C10 的 184 个分派/头部缺口在上述规范化路径下已解释**，无需更改官方 ignore，也没有证据表明这 184 个投影因此加载失败。C10 原 JSON/CSV 保留为历史推导；本节是其后续澄清，不能继续把直接使用原始 compressed-tensors 配置当作已证实的默认执行路径。
+
+新增 5 份同 commit Apache-2.0 实现，共 348457 B；`evals/m2/loading_sources.json` 登记 6 项（复用原 LICENSE），白名单共 255 项，旧包/收据不变。来源入口 `scripts/loading_sources.py` 默认离线验证，缺失时显式 `--fetch` 只恢复固定 blob。
+
+下一步沿 `Mxfp4MoEMethod` 的实际专家接口核验 routed 输出及 latent up 输入/返回、最终 shared+routed 合并；未指定后端时按条件分支保留未知，不用 checkpoint dtype 或消费者指针替代生产端证据。卷积产品接入仍须单独评审，不关闭 M2。
+
+### C11 交付与验证
+
+最终目录 `outputs/m2c11/final/`：JSON 350973 B，SHA-256 `0aa640a3755147b43b0af7e1a171fe69a5eec9b74672d93ea5c7802319f5a54a`；CSV 349901 B，SHA-256 `2ed93ee25f3854633253a759f5094ce7ad5b27166961f7354109f38d04a882d6`。`outputs/m2c11/repeat/` 两次导出逐字节一致，CSV 可还原全部 JSON 字段。
+
+`make preflight M0_REPORT_DIR=outputs/m2c11/preflight_final` 退出码 0：**783 项测试通过**（新增 27 项；208.67 s），Ruff/82 文件格式、mypy/54 文件、原 311 项来源哈希与 695 项 M0 核验通过；日志 `outputs/m2c11/preflight-final.log`。6 项 C11 补充来源另经离线验证；C5～C10 共 13 个历史产物哈希不变，包括原 analysis JSON `01e43606…`、节点 CSV `f7ae5583…` 和 RI-A12 HTML。UI/presentation、产品契约/profile/CLI、旧来源包与 previews 未变；不新增浏览器、人工图审、GPU 或 Profiling 验证，不宣布 M2 全量完成。
+
 ## 输入与来源边界
 
 - 模型固定 `moonshotai/Kimi-K3@c7945ea0e737dcaddd22c68ddb7639b1407c081c`；运行时证据固定 vLLM v0.34.0 的 `62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`。

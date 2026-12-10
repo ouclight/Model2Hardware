@@ -12,6 +12,8 @@
 
 2026-12-08 C10 新增 6 份固定 MoE runner/router/MXFP4 分派源码，白名单现为 250 项；独立收据 `evals/m2/mlp_sources.json` 登记 7 项（复用原 LICENSE）。用 `scripts/mlp_sources.py` 离线核验，缺失时显式 `--fetch`；旧收据/zip 不变，全部保留 Apache-2.0 SPDX 和原始字节，不执行源码。
 
+2026-12-09 C11 新增 5 份固定模型配置规范化/量化/加载实现，白名单现为 255 项；`evals/m2/loading_sources.json` 登记 6 项（复用 LICENSE）。`scripts/loading_sources.py` 默认离线核验，缺失时显式 `--fetch`；保留 Apache-2.0 SPDX、原字节和哈希，旧包/收据不变，不执行源码。
+
 ## 布局与当前基线
 
 ```text

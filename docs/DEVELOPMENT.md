@@ -190,6 +190,17 @@ JSON 记录配置身份、配置哈希、来源、公式和未知项；CSV 含�
 
 报告区分 dense/共享专家的条件化输出和 routed 分支的未知类型；`configuration_header_gap` 表示所读配置分派与 checkpoint 头部未衔接，不是实测加载失败。不得据此自动扩充 ignore、修改上游或回填产品 dtype。详情见 [C10](M2_MODEL_ANALYSIS_SPEC.md#c10dense-mlp--moe-最终输出边界)。
 
+## C11：配置规范化与 latent 投影加载
+
+恢复原包及 C7～C10 资料后执行：
+
+```bash
+.venv/bin/python scripts/loading_sources.py
+.venv/bin/python scripts/audit_kimi3_loading.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c11/final/kimi3_loading.audit.json --csv outputs/m2c11/final/kimi3_loading.audit.csv
+```
+
+来源共 6 项（5 份新增源码及原 LICENSE），缺失时显式 `--fetch` 恢复固定 blob。审计输入上限 256 MiB，拒绝覆盖不同内容；重复导出换 `outputs/m2c11/repeat/`。CSV 可还原完整 JSON。C11 解释 C10 的原配置分派缺口：stock K3 配置前置处理选择 mxfp4 接口，普通 Linear 使用未量化方法；不代表专家输出精度或模型运行已验证，不回填产品资源。详见 [C11](M2_MODEL_ANALYSIS_SPEC.md#c11配置规范化与-latent-投影加载链)。
+
 ## 检查命令
 
 推荐统一入口：
