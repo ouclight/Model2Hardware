@@ -46,6 +46,8 @@ M2 启动环境此前已预检通过：仓库 `.venv` 使用 Python 3.12.14，�
 
 2026-12-09 C11：[配置规范化与加载审计](M2_MODEL_ANALYSIS_SPEC.md#c11配置规范化与-latent-投影加载链)解释上述 184 个缺口：stock K3 前置配置更新选择 mxfp4 接口，其普通 Linear 使用未量化方法，184 个 BF16 latent weight 的名称/shape/参数类型条件化一致，无需补 ignore。原 C10 直接配置分派不是已证实的默认执行路径。独立结果在 `outputs/m2c11/final/`；92 个 MoE 输出及完整执行仍未知，未回填产品数值、未改 UI/旧报告/预览。下一步沿实际专家接口核验 routed 输出及 latent up/最终 shared+routed 合并。
 
+2026-12-10 C12 首批：[专家接口与 latent 尾部审计](M2_MODEL_ANALYSIS_SPEC.md#c12专家输出接口与-latent-尾部条件审计)区分 modular-finalized、monolithic 和 deferred，只有第一类在给定 BF16 输入前提下可证明最终缓冲区 BF16；未选择后端，不能推广到默认全模型。92 个 latent norm 头部已核验，IR RMSNorm 实现分派及实际 down/up GEMM 边界继续待查；92 个 MoE 输出仍未知，AttnRes 条件闭合仍为 95/187。独立结果 `outputs/m2c12/verified/`，不改产品/UI/历史报告或 previews。
+
 ## 首版范围
 
 首版交付本地 Web 应用，分析 KIMI 3 在文本 Decode 中生成一个 token 所涉及的逻辑计算、Tensor 和数据移动。用户输入上下文长度及单请求 Decode Token/s 目标，查看层次化运算图和节点资源需求，并导出离线交互 HTML 与机器可读结果。

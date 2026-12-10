@@ -200,8 +200,11 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
     assert len(expected | extra | precision | attnres | mlp) == 250
     c11 = json.loads((REPO / "evals/m2/loading_sources.json").read_bytes())
     loading = {"runtimes/vllm/" + c11["commit"] + "/" + r["path"] for r in c11["files"]}
-    assert expected | extra | precision | attnres | mlp | loading == allowed
-    assert len(allowed) == 255  # C11 adds 5 files; LICENSE shared again.
+    assert len(expected | extra | precision | attnres | mlp | loading) == 255
+    c12 = json.loads((REPO / "evals/m2/expert_sources.json").read_bytes())
+    expert = {"runtimes/vllm/" + c12["commit"] + "/" + r["path"] for r in c12["files"]}
+    assert expected | extra | precision | attnres | mlp | loading | expert == allowed
+    assert len(allowed) == 258
 
 
 def git_ignore_patterns(paths):

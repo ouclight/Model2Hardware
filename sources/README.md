@@ -14,6 +14,8 @@
 
 2026-12-09 C11 新增 5 份固定模型配置规范化/量化/加载实现，白名单现为 255 项；`evals/m2/loading_sources.json` 登记 6 项（复用 LICENSE）。`scripts/loading_sources.py` 默认离线核验，缺失时显式 `--fetch`；保留 Apache-2.0 SPDX、原字节和哈希，旧包/收据不变，不执行源码。
 
+C12 新增 3 份专家接口源码，白名单共 258 项；`evals/m2/expert_sources.json` 登记 4 项（复用 LICENSE）。`scripts/expert_sources.py` 离线核验，缺失时显式 `--fetch`；固定 Git blob/哈希与原 Apache-2.0 许可保留，旧包/收据不变。
+
 ## 布局与当前基线
 
 ```text

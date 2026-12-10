@@ -354,6 +354,27 @@ C10 的 `configuration_header_gap` 是历史中间结论，不能用来断言实
 
 `make preflight M0_REPORT_DIR=outputs/m2c11/preflight_final` 退出码 0：**783 项测试通过**（新增 27 项；208.67 s），Ruff/82 文件格式、mypy/54 文件、原 311 项来源哈希与 695 项 M0 核验通过；日志 `outputs/m2c11/preflight-final.log`。6 项 C11 补充来源另经离线验证；C5～C10 共 13 个历史产物哈希不变，包括原 analysis JSON `01e43606…`、节点 CSV `f7ae5583…` 和 RI-A12 HTML。UI/presentation、产品契约/profile/CLI、旧来源包与 previews 未变；不新增浏览器、人工图审、GPU 或 Profiling 验证，不宣布 M2 全量完成。
 
+## C12：专家输出接口与 latent 尾部条件审计
+
+2026-12-10 用户授权继续下一步。沿 C11 的规范化 mxfp4 接口追踪专家返回值、latent RMSNorm/up 投影与 shared+routed 合并；首批区分 modular-finalized、monolithic 和 deferred-finalize，不预选 GPU 或专家后端。模块化出口的缓冲区 dtype 证明不是所有后端精度证明，更不是 kernel 执行/数值正确性验证。固定来源、新增 norm 参数头部和条件/未知传播测试分别登记，产物使用 `outputs/m2c12/`，不改旧审计、产品指标、UI 或 previews。
+
+### C12 首批范围与结论
+
+独立入口 `scripts/audit_kimi3_experts.py`，实现 `expert_analysis.py`。复用 C11 的来源/配置/latent 权重核验，额外绑定每个 MoE 的 `routed_expert_norm.weight` 头部。输出为接口条件审计，不选择实际专家后端：
+
+- **modular-finalized**：`FusedMoEKernelModularImpl.apply` 用原始 hidden_states 的 `new_empty` 分配最终输出；同步/异步 finalize 写入并返回该缓冲区。因此“输入 BF16 且使用此完整归并路径”可推出最终专家输出缓冲区 BF16；这是显式前提，不是本 profile 已选路径。内部量化和累加精度仍未知。
+- **monolithic**：返回专家实现及其 prepare/finalize 的结果，没有上述统一输出缓冲区保证，不能套用 modular 结论。
+- **deferred-finalize**：返回包含逐路由 GEMM2 输出/路由权重/映射的结构，绕过普通最终输出。不是完整 token 输出，也不能仅凭结构类型确认 dtype。TP=1 的普通 latent 尾部不能借 TP>1 融合消费者证明该路径适用。
+- **latent 尾部**：固定配置启用 RMSNorm；其参数构造与 checkpoint 头部可核验，但 forward 委托给 `ir.ops.rms_norm`。下一批须核验该 IR 算子的实现选择及返回精度，再串联 down/up GEMM 的实际边界。普通 runner 不传 residual，最终是 shared+routed 相加，不能利用另一分支的 `addmm_` 或共享 BF16 推断整个结果。
+
+首批仅交付接口分支、norm 元数据和剩余证明义务；**不宣称整个专家/latent 尾部已闭合**。92 个 MoE 输出继续未知，AttnRes 条件化 dtype 闭合仍为 95/187；不回填产品 dtype/容量/流量。来源新增 3 份固定 Apache-2.0 实现（164252 B），`evals/m2/expert_sources.json` 含 4 项（复用 LICENSE），白名单 258 项；旧包/收据不变。
+
+### C12 首批交付与验证
+
+正式产物 `outputs/m2c12/verified/`：JSON 571566 B，SHA-256 `b7cc21297aff00a42f19797555bc97c7d4b2471a375f880c9130de29d1e2324a`；CSV 561724 B，SHA-256 `71970e31e981864001a1e3a6981cc92e4932933cc2870b7c2ece145baab14e9f`。`repeat/` 逐字节相同，CSV 全字段回读一致；早期 `final/` 留作中间调试产物，不覆盖。真实 92 个 norm 头部均为 BF16 `[3584]`，不等于 norm 激活类型证明。
+
+完整 `make preflight M0_REPORT_DIR=outputs/m2c12/preflight_final` 退出码 0：800 项测试通过（新增 17 项，234.84 s），Ruff/87 文件格式、mypy/58 文件、311 个原来源哈希与 695 项 M0 核验通过；日志 `outputs/m2c12/preflight-final.log`。4 项新增收据来源另经离线验证；C5 产品 JSON/CSV 及 C11 JSON/CSV 哈希未变，UI/presentation、产品契约/CLI/profile、旧来源包和 previews 无改动。无新 GPU、浏览器、人工图审或 Profiling 验证，M2 全量仍未闭合。
+
 ## 输入与来源边界
 
 - 模型固定 `moonshotai/Kimi-K3@c7945ea0e737dcaddd22c68ddb7639b1407c081c`；运行时证据固定 vLLM v0.34.0 的 `62d4bc3c7e33b1b6c906e233e6af2d3506c482ca`。

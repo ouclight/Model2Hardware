@@ -52,6 +52,10 @@
 
 恢复原包与 C7～C10 资料后，运行 `.venv/bin/python scripts/loading_sources.py` 离线验证；仅缺文件时显式 `--fetch` 恢复白名单固定版本。旧 zip 不含这 5 份源码，不覆盖已有不同内容、不安装或执行上游。
 
+## C12 补充来源恢复
+
+新增 3 份固定 vLLM 的 modular kernel、MoE 输出契约和 MXFP4 oracle 实现，共 164252 B；`evals/m2/expert_sources.json` 登记 4 项（复用 LICENSE），逐文件白名单 258 项。使用 `.venv/bin/python scripts/expert_sources.py` 离线核验；缺失时显式 `--fetch` 恢复固定 blob，不覆盖不同内容、不执行上游。原 zip 与历史收据不变，新资料随 Git 白名单同步。
+
 ## 日常协同开发
 
 首次到另一台服务器时执行后面的完整环境恢复。完成首次配置后，日常不必重复下载或重建全部环境：

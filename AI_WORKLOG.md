@@ -3607,3 +3607,38 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 - 卷积产品接入另需评审条件入口与唯一计费；不关闭 M0/M2/M4/M5，不自动更新 previews，不动已合并 UI。
 
 ---
+
+### 2026-12-10 | M2 C12 首批：专家输出接口与 latent 尾部
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+沿 C11 继续核验 mxfp4 专家出口，区分 modular-finalized、monolithic 与 deferred-finalize；绑定 92 个 latent norm 权重头部。完成首批独立审计，显式记录条件及待查边界，不预选后端、不回填产品 dtype。原中断时仅完成来源与初步规格，本次完成代码、测试、导出及验证。
+
+#### 改动的文件
+
+- `expert_analysis.py` / `scripts/audit_kimi3_experts.py` — 条件接口案例、逐层 norm/latent 绑定和 JSON/CSV。
+- `expert_sources.py` / `scripts/expert_sources.py` / `evals/m2/expert_sources.json` — 3 份固定源码及 LICENSE 的 4 项收据；新源码 164252 B，Apache-2.0 原字节与哈希保留。
+- `tests/test_expert_analysis.py` / `tests/test_source_bundle.py` — 新增 17 项测试及 258 项白名单核验。
+- M2 SPEC、开发/复现/MVP 文档、AGENTS、来源 README/白名单 — 本批结论和继续开发入口。
+
+#### 当前状态
+
+✅ C12 首批接口审计及本地验证完成，待 Reviewer；专家及 latent 尾部完整精度证明仍进行中。正式产物在 `outputs/m2c12/verified/`；早期 `final/` 未覆盖。92 个 norm 头部均 BF16 `[3584]`，92 个 MoE 输出仍未知，AttnRes 条件化 dtype 闭合保持 95/187。
+
+#### 验收情况
+
+- 完整 `make preflight M0_REPORT_DIR=outputs/m2c12/preflight_final` 退出码 0：800 测试通过，234.84 s；Ruff/87 文件格式、mypy/58 文件、311 原来源哈希、695 项 M0 核验通过。4 项补充来源单独离线验证通过。
+- verified/repeat 的 JSON/CSV 逐字节一致，CSV 全字段回读一致；JSON SHA-256 `b7cc21297aff00a42f19797555bc97c7d4b2471a375f880c9130de29d1e2324a`，CSV `71970e31e981864001a1e3a6981cc92e4932933cc2870b7c2ece145baab14e9f`。
+- C5 产品 JSON/CSV 与 C11 JSON/CSV 哈希未变；UI/presentation、产品契约/CLI/profile、旧来源包及 previews 无改动。本批不含新图表，未做 GPU、浏览器、人工图审或 Profiling；远端 CI 未运行。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- modular-finalized 的最终缓冲区继承原始输入类型；BF16 案例是显式前提，不是实际后端选择或输入类型已证明，所有案例 selected=false。内部量化/累加未知。
+- monolithic 的返回及 deferred 路由输出绕过该普通出口，不能套用同一证明。上游函数名含 DeepSeek 不构成删掉 KIMI 实际调用链的理由。
+- RMSNorm 的参数头部不证明激活精度；forward 委托 `ir.ops.rms_norm`，下一步核验其实现分派与 down/up GEMM 输出，再串联 shared+routed 合并。普通 runner 不传 residual，不能借另一分支 addmm_ 推断类型。
+- 本批只是 C12 首批；未关闭 M2，也未修改产品运行时条件。不要把本次接口前提直接接到产品指标或当作完整模型精度闭合。
+
+---

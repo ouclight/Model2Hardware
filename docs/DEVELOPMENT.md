@@ -201,6 +201,15 @@ JSON 记录配置身份、配置哈希、来源、公式和未知项；CSV 含�
 
 来源共 6 项（5 份新增源码及原 LICENSE），缺失时显式 `--fetch` 恢复固定 blob。审计输入上限 256 MiB，拒绝覆盖不同内容；重复导出换 `outputs/m2c11/repeat/`。CSV 可还原完整 JSON。C11 解释 C10 的原配置分派缺口：stock K3 配置前置处理选择 mxfp4 接口，普通 Linear 使用未量化方法；不代表专家输出精度或模型运行已验证，不回填产品资源。详见 [C11](M2_MODEL_ANALYSIS_SPEC.md#c11配置规范化与-latent-投影加载链)。
 
+## C12：专家输出接口与 latent 尾部
+
+```bash
+.venv/bin/python scripts/expert_sources.py
+.venv/bin/python scripts/audit_kimi3_experts.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c12/verified/kimi3_experts.audit.json --csv outputs/m2c12/verified/kimi3_experts.audit.csv
+```
+
+依赖原来源包与 C7～C11 来源。第一条离线核验 4 项来源，缺失时显式 `--fetch` 恢复固定 blob；第二条输入上限 256 MiB，拒绝覆盖不同内容，重复导出换新目录。CSV 可还原全部 JSON。BF16 专家输入仅为接口案例前提，`selected=false`；未选后端及 latent norm/up/final 输出仍未知，不是完整模型精度闭合。正式结果用 `verified/`，保留早期 `final/` 调试产物不覆盖。
+
 ## 检查命令
 
 推荐统一入口：
