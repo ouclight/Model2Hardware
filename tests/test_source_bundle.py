@@ -203,8 +203,47 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
     assert len(expected | extra | precision | attnres | mlp | loading) == 255
     c12 = json.loads((REPO / "evals/m2/expert_sources.json").read_bytes())
     expert = {"runtimes/vllm/" + c12["commit"] + "/" + r["path"] for r in c12["files"]}
-    assert expected | extra | precision | attnres | mlp | loading | expert == allowed
-    assert len(allowed) == 258
+    c13 = json.loads((REPO / "evals/m2/tail_sources.json").read_bytes())
+    tail = {"runtimes/vllm/" + c13["commit"] + "/" + r["path"] for r in c13["files"]}
+    c14 = json.loads((REPO / "evals/m2/dispatch_sources.json").read_bytes())
+    dispatch = {"runtimes/vllm/" + c14["commit"] + "/" + r["path"] for r in c14["files"]}
+    c15 = json.loads((REPO / "evals/m2/trtllm_sources.json").read_bytes())
+    trtllm = {"runtimes/vllm/" + c15["commit"] + "/" + r["path"] for r in c15["files"]}
+    c17 = json.loads((REPO / "evals/m2/router_sources.json").read_bytes())
+    router = {"runtimes/vllm/" + c17["commit"] + "/" + r["path"] for r in c17["files"]}
+    c18 = json.loads((REPO / "evals/m2/expert_gate_sources.json").read_bytes())
+    gates = {"runtimes/vllm/" + c18["commit"] + "/" + r["path"] for r in c18["files"]}
+    c19 = json.loads((REPO / "evals/m2/remaining_expert_sources.json").read_bytes())
+    remaining = {"runtimes/vllm/" + c19["commit"] + "/" + r["path"] for r in c19["files"]}
+    c20 = json.loads((REPO / "evals/m2/prepare_finalize_sources.json").read_bytes())
+    prepare = {"runtimes/vllm/" + c20["commit"] + "/" + r["path"] for r in c20["files"]}
+    c21 = json.loads((REPO / "evals/m2/reduction_sources.json").read_bytes())
+    reduction = {"runtimes/vllm/" + c21["commit"] + "/" + r["path"] for r in c21["files"]}
+    c22 = json.loads((REPO / "evals/m2/native_boundary_sources.json").read_bytes())
+    native = {"runtimes/vllm/" + c22["commit"] + "/" + r["path"] for r in c22["files"]}
+    assert (
+        expected
+        | extra
+        | precision
+        | attnres
+        | mlp
+        | loading
+        | expert
+        | tail
+        | dispatch
+        | trtllm
+        | router
+        | gates
+        | remaining
+        | prepare
+        | reduction
+        | native
+    ) == allowed
+    assert len(allowed) == 291
+    # Text membership alone misses later wildcard rules overriding negations.
+    actual = git_ignore_patterns(["sources/" + name for name in allowed])
+    assert len(actual) == len(allowed)
+    assert all(pattern.startswith("!") for pattern in actual.values())
 
 
 def git_ignore_patterns(paths):

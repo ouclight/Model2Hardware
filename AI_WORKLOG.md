@@ -3642,3 +3642,351 @@ P1 最终 candidate：`outputs/ui-comparison/candidate-p1-4.html`，19,435,205 B
 - 本批只是 C12 首批；未关闭 M2，也未修改产品运行时条件。不要把本次接口前提直接接到产品指标或当作完整模型精度闭合。
 
 ---
+
+### 2026-12-10 | M2 C13：latent 尾部 IR 分派与条件精度链
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+沿 C12 核验原生 RMSNorm 和 IR 分派，补齐 CUDA batch-invariant 线性出口调用链，以显式前提串联 down/专家/norm/up/shared 合并。保持独立审计，未将案例作为默认运行时或产品精度。
+
+#### 改动的文件
+
+- `tail_analysis.py` / `scripts/audit_kimi3_tail.py` — 条件链、逐层 JSON/CSV、未知传播。
+- `tail_sources.py` / `scripts/tail_sources.py` / `evals/m2/tail_sources.json` — 固定 IR 分派和原生 norm 两份源码及复用 LICENSE，3 项收据；来源白名单增至 260 项，旧包/收据不变。
+- `tests/test_tail_analysis.py` / `tests/test_source_bundle.py` — 32 项新测试、来源恢复/篡改拒绝、条件组合、无副作用及完整 CSV 回读。
+- M2 SPEC、开发/复现/MVP 文档、AGENTS、来源 README/白名单 — 范围、恢复步骤与后续边界。
+
+#### 当前状态
+
+C13 本批条件审计与本地技术验证完成，待 Reviewer。92 个 MoE 层各有一个未选择的 BF16 尾部案例；默认输出仍未知 92 个，AttnRes 条件闭合保持 95/187。正式产物 `outputs/m2c13/final/`，未修改产品 profile/schema/CLI/指标、UI、历史报告或 previews。
+
+#### 验收情况
+
+- `make preflight M0_REPORT_DIR=outputs/m2c13/preflight_final` 退出码 0：832 测试通过（221.74 s），Ruff/92 文件格式、mypy/62 文件、原 311 来源哈希及 695 项 M0 核验通过；日志在 `outputs/m2c13/preflight-final.log`。最终代码另做 57 项针对性回归通过。
+- 补充 3 项来源离线验证通过。final/repeat JSON/CSV 逐字节一致，CSV 全字段回读一致，真实层全部保留未知输出及 selected=false 案例。JSON SHA-256 `b812c7f63fd8093a71da79951df6d8ca977feb5e8cab3f9ea603f99ffa6c4dfc`；CSV `8c04405791d0f59dcb1fbc64e54024883d7e8a2660178da75ae62d80549c2e39`。
+- C5 产品 JSON/CSV（01e43606… / f7ae5583…）、RI-A12 HTML、C11/C12 JSON/CSV 哈希不变。无 GPU、浏览器、人工图审、Profiling 或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- native RMSNorm 方差为 FP32，最终返回输入 dtype；不能由 norm 参数 BF16 或 native 定义推断已选择该 provider。IR eager 优先级为空时才默认 native，启动优先级及编译 lowering 仍待核验。
+- 本批 GEMM 案例只审 CUDA batch-invariant、匹配 BF16 输入/权重且无覆盖。复用 C8 证据，但 `batch_invariant.py` 原收据在 C7，不在 C8 新增清单；真实导出已验证该取证链。
+- 条件链不是实际后端可用性、选中状态或数值等价证明。monolithic/deferred 不套用 modular-finalized 输出保证。其他线性实现、norm provider/初始化优先级及专家后端准入继续待查；不静默加选项或回填资源。
+- 下一步优先追实际 norm 注册/优先级和具体专家后端准入，缩小实现分支；不宣布 M2 全量完成，不动已合并 UI 或旧人工签核。
+
+---
+
+### 2026-12-11 | M2 C14：RMSNorm 注册/初始化与专家准入框架
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+沿 C13 定位 CUDA 平台默认优先级、WorkerBase 安装及实现注册链，补充 vllm_c 输出缓冲区类型证据；检查 OINK 外部返回边界，梳理 MoE oracle 的候选类准入及工厂二次校验。未选择部署后端，未探测本机 GPU。
+
+#### 改动的文件
+
+- `dispatch_analysis.py` / `scripts/audit_kimi3_dispatch.py` — 源码策略独立 JSON/CSV，8 个 CUDA 默认顺序案例、3 个 norm provider 条件契约、13 类专家准入。
+- `dispatch_sources.py` / `scripts/dispatch_sources.py` / `evals/m2/dispatch_sources.json` — 11 份固定公开源码及复用 LICENSE，12 项收据；保留原 Apache-2.0 SPDX 和哈希，来源白名单 271 项。旧包/收据不改。
+- `tests/test_dispatch_analysis.py` / `tests/test_source_bundle.py` — 条件顺序/幂等追加、未知传播、来源恢复/篡改拒绝、真实源码范围及 CSV 回读测试。
+- M2 SPEC、开发/复现/MVP 文档、AGENTS、来源 README/白名单 — 本批范围、复现及交接。
+
+#### 当前状态
+
+源码策略审计及本地技术验证完成，待 Reviewer，产物在 `outputs/m2c14/final/`。具体专家类的全部准入尚未逐类证明，所有案例未选择，不改变默认模型 92 个 MoE 输出未知或 AttnRes 历史 95/187 条件结论；不改产品契约/profile/CLI/指标、UI、历史报告或 previews。
+
+#### 验收情况
+
+- 针对性 49 项测试通过，Ruff/97 文件格式、mypy/66 文件及补充 12 项来源离线核验通过。
+- 完整 `make preflight M0_REPORT_DIR=outputs/m2c14/preflight_final` 退出码 0：856 测试通过（新增 24 项，233.10 s），Ruff/格式/mypy、311 个原来源哈希及 695 项 M0 核验通过；完整日志在 `outputs/m2c14/preflight-final.log`。
+- final/repeat JSON/CSV 逐字节一致，CSV 全字段回读一致。JSON 15785 B，SHA-256 `363d82234fa81aefbd66c62be79c606f686ef1e870c97dcc157c0fdfdccd7ebe`；CSV 15757 B，SHA-256 `4916c677499a86fc09401649dbf6787351747112e15b6df3896fdce8a8ffc0f2`。
+- C5 产品 JSON/CSV（01e43606… / f7ae5583…）、RI-A12 HTML 和 C13 JSON/CSV 哈希不变。无 GPU、浏览器、人工图审、Profiling 或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- CUDA 编译 Inductor 默认 native，否则 vllm_c/native；OINK 可前置，用户顺序保留在平台默认之前。配置顺序仍需支持性过滤，不能当作实际选择。
+- WorkerBase 设置 IR 优先级；`set_current_vllm_config` 只设上下文，不是安装入口。hw_agnostic 同名 RMSNorm 不替代 K3 已核验的 IR 路径。
+- vllm_c 输出显式继承输入 dtype；OINK 直接返回外部算子结果，view_as 不是 cast。不能由输入/权重 BF16 推 OINK 输出。
+- MoE 检查包含 batch-invariance，C13 GEMM 案例同样需要专家支持该模式。候选顺序、generic oracle、参数类型证明都不等于具体后端可用性。
+- 下一步逐候选类核验设备/shape/路由/batch-invariance 准入及输出契约；编译 lowering/外部插件/其他线性实现另列未知，不关闭 M2。
+
+---
+
+### 2026-12-13 | M2 C15：TRTLLM 候选专家类首批核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+沿 C14 核验 TRTLLM monolithic、MXFP8 modular、未量化激活 modular 三个具体类及继承门禁，建立排除/未知判断与成功返回的存储类型契约。不选择部署、不运行上游或 GPU、不改产品指标。
+
+#### 改动的文件
+
+- `trtllm_analysis.py` / `scripts/audit_kimi3_trtllm.py` — 三类排除项、非 deferred/deferred 输出契约与独立 JSON/CSV。
+- `trtllm_sources.py` / `scripts/trtllm_sources.py` / `evals/m2/trtllm_sources.json` — 1 份固定 Apache-2.0 源码、复用 LICENSE，共 2 项收据；来源白名单增至 272，旧包/收据不变。
+- `tests/test_trtllm_analysis.py` / `tests/test_source_bundle.py` — 条件排除、未知传播、输出边界、恢复/篡改拒绝和完整 CSV 回读。
+- M2 SPEC、开发/复现/MVP 文档、AGENTS、来源 README/白名单 — 结论和继续开发入口。
+
+#### 当前状态
+
+C15 首批类审计与本地技术验证完成，待 Reviewer，报告 `outputs/m2c15/final/`。三类均不支持 batch-invariance，不能用于 C13 对应案例；未命中排除项仍为未知。具体模型配置尚未逐层绑定，本批不宣称实际后端可用，不回填 92 个默认 MoE 输出，历史 AttnRes 条件结论仍 95/187。
+
+#### 验收情况
+
+- 针对性 55 项测试、Ruff/102 文件格式、mypy/70 文件通过，新增 2 项来源离线核验通过。
+- 完整 `make preflight M0_REPORT_DIR=outputs/m2c15/preflight_final` 退出码 0：886 项测试通过（新增 30 项，258.14 s）、Ruff/格式/mypy、311 个原来源哈希及 695 项 M0 核验通过；日志 `outputs/m2c15/preflight-final.log`。
+- final/repeat JSON/CSV 字节一致，CSV 全字段回读通过。JSON 14507 B，SHA-256 `8c3645432082a677ddfe929cd889a961ec6afbabc400e7a195bd8ae43b6cbf3e`；CSV 14455 B，SHA-256 `39e13148f20634eb7c0253ca0d8922ab8ce01697e9cb536979ab9da356d3d7ee`。
+- C5 产品 JSON/CSV、RI-A12 HTML、C14 JSON/CSV 哈希不变。未修改 UI、profile/schema/产品 CLI、旧报告或 previews；无 GPU、浏览器、人工图审、Profiling 或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- `_supports_batch_invariance=False` 从共同基类继承；关闭该模式仅消除一项排除，不表示满足设备、SITU、格式等其余门禁。不能再将 C13 batch-invariant 案例与这三个类组合成可运行部署。
+- 本类 monolithic 非 deferred 的 BF16 目标及返回 shape/dtype/device/data_ptr 校验建立成功返回类型保证；不是所有 monolithic 都如此，不重写旧报告。modular 仍依赖 caller 目标类型；deferred 的结构不等于归并后的 token 输出。
+- activation_key=null 为未知，unquantized 表示上游 None key；不要混淆。判定只允许 false 或 null，不输出 admissible=true。
+- 下一步绑定实际 KIMI 路由/配置到排除条件，再查 DeepGEMM/Marlin/Humming 及 prepare/finalize 链；未关闭 M2。
+
+---
+
+### 2026-12-13 | M2 C16 首批：实际 KIMI 构造参数绑定
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+将固定模型配置、92 个 MoE 层规则、普通非 MegaMoE 构造和工厂默认参数绑定到 C15 候选条件。确认无 hash 路由表；区分 Gate FP32 输出与未传入的 router_logits_dtype 参数。单分组退化还依赖路由方法等价，latent 输出变换本身不推出 decomposed 要求。
+
+#### 改动的文件
+
+- `routing_analysis.py` / `scripts/audit_kimi3_routing.py` — 独立 JSON/CSV，复用既有来源，不新增下载。
+- `tests/test_routing_analysis.py` — 7 项配置绑定、未知传播、无效输入、确定性及 CSV 全字段回读测试。
+- M2 SPEC、开发/MVP 文档、AGENTS — 范围、复现命令与后续缺口。
+
+#### 当前状态
+
+C16 首批构造绑定完成，待 Reviewer；报告 `outputs/m2c16/final/`。具体 routing method/router、后续专家候选及 prepare/finalize 尚未闭合。普通候选保持未知、selected=false；默认 92 个 MoE 输出不回填，不关闭 M2。
+
+#### 验收情况
+
+- 全量预检各检查完成：893 项测试通过（264.54 s），Ruff、105 文件格式、72 文件 mypy、311 来源哈希及 695 项 M0 检查通过。启动时 tee 目标目录尚未创建，导致完整日志未保存、外层管道退出码 1；不是检查失败，不记为整体命令退出码 0。
+- 独立 `make verify-sources audit` 重跑退出码 0，日志 `outputs/m2c16/source-verification.log`；针对性 C15/C16 共 37 项通过。
+- 两次导出 JSON/CSV 字节一致，CSV 全字段回读通过。JSON 15587 B，SHA-256 `7d9d8fa210fd6a269de374dab44cfc204a95aaaa882eb3cc520433abb3f32b8d`；CSV 15319 B，SHA-256 `e9ecbeca903a0806e88d0b8864928e2b3801aa71704048361b819bdab4b1033f`。
+- C5 JSON/CSV 与 RI-A12 HTML 哈希保持原值；无产品契约/profile/CLI/指标、UI 或 previews 修改，无 GPU、浏览器、人工图审或 Profiling 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 单分组不能独立证明选择 FusedTopKBiasRouter；需补 `get_routing_method_type` 和具体 router 的支持性证据。不得直接从 latent 变换推断 monolithic 被排除。
+- 本次仅完成构造绑定子步骤；下一步先补路由枚举/具体 router，再查 DeepGEMM/Marlin/Humming。继续保留未知，不把无已知排除当作可部署。
+
+---
+
+### 2026-12-13 | M2 C17：具体路由分支与继承支持性
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+补齐 C16 的路由方法与具体 router 证据。固定参数在 group=1/None 分别返回 DeepSeekV3/MiniMax2，不满足工厂退化等价，保留 GroupedTopKRouter。核验两级继承无属性覆盖，支持 monolithic 的路由侧标志为 true，不等于专家后端可用。
+
+#### 改动的文件
+
+- `router_analysis.py` / `scripts/audit_kimi3_router.py` — 独立条件审计 JSON/CSV；不改变 C16 入口及历史结果。
+- `router_sources.py` / `scripts/router_sources.py` / `evals/m2/router_sources.json` — 5 份固定 Apache-2.0 源码与复用 LICENSE，共 6 项收据，白名单 277 项；旧包与收据不改。
+- `tests/test_router_analysis.py` / `tests/test_source_bundle.py` — 路由方法、条件未知、来源恢复/篡改拒绝、真实配置与全字段 CSV 回读。
+- M2 SPEC、AGENTS、开发/复现/MVP、来源 README — 范围和后续交接。
+
+#### 当前状态
+
+C17 独立审计已生成 `outputs/m2c17/final/`，待 Reviewer。expert substitution 构造尚未核验，require_decomposed 默认仍 null，只有显式无 substitution 案例为 false。默认 92 个 MoE 输出仍未知，不关闭 M2。
+
+#### 验收情况
+
+- 针对性 37 项测试及补充 6 项来源核验通过。完整 `make preflight M0_REPORT_DIR=outputs/m2c17/preflight_final` 退出码 0：905 项测试通过（新增 12 项，248.41 s），Ruff/110 文件格式、mypy/76 文件、311 来源哈希及 695 项 M0 核验通过；完整日志 `outputs/m2c17/preflight-final.log`。
+- final/repeat 字节一致，CSV 全字段回读通过。JSON 18340 B，SHA-256 `fde3ab2074c2205c465c41ac57bcc13cdf63e8fdff07b638a66b1713f280d9c5`；CSV 18146 B，SHA-256 `43f5b51929863a572a6f183df83945917870543c4ff467a5f3fc73161797ba9e`。
+- C16 JSON、C5 产品 JSON/CSV 与 RI-A12 HTML 哈希不变。未修改 UI、产品 profile/schema/CLI/指标或 previews；无 GPU、浏览器、人工图审、Profiling 或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- DeepSeekV3 是本版本路由枚举名称，不改变 KIMI 模型身份；单分组并不必然退化到 FusedTopKBiasRouter。
+- 路由侧接受 monolithic 只排除一个阻碍，设备/格式/SITU/shape/并行仍待核验；不报告 admissible=true。
+- 下一步核验 expert substitution 默认构造及其他专家候选，再推进 prepare/finalize；不把源码条件案例回填产品资源。
+
+---
+
+### 2026-12-13 | M2 C18：substitution 缺失与 DeepGEMM FP4 准入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核验 substitution 解析/构造早退路径，并检查固定 root/text 配置没有两类声明。在运行时不注入或覆盖声明、保持 C17 router 的条件下，92 层 substitution_present=false、require_decomposed_backend=false。补充 DeepGemmFP4Experts 具体准入与输出调用边界，不选择后端或执行上游代码。
+
+#### 改动的文件
+
+- `expert_gate_analysis.py` / `scripts/audit_kimi3_expert_gate.py` — 独立审计、条件排除与 JSON/CSV。
+- `expert_gate_sources.py` / `scripts/expert_gate_sources.py` / `evals/m2/expert_gate_sources.json` — 2 份固定 Apache-2.0 原始源码及复用 LICENSE，共 3 项收据，白名单 279 项；旧包/收据不改。
+- `tests/test_expert_gate_analysis.py` / `tests/test_source_bundle.py` — 缺失与显式空声明、冲突、未知传播、DeepGEMM 排除项、来源恢复/篡改拒绝和 CSV 回读。
+- M2 SPEC、AGENTS、开发/复现/MVP 文档、来源 README — 本批边界与后续交接。
+
+#### 当前状态
+
+独立产物 `outputs/m2c18/final/`，待 Reviewer。DeepGEMM 的 MXFP4+FP8 dynamic128、SITU 支持不等于整体可用，batch-invariant 与两种 FI NVLink 模式被排除；默认 92 个 MoE 输出继续未知，不关闭 M2。
+
+#### 验收情况
+
+- 针对性 39 项测试及新增 3 项来源核验通过；完整 `make preflight M0_REPORT_DIR=outputs/m2c18/preflight_final` 退出码 0，919 项测试通过（新增 14 项，261.56 s）、Ruff/115 文件格式、mypy/80 文件、311 来源哈希及 695 项 M0 检查通过；完整日志 `outputs/m2c18/preflight-final.log`。
+- final/repeat JSON/CSV 字节一致，全字段 CSV 回读通过。JSON 12302 B，SHA-256 `4ba632103295fb8f0495414a8ddf0434c38d4c1076209fd1fe99535793b53410`；CSV 12110 B，SHA-256 `03d89f2c668be6f78f0f3b89155dcdd0a918d8a7a27d7deecabf2ec2b8bb0513`。
+- C17 JSON、C5 产品 JSON/CSV 和 RI-A12 HTML 哈希不变；产品 schema/profile/CLI/指标、UI、旧报告和 previews 不改。没有新增 GPU、浏览器、人工图审、Profiling 或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- substitution 缺失证明限定无声明注入；显式空容器不是缺失，不在本批解析其有效性或是否产生实例。历史 C17 的未知保留，新结论在 C18 的 substitution 区块。
+- require_decomposed=false 只是不强制分解，不表示选择 monolithic。DeepGEMM 未命中已审排除仍 admissible=null、selected=false。
+- FP8 view 与两次重新量化不是最终输出/累加 dtype 证明；caller output 生产者与 unpermute/reduce helper 待查。
+- 下一步 Marlin/Humming 准入与 prepare/finalize/output producer；保留其他设备、shape、格式和实际线性实现条件，不回填产品资源。
+
+---
+
+### 2026-12-14 | M2 C19：Marlin/Humming 条件与 modular 输出生产者
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+继续中断任务，完成两类候选的首批静态条件审计及正常/deferred modular 输出分支核验。Humming 显式支持 batch-invariance，不等于整体准入；Marlin 两侧 FI NVLink 排除，完整 MRO 与激活 helper 留待后续核验。正常成功返回的目标缓冲区继承输入 dtype，不证明 deferred、内部累加或运行成功。
+
+#### 改动的文件
+
+- `remaining_expert_analysis.py` / `scripts/audit_kimi3_remaining_experts.py`：独立条件报告与 JSON/CSV。
+- `remaining_expert_sources.py` / 对应脚本及收据：两份固定 Apache-2.0 源码与复用 LICENSE，白名单 281 项；不改旧来源包。
+- `tests/test_remaining_expert_analysis.py` / `tests/test_source_bundle.py`：条件排除、未知传播、输出分支、确定性/CSV 回读、来源恢复与篡改拒绝。
+- M2 SPEC、AGENTS、开发/复现/MVP 文档、来源 README：本批边界与后续交接。
+
+#### 当前状态
+
+独立产物 `outputs/m2c19/final/`，待 Reviewer。实际后端与具体 prepare/finalize 未选择，默认 92 个 MoE 输出仍未知，AttnRes 条件闭合仍 95/187；不关闭 M2。
+
+#### 验收情况
+
+- 针对性 38 项通过；完整 `make preflight M0_REPORT_DIR=outputs/m2c19/preflight_final` 退出码 0：932 项测试（新增 13 项，289.39 s）、Ruff、120 文件格式、mypy/84 文件、311 原来源哈希及 695/695 M0 检查通过。新增 3 项来源另行离线核验通过；日志 `outputs/m2c19/preflight-final.log`。
+- final/repeat JSON/CSV 字节一致，测试完成全字段 CSV 回读。JSON 21644 B，SHA-256 `9764bb52addf417a688b50907c35ca7c7a1e503f5db4c2f986446f8802ca41ec`；CSV 21316 B，SHA-256 `a759296f2c139e7e236ddcc9d7deb810acf9a516443848bcef5f44fb594ab186`。
+- C18 JSON、C5 产品 JSON/CSV 和 RI-A12 HTML 哈希不变。产品 schema/profile/CLI/指标、UI、旧报告与 previews 不改；没有 GPU 执行、Profiling、浏览器或人工图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 输入量化 deferral 与输出 finalize deferral 不同；NoOP reducer 不等于没有内部归约或流量。
+- 所有案例 selected=false，未命中已审排除项仍 admissible=null。Humming parallel/batch 谓词为真不能替代其他准入条件。
+- 下一步具体 prepare/finalize 选择与格式兼容，Marlin MRO/激活 helper、Humming 外部依赖及实际 latent 输入/最终合并；不回填产品或扩大成功声明。
+
+---
+
+### 2026-12-14 | M2 C20：本地 prepare/finalize 与方向性格式兼容
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核验 no-passthrough/no-all2all、非 XPU batched、DP=1 条件下的 NoDPEP 分支及 modular/monolithic 区别；整理方向性格式关系、正常与 deferred 边界。Marlin 完整继承链确认 batch-invariance=false；masked/unmasked 激活谓词均包含 SITU。不自动选择部署，不执行上游。
+
+#### 改动的文件
+
+- `prepare_finalize_analysis.py` / `scripts/audit_kimi3_prepare_finalize.py`：条件分支、格式矩阵、组合排除与独立 JSON/CSV。
+- `prepare_finalize_sources.py` / 对应脚本及收据：新增 5 份固定 Apache-2.0 源码与复用 LICENSE，共 6 项；累计白名单 286，旧包/收据不改。
+- `tests/test_prepare_finalize_analysis.py` / `tests/test_source_bundle.py`：22 项新测试，含分支优先级、未知传播、格式方向、排除、恢复/篡改拒绝和确定性回读。
+- M2 SPEC、AGENTS、开发/复现/MVP 文档、来源 README：边界和后续交接。
+
+#### 当前状态
+
+独立产物 `outputs/m2c20/final/`，待 Reviewer。普通 Marlin/非批式 Humming 可通过本地 Standard 格式检查；BatchedExperts 不可，格式可通过不等于整体可用。默认 92 个 MoE 输出未知、AttnRes 条件闭合仍 95/187；未关闭 M2。
+
+#### 验收情况
+
+- 首轮针对性测试发现多余目录白名单规则，已移除并重跑；最终 47 项针对性测试通过。
+- 完整 `make preflight M0_REPORT_DIR=outputs/m2c20/preflight_final` 退出码 0：954 项测试（新增 22 项，293.61 s）、Ruff/125 文件格式、mypy/88 文件、311 原来源哈希及 695/695 M0 检查通过；新增 6 项来源另行离线核验通过。日志 `outputs/m2c20/preflight-final.log`。
+- final/repeat 字节一致，全字段 CSV 回读通过。JSON 32285 B，SHA-256 `dee536a1b3b6843a62b243745f16c08ad7bbdaee346fb8c0d7bb42cb5c255c6e`；CSV 31801 B，SHA-256 `57fa85ae2d2ec56bc9e6c00f74f0d20855534c57dc58d490982bae655ac069c6`。
+- C19 JSON、C5 产品 JSON/CSV 和 RI-A12 HTML 哈希不变；产品 schema/profile/CLI/指标、UI、历史报告及 previews 不改。无 GPU、Profiling、浏览器、人工图审或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- PaddedStandard 专家可接收 Standard；反向不成立。不能将格式检查的 true 写成 admissible=true。
+- NoDPEP 的 output_is_reduced=false 不是全模型通信量为零；monolithic finalize 不提供新的 dtype 保证；输入量化延后不是输出 finalize 延后。
+- 本批只核验本地条件路径，不把 DP/EP、passthrough 或其他设备分支当作已实现。下一步 reducer/量化 helper、Humming 外部依赖与实际 latent 输入/最终合并。
+
+---
+
+### 2026-12-14 | M2 C21：归约/量化入口与 latent 合并边界
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+继续中断任务并完成独立辅助边界审计。NoOP 在目标不是同一对象时仍 copy；Contiguous 原地加权后委托 moe_sum，累加精度不外推。量化入口区分别名、委托和明确拒绝；追踪普通 runner 的 latent 条件早期归约、输出变换及共享合并，不补实际 GEMM/Norm 的未知 dtype。
+
+#### 改动的文件
+
+- `reduction_analysis.py` / `scripts/audit_kimi3_reduction.py`：条件案例、runner 边界及独立 JSON/CSV。
+- `reduction_sources.py` / 对应脚本和收据：2 份固定 Apache-2.0 实现及复用 LICENSE，共 3 项；白名单 288，旧包/收据不改。
+- `tests/test_reduction_analysis.py` / `tests/test_source_bundle.py`：新增 12 项测试及全白名单实际 Git 忽略行为断言。
+- M2 SPEC、AGENTS、开发/复现/MVP 文档、来源 README：证据范围和后续交接。
+
+#### 当前状态
+
+独立产物 `outputs/m2c21/final/`，待 Reviewer；未选择实际部署或回填产品，92 个默认 MoE 输出仍未知，AttnRes 条件闭合 95/187。不关闭 M2。
+
+#### 验收情况
+
+- 中断前启动的完整 `make preflight M0_REPORT_DIR=outputs/m2c21/preflight_final` 已成功退出：966 项测试（新增 12 项，361.55 s）、Ruff/130 文件格式、mypy/92 文件、311 原来源哈希及 695/695 M0 检查通过。日志 `outputs/m2c21/preflight-final.log`。
+- 收尾发现新增白名单位于通配规则前，虽文本集合测试通过，实际仍被忽略。修正规则顺序，并对全部 288 项用 git check-ignore 断言有效放行。修复后针对性 37 项（14.20 s）、Ruff/格式、3 项来源离线校验及 diff 检查通过；未重复全量预检。该缺口影响开发复现，不改变分析数值。
+- final/repeat 字节一致，全字段 CSV 回读通过。JSON 45956 B，SHA-256 `e56384c03c3ff8d68b8569454384594929eff1da3e82b64995c051ebd0d196b5`；CSV 45344 B，SHA-256 `3bf3e539750e954804d2e8dbe016ec86b679a4116dbf321a75033e1e0bbb49e6`。
+- C20 JSON 与 C5 产品 JSON/CSV/RI-A12 HTML 哈希不变；产品 schema/profile/CLI/指标、UI、历史报告及 previews 不改。无 GPU、Profiling、浏览器、人工图审或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- NoOP 不是零访存；Python 对象同一性不是 storage 别名判断。不据此填逻辑流量字节。
+- helper 委托不是输出格式/运行成功证明；NVFP4 emulation 还需非空 scale。未选择实际后端，未知精度继续保留。
+- 下一步底层 moe_sum/量化 helper 输出、Humming 外部依赖及实际 latent 线性/Norm provider；不扩大本批为全链闭合。
+
+---
+
+### 2026-12-14 | M2 C22：原生归约与本地 MXFP8 输出
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+追踪 Python wrapper、CUDA 注册到 moe_sum 的向量/标量实现，证明有效匹配类型前提下 float 累加再转 scalar_t 写出；输出类型匹配仍是调用方义务。核验本地 torch/Triton 的 MXFP8 value/scale 存储类型和二维非 swizzled shape，不以 fake 或本地实现代替外部 FlashInfer/XPU 证据。
+
+#### 改动的文件
+
+- `native_boundary_analysis.py` / `scripts/audit_kimi3_native_boundary.py`：有前提的类型契约、来源链与独立 JSON/CSV。
+- `native_boundary_sources.py` / 对应脚本和收据：三份固定实现与复用 LICENSE，共 4 项，白名单 291。
+- `tests/test_native_boundary_analysis.py` / `tests/test_source_bundle.py`：新增 12 项测试，类型匹配、量化 shape、未知传播、确定性、来源恢复/篡改拒绝及有界许可例外；全白名单实际 Git 行为校验保留。
+- M2 SPEC、AGENTS、开发/复现/MVP 文档、来源 README：范围与继续核验入口。
+
+#### 当前状态
+
+独立产物 `outputs/m2c22/final/`，待 Reviewer；实际 backend/latent provider 未选择，92 个默认 MoE 输出仍未知，AttnRes 条件闭合仍 95/187。不关闭 M2。
+
+#### 验收情况
+
+- 完整 `make preflight M0_REPORT_DIR=outputs/m2c22/preflight_final` 退出码 0：978 项测试（新增 12 项，326.47 s）、Ruff/135 文件格式、mypy/96 文件、311 原来源哈希和 695/695 M0 检查通过；针对性 37 项（14.56 s）、新增 4 项收据离线核验通过。日志 `outputs/m2c22/preflight-final.log`。
+- final/repeat JSON/CSV 字节一致、CSV 全字段回读通过。JSON 60964 B，SHA-256 `4f93f5d852177be7cc64fb64e14fba953261f55f7417f261eabef39d10cf8ed6`；CSV 60264 B，SHA-256 `b1df4653d57989b3dc09420ff435396dad6afc3bcee3b238a71552217e432442`。
+- C21 JSON、C5 产品 JSON/CSV 和 RI-A12 HTML 哈希不变；产品 schema/profile/CLI/指标、UI、历史报告和 previews 不改。无 CUDA 编译、上游执行、GPU、Profiling、浏览器、人工图审或远端 CI 验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- CUDA sum/binding 无逐文件 SPDX，采集器首轮拒绝；单独核对保留的仓库 Apache-2.0 LICENSE 及文件内声明后，仅对这两个固定路径允许仓库许可依据，仍强制固定 blob 校验。未改通用采集器或原始字节，测试拒绝未知路径例外。
+- 输出指针按输入 scalar_t 解释不等于支持任意 dtype 转换；未知/不匹配时不提供安全输出证明，不断言已发生运行错误。
+- MXFP8 本地输出类型不证明优先外部 FlashInfer 返回类型；合成 1×64 样例不是实际 KIMI 资源结果。下一步外部依赖及实际 latent 线性/Norm provider。
+
+---

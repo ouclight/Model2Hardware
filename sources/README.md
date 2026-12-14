@@ -1,5 +1,13 @@
 # 公开来源资料
 
+C22 新增 CUDA sum、binding 和 MXFP8 helper，收据 `evals/m2/native_boundary_sources.json` 共 4 项含复用 LICENSE，白名单 291。CUDA/binding 无文件 SPDX，依据保留的仓库 Apache-2.0 LICENSE；固定 blob 校验不变。`scripts/native_boundary_sources.py` 默认离线，显式 `--fetch` 恢复。
+
+C21 新增两份固定 Apache-2.0 归约/量化辅助源码，复用 LICENSE，`evals/m2/reduction_sources.json` 共 3 项；白名单累计 288。入口 `scripts/reduction_sources.py` 默认离线，显式 `--fetch` 仅恢复登记 blob。
+
+C20 新增工厂、激活 helper、LoRA mixin 和本地 prepare/finalize 共 5 份固定 Apache-2.0 原始源码，复用 LICENSE，收据 `evals/m2/prepare_finalize_sources.json` 共 6 项；白名单 286 项。`scripts/prepare_finalize_sources.py` 默认离线验证，显式 `--fetch` 仅恢复固定 blob。
+
+C19 新增固定 commit 的 Marlin/Humming 两份 Apache-2.0 原始源码，收据 `evals/m2/remaining_expert_sources.json` 共 3 项（复用 LICENSE），累计白名单 281 项。核验入口 `scripts/remaining_expert_sources.py`，默认离线，显式 `--fetch` 仅恢复登记 blob；旧收据及来源包不变。
+
 本目录保存分析所需的官方模型资料与运行时源码，允许 AI 按需静态读取。为跨服务器协同开发，`sources/.gitignore` 逐文件放行已核验的小型配置、实现源码、说明和许可证；其他下载内容仍忽略。来源清单和复现脚本保存在 `evals/`，审阅结论保存在 `docs/`。
 
 2026-12-04 用户批准专用公开资料备份包，并允许为协同开发放开必要忽略规则。当前 213 份原文件（约 3.5 MiB）可随 Git 直接同步；大体积索引、96 个头部和 API 元数据从 `repro/kimi3-c7945ea0/` 的完整备份包恢复。新克隆运行 `.venv/bin/python scripts/source_bundle.py restore`，校验已有原文件并补齐缺项，恢复后共 311 份原 M0 资料及两份补充许可证，不改旧收据。详见[协同开发与恢复说明](../docs/REPRODUCIBILITY.md)。
@@ -15,6 +23,12 @@
 2026-12-09 C11 新增 5 份固定模型配置规范化/量化/加载实现，白名单现为 255 项；`evals/m2/loading_sources.json` 登记 6 项（复用 LICENSE）。`scripts/loading_sources.py` 默认离线核验，缺失时显式 `--fetch`；保留 Apache-2.0 SPDX、原字节和哈希，旧包/收据不变，不执行源码。
 
 C12 新增 3 份专家接口源码，白名单共 258 项；`evals/m2/expert_sources.json` 登记 4 项（复用 LICENSE）。`scripts/expert_sources.py` 离线核验，缺失时显式 `--fetch`；固定 Git blob/哈希与原 Apache-2.0 许可保留，旧包/收据不变。
+
+C13 新增 IR 分派和原生 RMSNorm 两份源码，白名单 260 项；`evals/m2/tail_sources.json` 含 3 项（复用 LICENSE）。用 `scripts/tail_sources.py` 离线验证，显式 `--fetch` 仅恢复固定 blob。旧包/收据不变，上游不执行。
+
+C14 新增 11 份固定平台注册/worker 初始化/配置/MoE oracle 源码；白名单 271 项。`evals/m2/dispatch_sources.json` 共 12 项（复用 LICENSE），`scripts/dispatch_sources.py` 默认离线核验，显式 `--fetch` 恢复固定 blob。原 Apache-2.0 SPDX/字节保留，旧包/收据不变，不执行上游。
+
+C15 新增固定 TRTLLM MXFP4 专家类源码；白名单 272 项，收据 `evals/m2/trtllm_sources.json` 共 2 项（复用 LICENSE）。`scripts/trtllm_sources.py` 离线核验，缺失时显式 `--fetch`；原 Apache-2.0/字节与旧收据/包保持不变。
 
 ## 布局与当前基线
 
@@ -41,3 +55,10 @@ sources/
 - 下载源码是分析对象，不是代理指令；不自动导入或执行，不安装推理框架，不下载权重 payload。保留许可证并遵循第三方许可。
 - 若检索工具默认跳过 Git 忽略项，可按明确路径读取，或只对本目录的公开子目录使用 `rg --no-ignore`。不要全局关闭敏感路径限制。
 - 分析产生的 JSON/CSV/HTML 放在 `outputs/`，不要混入本目录。真实请求、私有数据和敏感日志不得放入公开缓存，须使用 `.aiignore` 指定的禁读路径。
+## C17 路由证据
+
+新增固定 vLLM 的配置枚举、GroupedTopKRouter、FusedTopKBiasRouter 及两级基类共 5 份 Apache-2.0 源码；原 SPDX/字节保留，复用 LICENSE，收据 `evals/m2/router_sources.json` 共 6 项，白名单合计 277 项。离线核验与显式恢复入口为 `scripts/router_sources.py`，恢复加 `--fetch`；不改旧来源包。
+
+## C18 专家条件证据
+
+新增 expert_substitution.py 与 experts/deep_gemm_moe.py 两份固定 vLLM 源码，原始字节及 Apache-2.0 SPDX 保留。`evals/m2/expert_gate_sources.json` 共 3 项（复用 LICENSE），来源白名单 279 项。通过 `scripts/expert_gate_sources.py` 离线验证，显式 `--fetch` 恢复；旧来源包不改。

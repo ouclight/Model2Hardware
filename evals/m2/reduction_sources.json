@@ -1,0 +1,31 @@
+{
+  "collected_at": "2026-12-14T01:06:17.506796+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 6467,
+      "git_blob_sha1": "585991dfe9dfc0f7b3f0588581b046f6b0f986b3",
+      "path": "vllm/model_executor/layers/fused_moe/topk_weight_and_reduce.py",
+      "sha256": "9bc42770a8add295f056dfe429e6c51d8ea6c9f9956bf98f468672323e80e49d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/topk_weight_and_reduce.py"
+    },
+    {
+      "bytes": 33262,
+      "git_blob_sha1": "fa0ae3713a1093dec67f969eab726206e13f2b94",
+      "path": "vllm/model_executor/layers/fused_moe/utils.py",
+      "sha256": "3185cbf74a523de9f83671e5ac1850c8e13956791b266c35b859a767dbb031ff",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/utils.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c21_reduction_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

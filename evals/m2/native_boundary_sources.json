@@ -1,0 +1,38 @@
+{
+  "collected_at": "2026-12-14T05:51:17.305222+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 50270,
+      "git_blob_sha1": "4b4212093189bd9cb8f94aa06030bd9cb48683f4",
+      "path": "csrc/moe/moe_align_sum_kernels.cu",
+      "sha256": "bc362844967500ad76b5ad063664c3968e766debca1dd549514860f3ff3f0710",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/moe_align_sum_kernels.cu"
+    },
+    {
+      "bytes": 8563,
+      "git_blob_sha1": "c013aec0946d78e0ae30fa7b3fc072374b69dbc3",
+      "path": "csrc/moe/torch_bindings.cpp",
+      "sha256": "48cf34fcf5b03b0888094b901b44421c871752c6638bcd40413bd0e7b776cf05",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/torch_bindings.cpp"
+    },
+    {
+      "bytes": 11435,
+      "git_blob_sha1": "e49332a6ffaa6fae36ffed89a0777827e0966294",
+      "path": "vllm/model_executor/layers/quantization/utils/mxfp8_utils.py",
+      "sha256": "327be3cf903c648bc836a9c5aab9cadf74bbcefd798abd3e5fb28c9fd9e36965",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/mxfp8_utils.py"
+    }
+  ],
+  "license": "Apache-2.0 repository LICENSE retained; CUDA/binding lack file SPDX",
+  "purpose": "c22_native_boundary_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

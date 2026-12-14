@@ -1,0 +1,94 @@
+{
+  "collected_at": "2026-12-11T11:29:05.764419+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 41301,
+      "git_blob_sha1": "a3ef3deed34d4dbbf4f59d45e85fc5def74109c2",
+      "path": "vllm/platforms/cuda.py",
+      "sha256": "88507ba44e023609e21796df4136750b76356603385204040e709b6707cc519b",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/platforms/cuda.py"
+    },
+    {
+      "bytes": 254,
+      "git_blob_sha1": "4821ec43eccd5d321ff0db6601d22a63cb7368a7",
+      "path": "vllm/kernels/__init__.py",
+      "sha256": "71568004eec3f2b7b5c8c6a173618e651391c6e59e573290f4e72ada88610f66",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/kernels/__init__.py"
+    },
+    {
+      "bytes": 3131,
+      "git_blob_sha1": "d2c854afd3099257078e42bb155028a459b50247",
+      "path": "vllm/model_executor/hw_agnostic/layers/layernorm.py",
+      "sha256": "f2aa57d009308799a5261ef2116fa208f8124285467f0189c7a2318790f5ff77",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/hw_agnostic/layers/layernorm.py"
+    },
+    {
+      "bytes": 3320,
+      "git_blob_sha1": "9bb6943a2cbcfb6f01076a0d2b12a46bba508387",
+      "path": "vllm/kernels/vllm_c.py",
+      "sha256": "ef37e71736807026f0b8ad187155b63f147984c03d287a78790ef8f8ed642ec1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/kernels/vllm_c.py"
+    },
+    {
+      "bytes": 4064,
+      "git_blob_sha1": "9c1e906a93db16418dc100e54a82cb362504a8b9",
+      "path": "vllm/kernels/oink_ops.py",
+      "sha256": "f4641f054eede015e04ae582aeac0e9e7c4db70c09832946e2a7ea0cfb83e569",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/kernels/oink_ops.py"
+    },
+    {
+      "bytes": 81107,
+      "git_blob_sha1": "34eec4b9c95188a32a68add4ae0eabe0d933b3e6",
+      "path": "vllm/v1/worker/gpu_worker.py",
+      "sha256": "f165f890363726a8b1c4b1baed44fd01639894d3266571517aea1dca475cccea",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu_worker.py"
+    },
+    {
+      "bytes": 4919,
+      "git_blob_sha1": "bbf6ed2a88d8c8e25cb82ebcccdac77af018d2d0",
+      "path": "vllm/config/__init__.py",
+      "sha256": "fab2438fb6fe24e0fd8f3f76bedb8e8c8a5748427003fd4fe9dd533084ba3028",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/config/__init__.py"
+    },
+    {
+      "bytes": 171879,
+      "git_blob_sha1": "c7990e79b5f32f9fb97aa53d092f1f80d2d4af91",
+      "path": "vllm/config/vllm.py",
+      "sha256": "d1bbad8d631ad301d32b8b7fe85128124fe8ab2b63bb831c66c0685696098fdc",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/config/vllm.py"
+    },
+    {
+      "bytes": 12150,
+      "git_blob_sha1": "7992c40ffa6cd304fd965d92599a92b25ca7c4ad",
+      "path": "vllm/model_executor/layers/fused_moe/oracle/base.py",
+      "sha256": "1b7ca0ab01176bad31f3ee05b0d163c6cfdbc670ed131648218c62427d7c151c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/oracle/base.py"
+    },
+    {
+      "bytes": 16175,
+      "git_blob_sha1": "341c810d12a1c33f289006ca2efdea3aa4915f27",
+      "path": "vllm/v1/worker/worker_base.py",
+      "sha256": "9303283dd9884deae29c03d04fd3acf2a7f643933e51e99cb314763f4806a0a2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/worker_base.py"
+    },
+    {
+      "bytes": 59545,
+      "git_blob_sha1": "a779b4d7e884390cd286f9dcabc361f69be99167",
+      "path": "vllm/platforms/interface.py",
+      "sha256": "48e14f6e01bb14be7a27751952555d8ae922e6703662611fbb8c363f81ff2aef",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/platforms/interface.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c14_dispatch_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

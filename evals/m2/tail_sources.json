@@ -1,0 +1,31 @@
+{
+  "collected_at": "2026-12-10T09:00:17.568247+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 24078,
+      "git_blob_sha1": "996bc5ab2ae6369eaf456e0e2d5b085568b38802",
+      "path": "vllm/ir/op.py",
+      "sha256": "51b217a8d5476a7deca0a63a11822ff673c9b9b3d91019d1b3d7fb78fab7019d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/ir/op.py"
+    },
+    {
+      "bytes": 2639,
+      "git_blob_sha1": "05bfca73bde075ef9dca0ca9033b402be4977710",
+      "path": "vllm/ir/ops/layernorm.py",
+      "sha256": "b7621f663a97caf6908507b6cbe03adf23d0001a441d44af2b24c1ad0fc8bf57",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/ir/ops/layernorm.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c13_tail_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

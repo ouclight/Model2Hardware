@@ -1,0 +1,52 @@
+{
+  "collected_at": "2026-12-13T07:24:40.721076+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 60456,
+      "git_blob_sha1": "7f8198d312917a8a797854369d2dab23267c4a2b",
+      "path": "vllm/model_executor/layers/fused_moe/config.py",
+      "sha256": "5cef7f9dfc8020a1822f5f6c5f0694659bc48d2e62e622e4d431f7b3745279f3",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/config.py"
+    },
+    {
+      "bytes": 3724,
+      "git_blob_sha1": "63d8f48cc2c56d300f9b6d14f05202550598ff2d",
+      "path": "vllm/model_executor/layers/fused_moe/router/fused_moe_router.py",
+      "sha256": "050b26e2750a71538caf44d4c45a71fd1b7561d00774e4a701b33d657327d210",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/fused_moe_router.py"
+    },
+    {
+      "bytes": 17079,
+      "git_blob_sha1": "05ad62331c72d852993fc6c005f6a34f1cda6a56",
+      "path": "vllm/model_executor/layers/fused_moe/router/fused_topk_bias_router.py",
+      "sha256": "28593465b57c8d374b34bf261bdf24b6f2984b46eb4e41cd01916d2ca2c9701a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/fused_topk_bias_router.py"
+    },
+    {
+      "bytes": 13957,
+      "git_blob_sha1": "95b369882b2290c8331940e17bd92064a1514d31",
+      "path": "vllm/model_executor/layers/fused_moe/router/grouped_topk_router.py",
+      "sha256": "9986d9045b2c317f6123ead0949a710d01daa8f0282a0999c6a9fd382bba453d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/grouped_topk_router.py"
+    },
+    {
+      "bytes": 11294,
+      "git_blob_sha1": "90f292f6e3ae08ba51e5175d01c57d6376ca7651",
+      "path": "vllm/model_executor/layers/fused_moe/router/base_router.py",
+      "sha256": "0901b0ddab5a681d850ea29918b2417979034421ef24a74e9e7709c139a5dc60",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/base_router.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c17_router_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

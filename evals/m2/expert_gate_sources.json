@@ -1,0 +1,31 @@
+{
+  "collected_at": "2026-12-13T07:31:42.720160+00:00",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 15399,
+      "git_blob_sha1": "2483200b01502b58ad209fb27c212cc583d2cbfd",
+      "path": "vllm/model_executor/layers/fused_moe/expert_substitution.py",
+      "sha256": "cacfa56dfa41762079b73c8a251c1abad20f26e588c8f485f9e3d45d06122b51",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/expert_substitution.py"
+    },
+    {
+      "bytes": 26365,
+      "git_blob_sha1": "c13ecd98902a6ab486bfb1caa1aecde6fd095161",
+      "path": "vllm/model_executor/layers/fused_moe/experts/deep_gemm_moe.py",
+      "sha256": "2d161352763bf3e50d24fab3a3e25f47497fe50b95b94fe8835e69f907b65895",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/experts/deep_gemm_moe.py"
+    }
+  ],
+  "license": "Apache-2.0; original SPDX and LICENSE retained",
+  "purpose": "c18_expert_gate_sources",
+  "scope": "static evidence only; no upstream execution or weight payload",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

@@ -1,5 +1,13 @@
 # AGENTS.md
 
+- C22（2026-12-14）`native_boundary_analysis.py` / `scripts/audit_kimi3_native_boundary.py`，产物 `outputs/m2c22/final/`。有效匹配类型的 CUDA sum 模板 FP32 累加再转 scalar_t；输出 dtype 匹配是前提，不是显式检查。本地二维非 swizzled MXFP8 输出 FP8 e4m3fn/uint8 UE8M0，外部 FlashInfer/XPU 仍未知。新增 3 份固定源码及复用 LICENSE，收据 `native_boundary_sources.json` 共 4 项，白名单 291；CUDA/binding 无文件 SPDX，单独依据仓库 Apache-2.0 LICENSE，通用校验不放宽。恢复 `scripts/native_boundary_sources.py`。不改产品/UI/旧报告，92 个默认 MoE 输出未知；下一步外部依赖及实际 latent provider，不关闭 M2。
+
+- C21（2026-12-14）`reduction_analysis.py` / `scripts/audit_kimi3_reduction.py`，独立产物 `outputs/m2c21/final/`。NoOP 不等于零复制，Contiguous/native sum 累加仍未知；量化别名、委托与拒绝分支分开。runner 的 latent 早期归约/变换/共享合并顺序已追踪，实际 GEMM/Norm dtype 不补全。新增 2 份固定 Apache-2.0 源码及 LICENSE 复用，收据 `reduction_sources.json` 共 3 项，白名单 288；恢复 `scripts/reduction_sources.py`。不改产品/UI/历史报告，默认 92 个 MoE 输出未知。下一步底层归约/量化输出、Humming 外部依赖及实际 latent provider，不关闭 M2。
+
+- C20（2026-12-14）独立 `prepare_finalize_analysis.py` / `scripts/audit_kimi3_prepare_finalize.py`，产物 `outputs/m2c20/final/`。条件 no-all2all/non-passthrough/DP=1 路径为 NoDPEP Standard；PaddedStandard 可接受 Standard，反之不行，BatchedExperts 不兼容。Marlin 完整继承 batch-invariance=false，masked/unmasked helper 均接受 SITU；不等于执行验证。新增 5 份 Apache-2.0 固定源码及复用 LICENSE，`prepare_finalize_sources.json` 共 6 项，白名单 286；恢复 `scripts/prepare_finalize_sources.py`。未选择部署或改产品/UI/旧报告，92 个默认 MoE 输出仍未知。下一步 reducer/量化 helper 与外部依赖、实际 latent 边界，不关闭 M2。
+
+- C19（2026-12-14）独立 Marlin/Humming 条件审计，`remaining_expert_analysis.py` / `scripts/audit_kimi3_remaining_experts.py`，产物 `outputs/m2c19/final/`。Humming 显式 batch-invariance=true 不代表准入；Marlin 两侧 FI NVLink 排除，MRO/activation helper 留待核验。正常 modular 返回输入 dtype 的目标缓冲区，deferred 不沿用该证明。新增 2 份 Apache-2.0 固定源码与复用 LICENSE，收据 `remaining_expert_sources.json`，白名单 281；恢复入口 `scripts/remaining_expert_sources.py`。不选后端、不改产品/UI/旧报告；默认 92 个 MoE 输出仍未知。下一步核验具体 prepare/finalize、格式兼容及 helper，不关闭 M2。
+
 本文件是 AI 编码代理的项目约定。**开工前必须完整读完。**
 
 ## 项目
@@ -57,6 +65,18 @@ Python 编写的大语言模型推理—硬件映射与分析工具，分析对�
 - 器件建议：MVP 先实现版本化器件库与推荐接口，产品目录为空，节点详情显式显示暂不提供型号建议及原因；合成数据仅限隔离测试夹具。后续填充真实器件参数后再推荐具体型号，参数必须具有来源、版本与生效时间，不可用无来源的常量替代。
 - 算子覆盖：对任何宣称支持的模型快照及执行阶段，必须表征该范围内全部解析出的逻辑算子；首版覆盖 Decode。无法表征的算子或字段必须显式报为不支持，不能静默省略；不得将 Decode 支持声明为包含 Prefill 的完整推理支持。
 - 运行时静态对照：唯一基准为 vLLM v0.34.0。
+
+- C13 延续 C12 的 latent 尾部独立审计，`tail_analysis.py` / `scripts/audit_kimi3_tail.py`，产物 `outputs/m2c13/final/`，详见 M2 SPEC。原生 IR RMSNorm 先 FP32 方差、最终返回输入 dtype；优先级可选择其他 provider，不能默选 native。复用 CUDA batch-invariant GEMM 的同类型输出证据，串联 modular-finalized 与 shared+routed 的 BF16 条件案例，全部 selected=false，不改变 profile。92 个默认 MoE 输出及实际后端仍未知，AttnRes 条件闭合 95/187，不回填产品指标。新增 2 份固定 Apache-2.0 源码、3 项收据 `evals/m2/tail_sources.json`，白名单 260 项；`scripts/tail_sources.py` 离线验证/显式 fetch。下一步查 norm provider/初始化优先级、专家后端准入及其他线性实现，不改 UI/历史报告/预览、不关闭 M2。
+
+- C14（2026-12-11）独立源码策略审计，`dispatch_analysis.py` / `scripts/audit_kimi3_dispatch.py`，结果 `outputs/m2c14/final/`。CUDA 的 norm 默认顺序依赖 Inductor/编译及 OINK 开关，用户顺序优先；WorkerBase 设置优先级并触发平台实现注册。vllm_c 显式按输入 dtype 分配 norm 输出，OINK 外部返回仍未知。MoE oracle 的 13 类准入检查已整理，不代表具体专家类通过；C13 batch-invariant 案例还需专家支持该模式。报告只含未选择的源码条件案例，不输入 Artifact、不探测 GPU、不改产品/UI/历史报告；92 个默认 MoE 输出保持未知。新增 11 份 Apache-2.0 源码、12 项收据 `evals/m2/dispatch_sources.json`，白名单 271；离线恢复入口 `scripts/dispatch_sources.py`。下一步查具体专家类准入及输出，编译 lowering/其他线性实现仍待查，不关闭 M2。
+
+- C15（2026-12-13）首批逐类审计 TRTLLM 的 monolithic、MXFP8 modular、未量化激活 modular，`trtllm_analysis.py` / `scripts/audit_kimi3_trtllm.py`，产物 `outputs/m2c15/final/`。三类继承不支持 batch-invariance，不能用于 C13 对应案例；非 deferred monolithic 成功返回由 BF16 目标和别名校验约束，modular 依赖 caller dtype，deferred 仍未知。只给出排除或未知，从不宣称可部署；未选择后端、不回填默认 92 个 MoE 输出。新增 1 份 Apache-2.0 源码、2 项 `evals/m2/trtllm_sources.json` 收据，白名单 272；恢复入口 `scripts/trtllm_sources.py`。下一步绑定真实 KIMI 路由条件及后续候选类，不改产品/UI/旧报告，不关闭 M2。
+
+- C16 首批（2026-12-13）将固定 KIMI 配置及普通非 MegaMoE 构造绑定到 C15 条件，`routing_analysis.py` / `scripts/audit_kimi3_routing.py`，产物 `outputs/m2c16/final/`。92 层无 hash 路由表，Gate 输出 FP32 不等于工厂 router_logits_dtype 参数已填。单分组退化仍需 advertised method 等价，latent 输出变换不直接推出 require_decomposed；具体 router/枚举继续未知。复用既有来源、不新增下载，普通候选仍未知，batch-invariant 下三类仍排除。下一步核验路由枚举/具体 router，再查后续专家类；产品/UI/旧报告不改，不关闭 M2。
+
+- C17（2026-12-13）路由枚举/继承核验，`router_analysis.py` / `scripts/audit_kimi3_router.py`，产物 `outputs/m2c17/final/`。固定 KIMI 条件下 group=1 为 DeepSeekV3、None 为 MiniMax2，不满足退化等价，因此使用 GroupedTopKRouter；继承允许 monolithic，不等于专家后端可用。expert substitution 未核验，require_decomposed 默认仍 null，无 substitution 案例才 false。新增 5 份 Apache-2.0 来源、6 项 `router_sources.json` 收据，白名单 277；恢复 `scripts/router_sources.py --fetch`。下一步查 substitution 及其他专家候选；默认 92 个 MoE 输出仍未知，不改产品/UI/旧报告，不关闭 M2。
+
+- C18（2026-12-13）`expert_gate_analysis.py` / `scripts/audit_kimi3_expert_gate.py`，产物 `outputs/m2c18/final/`。固定配置无 substitution 声明，在运行时不注入/覆盖声明且保持 C17 router 条件下，substitution_present/require_decomposed=false；不等于实际部署探测。DeepGemmFP4Experts 接受 SITU、MXFP4+FP8 dynamic128，设备 family100/120 与 helper 支持仍有条件；排除 batch-invariant 和两种 FI NVLink 模式。未命中排除仍未知，输出 caller/归并链待查。新增 2 份 Apache-2.0 源码、3 项 expert_gate_sources.json 收据，白名单 279。下一步 Marlin/Humming 与 prepare/finalize；产品/UI/历史报告不改，不关闭 M2。
 
 ### 器件库优先原则
 

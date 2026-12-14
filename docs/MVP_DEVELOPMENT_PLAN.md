@@ -1,5 +1,13 @@
 # KIMI 3 Decode 首版开发方案
 
+C22 独立核验原生归约 FP32 累加和本地 MXFP8 输出条件；外部实现与实际 latent provider 不默选，不改变 M2 全量验收状态，见 M2 SPEC。
+
+C21 独立补齐归约/量化入口与普通 latent 合并边界；不选择部署或补默认 MoE 精度，不改变产品里程碑状态，详见 M2 SPEC。
+
+C20 补充本地 prepare/finalize 条件分支、方向性格式兼容及 Marlin batch-invariance/SiTU 证据；不选择实际部署、不回填默认 MoE 精度或关闭 M2，范围见 M2 SPEC。
+
+最新独立证据进度：C19 补充 Marlin/Humming 条件谓词与 modular 输出生产者，详见 M2 SPEC。未选择实际专家或 prepare/finalize，92 个默认 MoE 输出仍未知；不改变产品里程碑验收状态。
+
 编制日期：2026-11-26；更新日期：2026-12-06。适用对象：项目开发者、AI 编码代理及 Reviewer。
 
 结论：已具备分阶段启动开发的条件。首版的目标、场景和交付形式已明确，公共分析框架及界面可以启动；KIMI 3 模型数值实现应以模型快照和执行路径核验为第一道关口。目前还不能宣称模型基线、全部公式和验收数据已经齐备。
@@ -47,6 +55,16 @@ M2 启动环境此前已预检通过：仓库 `.venv` 使用 Python 3.12.14，�
 2026-12-09 C11：[配置规范化与加载审计](M2_MODEL_ANALYSIS_SPEC.md#c11配置规范化与-latent-投影加载链)解释上述 184 个缺口：stock K3 前置配置更新选择 mxfp4 接口，其普通 Linear 使用未量化方法，184 个 BF16 latent weight 的名称/shape/参数类型条件化一致，无需补 ignore。原 C10 直接配置分派不是已证实的默认执行路径。独立结果在 `outputs/m2c11/final/`；92 个 MoE 输出及完整执行仍未知，未回填产品数值、未改 UI/旧报告/预览。下一步沿实际专家接口核验 routed 输出及 latent up/最终 shared+routed 合并。
 
 2026-12-10 C12 首批：[专家接口与 latent 尾部审计](M2_MODEL_ANALYSIS_SPEC.md#c12专家输出接口与-latent-尾部条件审计)区分 modular-finalized、monolithic 和 deferred，只有第一类在给定 BF16 输入前提下可证明最终缓冲区 BF16；未选择后端，不能推广到默认全模型。92 个 latent norm 头部已核验，IR RMSNorm 实现分派及实际 down/up GEMM 边界继续待查；92 个 MoE 输出仍未知，AttnRes 条件闭合仍为 95/187。独立结果 `outputs/m2c12/verified/`，不改产品/UI/历史报告或 previews。
+
+2026-12-10 C13 补充 latent 尾部条件精度链：native RMSNorm 返回原输入存储类型，CUDA batch-invariant GEMM 无输出覆盖时保留输入类型；与 modular-finalized 出口串联的 BF16 案例均未选择，不改变运行时 profile。独立结果在 `outputs/m2c13/final/`。实际 norm provider/优先级、专家后端准入及其他 GEMM 分支仍需核验；默认 92 个 MoE 输出保持未知，AttnRes 条件闭合仍 95/187，产品/UI/历史报告不变。见 M2 SPEC 的 C13 小节。
+
+2026-12-11 C14 核验 RMSNorm 的 CUDA 默认优先级、worker 安装与实现注册链，补充 vllm_c 输入同类型输出证据；OINK 外部返回保留未知。MoE oracle 的 13 类准入检查已整理，具体专家类是否满足仍待逐类核验，尤其不能忽略 C13 案例附带的 batch-invariance 条件。源码策略报告在 `outputs/m2c14/final/`；不选择后端、不改产品数据/UI/旧报告，92 个默认 MoE 输出仍未知。详见 M2 SPEC 的 C14 小节。
+
+2026-12-13 C15 对 TRTLLM 的三个候选专家类首批核验：均不支持 batch-invariance，排除用于 C13 对应案例；非 deferred monolithic 输出有 BF16 分配与别名校验证据，modular/deferred 仍分别处理。未命中排除项仍是未知，不选择硬件后端、不改产品指标。独立报告 `outputs/m2c15/final/`；下一步绑定实际 KIMI 路由配置并查后续候选类。详见 M2 SPEC C15。
+
+C16 首批已将 92 层实际配置与普通工厂参数绑定，报告 `outputs/m2c16/final/`。确认无 hash 路由表；单分组退化、路由方法枚举及 decomposed 条件仍需具体 router 证据，不凭 latent 输出变换推断。未选择后端、未回填产品精度，后续继续路由类与其他专家候选核验，详见 M2 SPEC C16。
+
+C17 补齐路由分支：当前参数的 grouped/fallback 枚举不同，保留 GroupedTopKRouter；继承允许 monolithic，但不证明专家后端可用。expert substitution 与后续专家候选仍待核验，92 个默认 MoE 输出保持未知；报告 `outputs/m2c17/final/`，详见 M2 SPEC C17。
 
 ## 首版范围
 
@@ -245,3 +263,4 @@ vLLM 静态来源固定为 v0.34.0，提交 `62d4bc3c7e33b1b6c906e233e6af2d3506c
 ## 后续扩展边界
 
 新增 Prefill 时复用模型结构与算子公式，增加阶段实例、缓存构建和相应验收案例。新增其他模型时添加适配器与独立快照基线。填充真实器件库后再实现可解释的型号建议。并发时延预测需要另行引入 HardwareConfiguration 和调度假设，不能通过重命名首版时间预算提前宣称已实现。
+C18 完成无覆盖条件下 substitution 缺失与 DeepGEMM FP4 首批准入核验，报告 `outputs/m2c18/final/`。不强制 decomposed 不代表已选 monolithic；DeepGEMM 的量化/设备/并行条件显式保留，batch-invariant 被排除。下一步 Marlin/Humming 与 prepare/finalize/output producer；不改产品指标，详见 M2 SPEC C18。

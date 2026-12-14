@@ -1,5 +1,69 @@
 # 本地开发环境与验证
 
+### C22 原生边界独立审计
+
+```bash
+.venv/bin/python scripts/native_boundary_sources.py
+.venv/bin/python scripts/audit_kimi3_native_boundary.py --output outputs/m2c22/final/native_boundary.audit.json --csv outputs/m2c22/final/native_boundary.audit.csv
+```
+
+不编译或执行 CUDA/上游框架，输出为有前提的静态证据。
+
+### C21 归约与量化入口独立审计
+
+```bash
+.venv/bin/python scripts/reduction_sources.py
+.venv/bin/python scripts/audit_kimi3_reduction.py --output outputs/m2c21/final/reduction.audit.json --csv outputs/m2c21/final/reduction.audit.csv
+```
+
+不导入上游实现，不回填逻辑流量或默认 MoE 精度。
+
+### C20 本地 prepare/finalize 审计
+
+```bash
+.venv/bin/python scripts/prepare_finalize_sources.py
+.venv/bin/python scripts/audit_kimi3_prepare_finalize.py --output outputs/m2c20/final/prepare_finalize.audit.json --csv outputs/m2c20/final/prepare_finalize.audit.csv
+```
+
+只报告条件分支、格式兼容与排除，不自动选择部署，不修改 Artifact。
+
+### C19 Marlin/Humming 独立审计
+
+```bash
+.venv/bin/python scripts/remaining_expert_sources.py
+.venv/bin/python scripts/audit_kimi3_remaining_experts.py --output outputs/m2c19/final/remaining_experts.audit.json --csv outputs/m2c19/final/remaining_experts.audit.csv
+```
+
+只读固定源码，未选择后端；正常 modular 返回的存储 dtype 条件不能扩展到 deferred 输出或实际可运行性。
+
+### C18 专家条件独立审计
+
+```bash
+.venv/bin/python scripts/expert_gate_sources.py
+.venv/bin/python scripts/audit_kimi3_expert_gate.py --output outputs/m2c18/final/expert_gate.audit.json --csv outputs/m2c18/final/expert_gate.audit.csv
+```
+
+缺失来源时显式使用 `scripts/expert_gate_sources.py --fetch`。仅核验无覆盖配置条件与部分 DeepGEMM 排除项，不自动选择后端或修改产品指标。
+
+### C17 路由方法独立审计
+
+```bash
+.venv/bin/python scripts/router_sources.py
+.venv/bin/python scripts/audit_kimi3_router.py --output outputs/m2c17/final/router.audit.json --csv outputs/m2c17/final/router.audit.csv
+```
+
+来源缺失时先显式使用 `scripts/router_sources.py --fetch` 恢复固定文件。报告只证明条件化路由分支，不证明专家可用或运行成功。
+
+### C16 构造绑定独立审计
+
+复用既有 M0/C10/C15 来源，先按复现文档恢复资料。此入口不执行上游代码，不探测 GPU，不更改产品报告：
+
+```bash
+.venv/bin/python scripts/audit_kimi3_routing.py --output outputs/m2c16/final/routing.audit.json --csv outputs/m2c16/final/routing.audit.csv
+```
+
+限制与后续核验见 M2 SPEC 的 C16 小节；JSON/CSV 只记录源码条件，不表示后端已可用。
+
 当前状态：M1-D01～D06 已由用户采纳，M2 首条部分适配链路可运行，首轮共同开发继续采用 `0.1.0-draft.1`。先读 [M1 分析规格与执行基线](M1_ANALYSIS_SPEC.md)和 [M2 实施规格](M2_MODEL_ANALYSIS_SPEC.md)；模型事实及技术缺口见 [M0 报告](M0_KIMI3_BASELINE.md)。
 
 M2 前环境检查已于 2026-11-30 通过。日常在仓库根目录运行 `make check`，进入 M2 或更新公开来源后运行 `make preflight`；所有命令使用本仓库 `.venv`，不依赖 shell 当前激活哪个 Conda 环境。
@@ -209,6 +273,33 @@ JSON 记录配置身份、配置哈希、来源、公式和未知项；CSV 含�
 ```
 
 依赖原来源包与 C7～C11 来源。第一条离线核验 4 项来源，缺失时显式 `--fetch` 恢复固定 blob；第二条输入上限 256 MiB，拒绝覆盖不同内容，重复导出换新目录。CSV 可还原全部 JSON。BF16 专家输入仅为接口案例前提，`selected=false`；未选后端及 latent norm/up/final 输出仍未知，不是完整模型精度闭合。正式结果用 `verified/`，保留早期 `final/` 调试产物不覆盖。
+
+## C13：latent 尾部 IR 分派与条件精度链
+
+```bash
+.venv/bin/python scripts/tail_sources.py
+.venv/bin/python scripts/audit_kimi3_tail.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2c13/final/kimi3_tail.audit.json --csv outputs/m2c13/final/kimi3_tail.audit.csv
+```
+
+依赖原来源包及 C7～C12 来源。新增收据 3 项；缺失时显式 `--fetch` 恢复，原文件不执行。输入上限 256 MiB，拒绝覆盖不同内容；重复导出用新目录。CSV 全字段对应 JSON。native RMSNorm 与 batch-invariant GEMM 只构成未选择的条件案例，92 个默认 MoE 输出仍未知，不改产品指标或 UI。
+
+## C14：RMSNorm 初始化与专家准入框架
+
+```bash
+.venv/bin/python scripts/dispatch_sources.py
+.venv/bin/python scripts/audit_kimi3_dispatch.py --output outputs/m2c14/final/dispatch.audit.json --csv outputs/m2c14/final/dispatch.audit.csv
+```
+
+本批仅审计固定源码策略，不输入 Artifact，也不选择本机设备或模型后端。需要原来源及 C8/C12/C13 补充收据，新增收据 12 项；仅缺失时显式 `--fetch` 恢复。不覆盖异内容，重复导出换新目录，CSV 可回读全部 JSON。8 个默认顺序案例均未选择；OINK 外部结果、具体专家类准入及默认模型输出仍保留未知。
+
+## C15：TRTLLM 候选类准入与输出契约
+
+```bash
+.venv/bin/python scripts/trtllm_sources.py
+.venv/bin/python scripts/audit_kimi3_trtllm.py --output outputs/m2c15/final/trtllm.audit.json --csv outputs/m2c15/final/trtllm.audit.csv
+```
+
+复用 C12 收据，新收据含 2 项，缺失时显式 `--fetch` 恢复固定源码；不执行上游、不输入 Artifact、不选择设备。拒绝覆盖异内容，重复导出改新目录，CSV 对应完整 JSON。三类均不支持 batch-invariance；未触发排除仍为未知，不等于可用。默认产品输出精度不回填。
 
 ## 检查命令
 

@@ -1,5 +1,13 @@
 # 跨服务器协同开发与环境恢复
 
+C22：`evals/m2/native_boundary_sources.json` 登记 3 份固定源码及复用 LICENSE，白名单 291。CUDA sum/binding 无逐文件 SPDX，按仓库 Apache-2.0 LICENSE 单独核对并保留原字节；其他来源规则不变。恢复旧包后运行 `scripts/native_boundary_sources.py`（用 `.venv/bin/python`），仅缺项显式 `--fetch`；旧包/收据不改。
+
+C21 补充 `evals/m2/reduction_sources.json`：两份固定归约/量化辅助源码及复用 LICENSE，白名单 288 项。恢复旧包后 `.venv/bin/python scripts/reduction_sources.py` 离线核验，缺项才显式 `--fetch`；旧包/收据不改。
+
+C20 补充来源：`evals/m2/prepare_finalize_sources.json` 登记 5 份固定源码与复用 LICENSE，白名单累计 286 项。恢复旧包后运行 `.venv/bin/python scripts/prepare_finalize_sources.py`；缺项时显式 `--fetch`。不安装上游或改旧来源包。
+
+C19 补充来源：`evals/m2/remaining_expert_sources.json` 登记固定 Marlin/Humming 两份源码及复用 LICENSE。白名单共 281 项；旧包不变。恢复旧包后执行 `.venv/bin/python scripts/remaining_expert_sources.py` 离线核验，仅缺失时显式 `--fetch`。不安装或执行上游框架。
+
 目标是两台服务器能以已提交版本为交接点，接续同一开发任务，并复现同一分析链路。同步开发代码、规格与工作日志、非敏感场景/测试基线、依赖版本、固定模型资料及精选审阅 HTML。用户已于 2026-12-04 批准公开资料备份与依赖快照，并批准用受控 `previews/` 交付可在服务器 A 直接查看的报告。
 
 服务器 A 暂按可联网的 Linux x86_64 准备。首次需要 `git clone`，已有克隆才使用 `git pull --ff-only`。只查看精选 HTML 时，拉取后可直接用浏览器打开；接续开发或重算分析时，仍需安装 Python、重建虚拟环境、恢复来源并验收，Git 不会自动安装环境。
@@ -55,6 +63,18 @@
 ## C12 补充来源恢复
 
 新增 3 份固定 vLLM 的 modular kernel、MoE 输出契约和 MXFP4 oracle 实现，共 164252 B；`evals/m2/expert_sources.json` 登记 4 项（复用 LICENSE），逐文件白名单 258 项。使用 `.venv/bin/python scripts/expert_sources.py` 离线核验；缺失时显式 `--fetch` 恢复固定 blob，不覆盖不同内容、不执行上游。原 zip 与历史收据不变，新资料随 Git 白名单同步。
+
+## C13 补充来源恢复
+
+新增固定 vLLM `ir/op.py` 和 `ir/ops/layernorm.py`，收据 `evals/m2/tail_sources.json` 共 3 项（含复用 LICENSE），白名单 260 项。`.venv/bin/python scripts/tail_sources.py` 离线核验，缺失时显式 `--fetch` 恢复固定 blob；保留原 Apache-2.0 来源，不执行上游、不覆盖异内容，不改旧包/收据。审计还依赖原包及 C7～C12 来源。
+
+## C14 补充来源恢复
+
+新增固定 vLLM 的平台/worker/IR 注册/配置及 MoE oracle 共 11 份源码；`evals/m2/dispatch_sources.json` 含 12 项（复用 LICENSE），白名单 271 项。用 `.venv/bin/python scripts/dispatch_sources.py` 离线校验，缺失时显式 `--fetch` 恢复；不执行上游，不改旧 zip/收据。本批新文件原 SPDX 均为 Apache-2.0。审计还核验 C8/C12/C13 收据，不需恢复或重建大 Artifact。
+
+## C15 补充来源恢复
+
+新增固定 vLLM `experts/trtllm_mxfp4_moe.py`，原 Apache-2.0 SPDX/字节保留。`evals/m2/trtllm_sources.json` 共 2 项（复用 LICENSE），白名单 272 项；用 `.venv/bin/python scripts/trtllm_sources.py` 离线验证，缺失时显式 `--fetch` 恢复固定 blob，不执行上游或改旧包/收据。审计还依赖 C12 来源。
 
 ## 日常协同开发
 
@@ -193,3 +213,11 @@ git diff --cached --check
 简要验证记录保存在本机 `outputs/repro/2026-12-04/verification.json`（不入库），上述结论与步骤随本文入库。隔离副本和重复打包的临时产物在核验后清理；公开 wheels 保留在忽略的 `repro/local/wheelhouse/`（约 35 MiB），可供另行离线备份，不作为 Git 交付内容。
 
 随后按协同开发需求放开原文件白名单，新增 4 项 Git 规则测试；再次运行 `make preflight`，449 项测试、Ruff/mypy、311 项来源哈希及 695 项静态审计通过。Git 可见的原文件恰为 213 项、3632885 B，逐项与收据一致；大索引/头部/API 与敏感/本机路径继续忽略。补充两份已核验许可证到原目录，未更改已有上游文件、来源包或原收据。本次规则调整未重新执行隔离安装、浏览器测试或图像验收。
+
+## C17 补充来源
+
+`evals/m2/router_sources.json` 登记 5 份固定 vLLM 路由/配置源码及复用 LICENSE，按逐文件白名单同步。原备份 zip 不变；缺失时运行 `.venv/bin/python scripts/router_sources.py --fetch`，日常运行不带 `--fetch` 的离线校验。所有文件核验固定 Git blob 与 SHA-256，不执行上游源码。
+
+## C18 补充来源
+
+`evals/m2/expert_gate_sources.json` 登记 expert_substitution 与 deep_gemm_moe 两份固定 Apache-2.0 源码和复用 LICENSE，共 3 项。原 zip/收据不变；恢复用 `.venv/bin/python scripts/expert_gate_sources.py --fetch`，默认不带 `--fetch` 为离线核验，不执行上游代码。
