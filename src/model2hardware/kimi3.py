@@ -16,6 +16,8 @@ from model2hardware.contracts import (
     Tensor,
     WorkloadIR,
 )
+from model2hardware.conv_access import FORMULA_VERSION as CONV_FORMULA_VERSION
+from model2hardware.conv_conditions import verify_case_sources
 from model2hardware.devices import empty_catalog, recommend
 from model2hardware.kda_access import kda_access_regions
 from model2hardware.kimi3_ops import (
@@ -32,6 +34,8 @@ from model2hardware.resource_analysis import resource_analysis
 from model2hardware.resource_rules import OperatorSpec
 from model2hardware.runtime_layout import plan_kimi3_runtime
 from model2hardware.runtime_profile import (
+    CONV_SCOPE,
+    CONV_SPEC,
     INTEGRATION_SPEC,
     KDA_INTEGRATION_SCOPE,
     RuntimeBaseline,
@@ -359,6 +363,9 @@ def _build_kimi3_decode(
 ) -> Artifact:
     """Internal builder consuming one verified profile, never rereading its path."""
     scenario = _check_scenario(scenario, sources_root, runtime_profile=runtime_profile)
+    is_conv = runtime_profile is not None and runtime_profile.is_conv
+    if is_conv:
+        verify_case_sources(sources_root, manifest_path)
     sources = load_kimi3_sources(sources_root, manifest_path)
     if runtime_profile is not None:
         sources.snapshot.code_sources[0].files.extend(
@@ -383,8 +390,8 @@ def _build_kimi3_decode(
         graph.nodes[0].evidence.append(
             Evidence(
                 status="conditional",
-                reference=INTEGRATION_SPEC + "#实施顺序与后续关口",
-                explanation=KDA_INTEGRATION_SCOPE,
+                reference=CONV_SPEC if is_conv else INTEGRATION_SPEC + "#实施顺序与后续关口",
+                explanation=CONV_SCOPE if is_conv else KDA_INTEGRATION_SCOPE,
                 assumptions=[f"profile SHA-256={runtime_profile.sha256}；只选择静态分析条件。"],
             )
         )
@@ -489,7 +496,11 @@ def _build_kimi3_decode(
         raise ValueError("model analysis requires verified checkpoint metadata")
     bind_checkpoint(ir, config, sources.checkpoint, graph.runtime_urls)
     runtime_plan = plan_kimi3_runtime(
-        ir, config, graph.runtime_urls, configuration_selected=runtime_profile is not None
+        ir,
+        config,
+        graph.runtime_urls,
+        configuration_selected=runtime_profile is not None,
+        conv_configuration=is_conv,
     )
     scope_notes = (
         apply_kda_state_capacity(
@@ -521,7 +532,7 @@ def _build_kimi3_decode(
         ),
     )
     if runtime_profile is not None:
-        analysis.formula_version = KDA_FORMULA_VERSION
+        analysis.formula_version = CONV_FORMULA_VERSION if is_conv else KDA_FORMULA_VERSION
     return Artifact(
         schema_version="0.1.0-draft.1",
         contract_status="draft",

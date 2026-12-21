@@ -8,7 +8,7 @@ from math import prod
 from typing import Any
 
 from model2hardware.contracts import Evidence, KnownText, Metric, Shape, SourceFile, WorkloadIR
-from model2hardware.runtime_profile import APPROVED_SETTINGS, INTEGRATION_SPEC, RuntimeBaseline
+from model2hardware.runtime_profile import INTEGRATION_SPEC, RuntimeBaseline
 from model2hardware.snapshots import RUNTIME_KDA, RUNTIME_STATES
 
 FORMULA_VERSION = "m2-resource-2-kda-baseline"
@@ -25,16 +25,7 @@ def apply_kda_state_capacity(
     resident_extras: dict[str, set[str]],
 ) -> dict[str, str]:
     """Validate every target before mutating; return per-storage rollup scope notes."""
-    settings = dict(profile.settings)
-    if (
-        len(settings) != len(profile.settings)
-        or set(settings) != set(APPROVED_SETTINGS)
-        or any(
-            type(settings[key]) is not type(value) or settings[key] != value
-            for key, value in APPROVED_SETTINGS.items()
-        )
-    ):
-        raise ValueError("KDA state rules require the approved explicit profile")
+    profile.validate()
     linear = config["linear_attn_config"]
     h, d, w = linear["num_heads"], linear["head_dim"], linear["short_conv_kernel_size"]
     count, layers = config["num_hidden_layers"], linear["kda_layers"]
@@ -232,6 +223,8 @@ def apply_kda_state_capacity(
             clarify_node(
                 owner + ".input_cast",
                 "当前投影转 conv_state dtype；该格式待场景核验，不能默认 BF16",
-                "当前投影转 conv_state dtype；基线选择 BF16，实际物化仍待核验",
+                "BF16 投影与卷积状态同型，转换无独立副本"
+                if profile.is_conv
+                else "当前投影转 conv_state dtype；基线选择 BF16，实际物化仍待核验",
             )
     return {state[-1]: STATE_SCOPE for state in states}

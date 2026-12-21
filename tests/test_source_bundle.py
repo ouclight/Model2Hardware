@@ -221,6 +221,16 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
     reduction = {"runtimes/vllm/" + c21["commit"] + "/" + r["path"] for r in c21["files"]}
     c22 = json.loads((REPO / "evals/m2/native_boundary_sources.json").read_bytes())
     native = {"runtimes/vllm/" + c22["commit"] + "/" + r["path"] for r in c22["files"]}
+    f01_linear = json.loads((REPO / "evals/m2/linear_path_sources.json").read_bytes())
+    lowering = json.loads((REPO / "evals/m2/lowering_sources.json").read_bytes())
+    compiler = {"runtimes/vllm/" + lowering["commit"] + "/" + r["path"] for r in lowering["files"]}
+    linear = {
+        "runtimes/vllm/" + f01_linear["commit"] + "/" + r["path"] for r in f01_linear["files"]
+    }
+    f01_torch = json.loads((REPO / "evals/m2/torch_linear_sources.json").read_bytes())
+    torch = {
+        "runtimes/pytorch/" + f01_torch["commit"] + "/" + r["path"] for r in f01_torch["files"]
+    }
     assert (
         expected
         | extra
@@ -238,8 +248,11 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
         | prepare
         | reduction
         | native
+        | linear
+        | compiler
+        | torch
     ) == allowed
-    assert len(allowed) == 291
+    assert len(allowed) == 298
     # Text membership alone misses later wildcard rules overriding negations.
     actual = git_ignore_patterns(["sources/" + name for name in allowed])
     assert len(actual) == len(allowed)

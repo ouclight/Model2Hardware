@@ -5,11 +5,14 @@ import json
 from pathlib import Path
 
 from model2hardware.contracts import Evidence, KnownText, Scenario
+from model2hardware.conv_conditions import CASES, CASES_SHA256, case_definitions
 from model2hardware.runtime_profile import (
+    CONV_PLAN,
+    CONV_SCOPE,
+    CONV_SPEC,
     INTEGRATION_SPEC,
     KDA_ANALYSIS_PLAN,
     KDA_INTEGRATION_SCOPE,
-    PROFILE_ID,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -123,6 +126,7 @@ def _make_kimi3_decode_scenario(
 
 def _apply_profile(scenario: Scenario, profile: RuntimeBaseline) -> None:
     """Normalize only selected conditions, never infer tensor/storage precision."""
+    profile.validate()
     renames = {
         "mamba_cache_dtype": "kda_conv_state_dtype",
         "mamba_ssm_cache_dtype": "kda_recurrent_state_dtype",
@@ -147,7 +151,7 @@ def _apply_profile(scenario: Scenario, profile: RuntimeBaseline) -> None:
             normalized = KnownText(value=text, reason=None)
         scenario.formats_and_conditions[key] = normalized
     for name, value in {
-        "runtime_profile": PROFILE_ID,
+        "runtime_profile": profile.profile_id,
         "runtime_profile_sha256": profile.sha256,
         "runtime_profile_model_commit": MODEL_COMMIT,
         "runtime_profile_runtime_commit": RUNTIME_COMMIT,
@@ -162,12 +166,33 @@ def _apply_profile(scenario: Scenario, profile: RuntimeBaseline) -> None:
             "分别查看 kda_conv_state_dtype 和 kda_recurrent_state_dtype。"
         ),
     )
+    if profile.is_conv:
+        cases = case_definitions()
+        scenario.analysis_plan = CONV_PLAN
+        scenario.formats_and_conditions["case_manifest_sha256"] = KnownText(
+            value=CASES_SHA256, reason=None
+        )
+        scenario.evidence.append(
+            Evidence(
+                status="conditional",
+                reference=CONV_SPEC,
+                explanation=f"{CONV_SCOPE} profile={profile.profile_id} SHA-256={profile.sha256}",
+                assumptions=[
+                    f"{CASES} SHA-256={CASES_SHA256}",
+                    f"PyTorch {cases['torch_version']} commit={cases['torch_commit']}",
+                    *cases["activation_conditions"],
+                    *cases["index_conditions"],
+                ],
+            )
+        )
+        return
     scenario.analysis_plan = KDA_ANALYSIS_PLAN
     scenario.evidence.append(
         Evidence(
             status="conditional",
             reference=INTEGRATION_SPEC + "#profile-输入与场景条件",
-            explanation=f"显式采纳 R01～R13；profile={PROFILE_ID}；SHA-256={profile.sha256}。",
+            explanation=f"显式采纳 R01～R13；profile={profile.profile_id}；"
+            f"SHA-256={profile.sha256}。",
             assumptions=[
                 f"固定模型 commit={MODEL_COMMIT}；vLLM v0.34.0 commit={RUNTIME_COMMIT}。",
                 "单请求单步非投机 Decode、TP=1、有效正状态槽；不是完整部署配置。",

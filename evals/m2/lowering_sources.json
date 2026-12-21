@@ -1,0 +1,30 @@
+{
+  "collected_on": "2026-12-21",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 5080,
+      "git_blob_sha1": "f40d23ac473c2e1251e9acbc2c8cb086d4995065",
+      "path": "vllm/compilation/passes/ir/lowering_pass.py",
+      "sha256": "822dc751121c093607682be820324af0a3795ea23d8fb73d4eba5778b252eead",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/compilation/passes/ir/lowering_pass.py"
+    },
+    {
+      "bytes": 11697,
+      "git_blob_sha1": "b246f53c60d90bed8b166769fb326c74e51b337b",
+      "path": "vllm/compilation/passes/pass_manager.py",
+      "sha256": "db4304e0f9725ec35797f8a2284f6a0c2445d13243df1550e13c11fcb0b9866e",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/compilation/passes/pass_manager.py"
+    }
+  ],
+  "license": "Apache-2.0; repository LICENSE covers dependency declarations",
+  "purpose": "f01_lowering_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

@@ -6,6 +6,13 @@
 !/.gitignore
 !/README.md
 
+# F01 ordinary CUDA plans and pinned PyTorch native linear evidence.
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/requirements/cuda.txt
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/LICENSE
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/torch/nn/functional.py
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/Linear.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/LinearAlgebra.cpp
+
 # C22 pinned native sum/binding under repository LICENSE; MXFP8 SPDX retained.
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/moe_align_sum_kernels.cu
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/torch_bindings.cpp
@@ -316,3 +323,5 @@
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/experts/fused_humming_moe.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/expert_substitution.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/experts/deep_gemm_moe.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/compilation/passes/ir/lowering_pass.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/compilation/passes/pass_manager.py

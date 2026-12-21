@@ -221,3 +221,9 @@ git diff --cached --check
 ## C18 补充来源
 
 `evals/m2/expert_gate_sources.json` 登记 expert_substitution 与 deep_gemm_moe 两份固定 Apache-2.0 源码和复用 LICENSE，共 3 项。原 zip/收据不变；恢复用 `.venv/bin/python scripts/expert_gate_sources.py --fetch`，默认不带 `--fetch` 为离线核验，不执行上游代码。
+
+## F01 普通线性来源补充
+
+第四批还需运行 `.venv/bin/python -m model2hardware.linear_path_sources --lowering` 离线验证编译 pass。若缺文件则追加 `--fetch`。固定收据 `evals/m2/lowering_sources.json` 复用同一 vLLM LICENSE，并记录两份源码的 Git blob 与 SHA-256。逐层类型表使用 C5 显式运行计划的 JSON，命令见 [M2 第四批](M2_MODEL_ANALYSIS_SPEC.md)。无需安装或执行 vLLM 和 PyTorch。
+
+本批无需安装目标 PyTorch。恢复既有来源后，依次运行 `.venv/bin/python -m model2hardware.linear_path_sources` 和 `.venv/bin/python -m model2hardware.torch_linear_sources` 做离线校验；缺少清单文件时显式加 `--fetch`。两份收据位于 `evals/m2/`，分别固定 vLLM 与 PyTorch commit，保留各自许可证。分析入口与局限见 [M2 规格](M2_MODEL_ANALYSIS_SPEC.md) 的 F01 第二批；不改环境锁文件或旧来源包。

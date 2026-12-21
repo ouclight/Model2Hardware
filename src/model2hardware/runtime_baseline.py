@@ -47,6 +47,8 @@ def audit_kimi3_baseline(
 ) -> dict[str, Any]:
     """Read-only audit: recheck evidence/scenario and bind finite payloads to existing IDs."""
     profile = load_runtime_baseline(profile_path)
+    if profile.is_conv:
+        raise ValueError("C4 audit requires the original KDA baseline")
     sources = load_kimi3_sources(sources_root, manifest_path)
     additional = load_kimi3_runtime_baseline_evidence(sources_root, manifest_path)
     if artifact.purpose != "model_analysis" or artifact.snapshot != sources.snapshot:

@@ -11,6 +11,14 @@ from model2hardware.source_ids import MODEL_COMMIT, RUNTIME_COMMIT
 PROFILE_ID = "kimi3.decode.unsharded.bf16_kda_fp32.v1"
 DEFAULT_PROFILE = Path("evals/m2/kimi3_runtime_baseline.json")
 KDA_ANALYSIS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_baseline_v1"
+CONV_PROFILE_ID = "kimi3.decode.unsharded.kda_conv.v2"
+CONV_PROFILE = Path("evals/m2/kimi3_runtime_conv.json")
+CONV_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_v2"
+CONV_SPEC = "docs/M2_F02_CONVOLUTION_SPEC.md"
+CONV_SCOPE = (
+    "F02-B 在 eager Marlin 跨层条件与 INT32 decode_conv_indices 假设下核算卷积及递推边界。"
+    "raw_g、raw_beta、递推输出、完整池、临时峰值及总流量未知。"
+)
 INTEGRATION_SPEC = "docs/M2_RUNTIME_INTEGRATION_SPEC.md"
 KDA_INTEGRATION_SCOPE = (
     "RI 已接入 KDA 状态有效容量小计、指定条件零副本及 packed recurrence 融合边界逻辑访问；"
@@ -57,6 +65,24 @@ APPROVED_SETTINGS: dict[str, str | int | bool | None] = {
     "state_pool_slots": None,
     "state_index_dtype": None,
 }
+CONV_SETTINGS = {
+    **APPROVED_SETTINGS,
+    "moe_backend": "marlin",
+    "state_index_dtype": "int32",
+    "activation_case": "k3_f01_eager_marlin_v1",
+    "index_case": "v1_gpu_non_align_decode_v1",
+}
+
+
+def _validate_settings(profile_id: str, settings: Any) -> None:
+    if profile_id not in (PROFILE_ID, CONV_PROFILE_ID):
+        raise ValueError("runtime baseline identity is not approved")
+    expected = CONV_SETTINGS if profile_id == CONV_PROFILE_ID else APPROVED_SETTINGS
+    if not isinstance(settings, dict) or set(settings) != set(expected):
+        raise ValueError("runtime baseline requires exactly the approved settings")
+    for name, value in expected.items():
+        if type(settings[name]) is not type(value) or settings[name] != value:
+            raise ValueError(f"runtime baseline setting differs from approved value: {name}")
 
 
 @dataclass(frozen=True)
@@ -65,10 +91,21 @@ class RuntimeBaseline:
 
     sha256: str
     settings: tuple[tuple[str, str | int | bool | None], ...]
+    profile_id: str = PROFILE_ID
+
+    @property
+    def is_conv(self) -> bool:
+        return self.profile_id == CONV_PROFILE_ID
+
+    def validate(self) -> None:
+        settings = dict(self.settings)
+        if len(settings) != len(self.settings):
+            raise ValueError("duplicate settings in approved profile")
+        _validate_settings(self.profile_id, settings)
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "profile_id": PROFILE_ID,
+            "profile_id": self.profile_id,
             "model_commit": MODEL_COMMIT,
             "runtime_commit": RUNTIME_COMMIT,
             "settings": dict(self.settings),
@@ -90,16 +127,13 @@ def load_runtime_baseline(path: Path = DEFAULT_PROFILE) -> RuntimeBaseline:
     }:
         raise ValueError("invalid runtime baseline fields")
     for name, expected in (
-        ("profile_id", PROFILE_ID),
         ("model_commit", MODEL_COMMIT),
         ("runtime_commit", RUNTIME_COMMIT),
     ):
         if supplied[name] != expected:
             raise ValueError("runtime baseline identity is not approved")
     settings = supplied["settings"]
-    if not isinstance(settings, dict) or set(settings) != set(APPROVED_SETTINGS):
-        raise ValueError("runtime baseline requires exactly the approved settings")
-    for name, value in APPROVED_SETTINGS.items():
-        if type(settings[name]) is not type(value) or settings[name] != value:
-            raise ValueError(f"runtime baseline setting differs from approved value: {name}")
-    return RuntimeBaseline(hashlib.sha256(raw).hexdigest(), tuple(sorted(settings.items())))
+    _validate_settings(supplied["profile_id"], settings)
+    return RuntimeBaseline(
+        hashlib.sha256(raw).hexdigest(), tuple(sorted(settings.items())), supplied["profile_id"]
+    )

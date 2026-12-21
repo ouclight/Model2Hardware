@@ -27,10 +27,11 @@ def check_arrows(page):
     return page.evaluate("""() => {
       const graph = document.getElementById('graph');
       const cards = new Map(Array.from(graph.querySelectorAll('g[data-node-id]'), g =>
-        [g.getAttribute('data-node-id'), g.querySelector('rect').getBBox()]));
+        [g.getAttribute('data-node-id'), (g.querySelector('.node-card') ||
+          g.querySelector('rect')).getBBox()]));
       const counts = {data: 0, control: 0, internal: 0, boundary: 0};
       const check = (ok, message) => {if (!ok) throw new Error(message);};
-      for (const line of graph.querySelectorAll('line')) {
+      for (const line of graph.querySelectorAll('line, path.edge')) {
         const edge = JSON.parse(line.querySelector('title').textContent);
         const markerId = 'm3-arrow-' + edge.kind;
         const marker = document.getElementById(markerId);
@@ -43,6 +44,20 @@ def check_arrows(page):
         check((getComputedStyle(line).strokeDasharray !== 'none') === (edge.kind === 'control'),
           'wrong data/control line style');
         const a = cards.get(edge.before), b = cards.get(edge.after);
+        if (line.matches('path.edge')) {
+          const length = line.getTotalLength();
+          const first = line.getPointAtLength(0), last = line.getPointAtLength(length);
+          const near = (p,x,y) => Math.hypot(p.x-x,p.y-y) < 0.5;
+          check(length > 0, 'empty routed edge');
+          check(a ? near(first,a.x+a.width/2,a.y+a.height) : near(first,20,30),
+            'wrong source port');
+          check(b ? near(last,b.x+b.width/2,b.y) : near(last,20,graph.viewBox.baseVal.height-30),
+            'wrong destination port');
+          check(line.getPointAtLength(length-1).y < last.y, 'wrong arrow direction');
+          counts[edge.kind] += 1;
+          counts[a && b ? 'internal' : 'boundary'] += 1;
+          continue;
+        }
         const start = a ? {x: a.x + a.width / 2, y: a.y + a.height / 2} : {x: 20, y: 30};
         const end = b ? {x: b.x + b.width / 2, y: b.y + b.height / 2} :
           {x: 20, y: graph.viewBox.baseVal.height - 30};
@@ -175,7 +190,7 @@ def main():
                         arg=key,
                         timeout=30000,
                     )
-                boxes = page.locator("#graph rect").count()
+                boxes = page.locator("#graph g[data-node-id]").count()
                 assert boxes <= 200
                 visits.append(
                     {
