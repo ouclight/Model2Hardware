@@ -1,0 +1,38 @@
+{
+  "collected_on": "2026-12-14",
+  "commit": "2b3ec34829036a65cd9d1398ea72a0167dc37470",
+  "files": [
+    {
+      "bytes": 3464,
+      "git_blob_sha1": "c23172f7aff0254e4f0f163fb2e6e355cbaec5f4",
+      "path": "LICENSE",
+      "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/LICENSE"
+    },
+    {
+      "bytes": 278980,
+      "git_blob_sha1": "4f2de23fa56294c5071c557012bf7f71f1f1494b",
+      "path": "torch/nn/functional.py",
+      "sha256": "95ff403085bb179477a01df63acfddf59dfac0fb58829e99a9c8b5c2fe98899b",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/torch/nn/functional.py"
+    },
+    {
+      "bytes": 36572,
+      "git_blob_sha1": "8cc5933a4513c69e55645718d690b0e69cfaeac7",
+      "path": "aten/src/ATen/native/Linear.cpp",
+      "sha256": "058ab13f74be76822d4e35cd5bede7f30c6623ee2d10807efdad372c4ad3c9dd",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/Linear.cpp"
+    },
+    {
+      "bytes": 145349,
+      "git_blob_sha1": "8e63501579726ee96fb4bba5fa8bb614808d5936",
+      "path": "aten/src/ATen/native/LinearAlgebra.cpp",
+      "sha256": "4e0aba405480edfa23226193a7e7ba9c980fbfb070841b713d1b1d7496664fbb",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/LinearAlgebra.cpp"
+    }
+  ],
+  "license": "PyTorch repository LICENSE retained",
+  "purpose": "f01_torch_linear_sources",
+  "tag_url": "https://api.github.com/repos/pytorch/pytorch/git/ref/tags/v2.14.0",
+  "version": "2.14.0"
+}

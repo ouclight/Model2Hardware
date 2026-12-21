@@ -1,0 +1,37 @@
+{
+  "collected_on": "2026-12-14",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 1099,
+      "git_blob_sha1": "7953500e0488cc1e76f073ae8a65a9d6d5beed3d",
+      "path": "requirements/cuda.txt",
+      "sha256": "915e0cf85f2cf3a50e96bf546be5a98725706744c7390a40f7bccddbd849f497",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/requirements/cuda.txt"
+    },
+    {
+      "bytes": 3331,
+      "git_blob_sha1": "56c809f305c1e2070fe7cdf5d22f48f36596ebf0",
+      "path": "requirements/common.txt",
+      "sha256": "e48bf5ea97fca6aa19fd2b0f6daef73ba10534c3dbd22c028612e3f9301da0be",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/requirements/common.txt"
+    },
+    {
+      "bytes": 3207,
+      "git_blob_sha1": "d0a51b70a9cc6a14b8b5ba4301358e7a89fd5ba7",
+      "path": "vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm_plans.py",
+      "sha256": "df367c07867085eb7e9ad5665c911a5ba01f69ccdf264c62e9002b78f15b7afb",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm_plans.py"
+    }
+  ],
+  "license": "Apache-2.0; repository LICENSE covers dependency declarations",
+  "purpose": "f01_linear_path_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

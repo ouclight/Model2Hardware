@@ -1,5 +1,21 @@
 # AGENTS.md
 
+- 2026-12-21 F02-C 自动化验收通过，待用户人工审阅 `outputs/m2f02/acceptance/report/report.html`，SHA-256 `f1ac946d31117dee5251fcfcadc1a60c32440b7192ea656e6d6b15575bfabeee`。见 `docs/M2_F02_CONVOLUTION_SPEC.md` 第 8 节。不要自动替换 previews、继承旧签核或关闭 F02/M2。
+
+- 2026-12-21 F02-B 已接入 v2 专用 `m2-resource-3-kda-conv`，见 `docs/M2_F02_CONVOLUTION_SPEC.md` 第 7 节。产物 `outputs/m2f02/regions/`，旧配置批保留。69 层卷积分别与递推配对，product 权重替换一次，历史写回在同级，索引每次调用各读一次。根逻辑读写已知小计 503663016 / 454459392 B，完整值仍未知。下一步为 F02-C 独立验收，使用新目录，不继承 RI-A12 人工审阅，不自动刷新预览。
+
+- 2026-12-21 用户整组采纳 F02-D01～D05，见 `docs/M2_F02_CONVOLUTION_SPEC.md`。F02-A 显式 `--runtime-profile evals/m2/kimi3_runtime_conv.json` 选用独立 v2 计划，案例定义与收据摘要在 `evals/m2/kimi3_conv_conditions.json`。产物 `outputs/m2f02/configuration/` 仅配置接入，沿用 C5 公式，尚无新增计费。默认与 C5 不迁移。F02-B 再核验逐层前提、替换旧 product、覆盖 sibling 写回和递推交界，启用新规则版本。F02-C 单独验收，不自动刷新预览。
+
+- F01 第四批（2026-12-21）已完成逐层条件类型表，入口 `scripts/audit_kimi3_f01.py`，正式结果 `outputs/m2f01/table/verified/`。仅在普通 eager、Marlin W4A16、NoDPEP Standard 等整组条件下，92 个 MoE delta 可接续到 AttnRes，参数存储类型条件覆盖 187/187。旧基线仍为 95/187，未选择后端、未修改产品。编译替换证据只到 IR 实现，不能套用到最终执行。F02 先评审条件与唯一计费，F05 核验专家权重重排。来源白名单 298 项，新增收据 `evals/m2/lowering_sources.json`。见 M2 SPEC 第四批。
+
+- F01 第三批（2026-12-15）：`norm_path_analysis.py` / `scripts/audit_kimi3_norm_path.py` 收敛 eager native/vllm_c 的共同输入类型输出契约，保留 OINK 可达、编译或执行方式未知时的未知值。fake 默认 native 与实际分派分离，不作为编译输出证明。复用已有来源，报告在 `outputs/m2f01/norm_path/final/`；不选择 provider、不改产品/UI/旧报告，F01/M2 未关闭。后续实际 lowering 与必要专家准入仍待核验。
+
+- F01 第二批（2026-12-14）：`linear_path_analysis.py` / `scripts/audit_kimi3_linear_path.py` 核验普通 latent 两种形状均不命中固定 skinny 表；普通 CUDA auto/非 batch-invariant/无覆盖时走 F.linear。固定 vLLM 声明 torch 2.14.0，固定 PyTorch commit 的二维无 bias 原生 linear→matmul→mm 输出沿输入类型；BF16 是有条件存储结论，不是累加精度或编译路径证明。来源白名单 296 项，新增独立 vLLM/PyTorch 收据，保留各自许可证。正式产物 `outputs/m2f01/ordinary_linear/final/`，旧首批兼容；实际编译/Norm/专家准入仍待查，不关闭 F01/M2、不改产品或 UI。
+
+- F01 首批（2026-12-14）`precision_chain.py` / `scripts/audit_kimi3_precision_chain.py` 将既有证据组合为 18 个未选择的类型链案例，正式产物 `outputs/m2f01/verified/`。显式拒绝 batch-invariant+Marlin、Standard prepare+BatchedHumming；HummingIndexed+native/vllm_c 只有前提下的存储类型链，不证明实际准入。普通 CUDA/F.linear、外部依赖和实际 provider 仍待核验，F01 未关闭，92 个默认输出仍未知；不改产品数值/配置/UI/历史产物。下一步范围见 M2 SPEC 的 F01 小节。
+
+- 2026-12-14 用户采纳 M2 按产品缺口收尾的建议，当前工作入口为 `docs/M2_MODEL_ANALYSIS_SPEC.md` 的“M2 收尾执行清单”，F01～F09 分别追踪证据、产品接入和验收。下一批先做 F01 的 MoE/跨层类型最小相容条件链，并准备 F02 卷积接入规格；不继续无边界枚举后端，不把案例 selected=false 改为已选。清单整理不修改产品数值或接口、不关闭 Q01～Q05/M2；额外条件与契约仍须评审。
+
 - C22（2026-12-14）`native_boundary_analysis.py` / `scripts/audit_kimi3_native_boundary.py`，产物 `outputs/m2c22/final/`。有效匹配类型的 CUDA sum 模板 FP32 累加再转 scalar_t；输出 dtype 匹配是前提，不是显式检查。本地二维非 swizzled MXFP8 输出 FP8 e4m3fn/uint8 UE8M0，外部 FlashInfer/XPU 仍未知。新增 3 份固定源码及复用 LICENSE，收据 `native_boundary_sources.json` 共 4 项，白名单 291；CUDA/binding 无文件 SPDX，单独依据仓库 Apache-2.0 LICENSE，通用校验不放宽。恢复 `scripts/native_boundary_sources.py`。不改产品/UI/旧报告，92 个默认 MoE 输出未知；下一步外部依赖及实际 latent provider，不关闭 M2。
 
 - C21（2026-12-14）`reduction_analysis.py` / `scripts/audit_kimi3_reduction.py`，独立产物 `outputs/m2c21/final/`。NoOP 不等于零复制，Contiguous/native sum 累加仍未知；量化别名、委托与拒绝分支分开。runner 的 latent 早期归约/变换/共享合并顺序已追踪，实际 GEMM/Norm dtype 不补全。新增 2 份固定 Apache-2.0 源码及 LICENSE 复用，收据 `reduction_sources.json` 共 3 项，白名单 288；恢复 `scripts/reduction_sources.py`。不改产品/UI/历史报告，默认 92 个 MoE 输出未知。下一步底层归约/量化输出、Humming 外部依赖及实际 latent provider，不关闭 M2。

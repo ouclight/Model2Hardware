@@ -1,0 +1,45 @@
+{
+  "profile_id": "kimi3.decode.unsharded.kda_conv.v2",
+  "base_profile_sha256": "1386741701a3c7b77e395865516061a22e18584ef4c8480fc1b7491a00b5d4ff",
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "torch_version": "2.14.0",
+  "torch_commit": "2b3ec34829036a65cd9d1398ea72a0167dc37470",
+  "activation_case": "k3_f01_eager_marlin_v1",
+  "index_case": "v1_gpu_non_align_decode_v1",
+  "activation_conditions": [
+    "CUDA SM100 family, eager, ordinary CUDA auto linear, no batch invariance",
+    "Stock forward, token IDs, BF16 loader, normalized MXFP4, no online quantization, autocast, adapters, plugin or custom dispatch",
+    "No specialized decode, auxiliary capture, residual shortcut or compiled replacement",
+    "Native or vllm_c RMSNorm, no OINK or priority overrides",
+    "Non-MegaMoE MarlinExperts MXFP4 W4A16 SiTU, local NoDPEP Standard, no all2all, FI NVLink or passthrough",
+    "Contiguous repacked weights, valid scales and matching GEMM destinations, successful ordinary calls",
+    "FP32 top-k weights, no input weighting, LoRA, post-GEMM hooks or deferred finalize",
+    "F01 producer evidence for 92 deltas and 187 AttnRes calls plus C8 projection evidence for 69 KDA layers required before resource promotion"
+  ],
+  "index_conditions": [
+    "V1 GPU runner, PCP=1, ordinary pure non-speculative non-align Decode",
+    "Valid positive active slot, no mixed batch, recovery or replay",
+    "INT32 only for decode_conv_indices at convolution and packed recurrence boundaries"
+  ],
+  "receipts": {
+    "evals/m2/activation_sources.json": "952fb86d60ac015a7068f18e938f33c0de98a84e88611a53fbffb8ab1701346a",
+    "evals/m2/attnres_sources.json": "949ad1d89b5fe487bc56436c0cb70312d54971e727093eac5fba12b4e2648c34",
+    "evals/m2/dispatch_sources.json": "a96521b337cd9896d5fedbc5c0e20b34fc9148db2f5adb61c7b208a3720c43d0",
+    "evals/m2/expert_gate_sources.json": "2ea9b3b15de1f1987602a0b796fa3649607ee031b93b88ef3e3cf9ba04194ad8",
+    "evals/m2/expert_sources.json": "c75c411681574b9bd05d35ba8ff735977cc5efd80b4616f9a694d679adbb27a1",
+    "evals/m2/kda_producer_sources.json": "b5ff229708c860d5faa53b1fdd241589eb987e8316146f0e1ce06bf1aa744045",
+    "evals/m2/linear_path_sources.json": "84ab3de298c043515061a301c059fa1d9deaf6d885386ea773b9844d91254198",
+    "evals/m2/loading_sources.json": "9c4b1bc493acb6e4aa5490bbc8efd193c11b81aa61dffa4d5ba1cbb11433810d",
+    "evals/m2/lowering_sources.json": "2d412eadd6e5271fba3fd84ec6059b06500218f3822485f9128ea4db4d76938f",
+    "evals/m2/mlp_sources.json": "146b57790e648c599dff3ed0422d9b004b092e975c937da8f0e9cc1064666a25",
+    "evals/m2/native_boundary_sources.json": "589f7aa0c05c055ef3fccb17494dfb792d5b4e445b8717901e91565337cf7a2f",
+    "evals/m2/prepare_finalize_sources.json": "ad67c06df1cea493e7060d7bac122379467f7f0b4e861dca6a638b6ec36f1d0b",
+    "evals/m2/reduction_sources.json": "1bf01ce8eb99ab50c6edb725e622ed43d3ed3c108171403362793b24bdb25576",
+    "evals/m2/remaining_expert_sources.json": "27c0031ab4d1d22f30dd915586b58eb23efc9708f2b3d5a83cf865816d6ce424",
+    "evals/m2/router_sources.json": "0518b7b575b7dad8f830857919f80f7558d83e4db4991fd8b09f9383780bd403",
+    "evals/m2/tail_sources.json": "f9b7d39a036a3b010a551453efe96a97125b73a58ad241cf08892d4b86b8f618",
+    "evals/m2/torch_linear_sources.json": "b1a217fb7905eb7f0764d77b167b1a59ccf5205796f13701138447140601d79e",
+    "evals/m2/trtllm_sources.json": "94346766fa13a46292b10e19e7a88c3c7f054604021f49c821a4b2332db58275"
+  }
+}

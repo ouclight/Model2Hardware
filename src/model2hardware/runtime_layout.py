@@ -102,6 +102,7 @@ def plan_kimi3_runtime(
     runtime_urls: dict[str, str],
     *,
     configuration_selected: bool = False,
+    conv_configuration: bool = False,
 ) -> RuntimePlan:
     """Attach evidence, retain conditional copies, and register only justified plans."""
     # Capacity rules are applied separately after this plan; accesses stay conservative.
@@ -259,7 +260,9 @@ def plan_kimi3_runtime(
                 "窗口/SiLU 内部量不各自收费。"
                 "融合 CUDA/FlashInfer 路径不经过该独立卷积输出，不能跨分支假定相同物化。",
                 (
-                    "Decode=triton、conv=BF16、有效正 slot 已选择；激活格式/转换物化仍待核验"
+                    "BF16 投影与状态同型，转换不复制；packed 输出为 BF16"
+                    if conv_configuration
+                    else "Decode=triton、conv=BF16、有效正 slot 已选择；激活格式/转换物化仍待核验"
                     if configuration_selected
                     else "具体 decode backend、激活/conv dtype、有效 slot 未指定"
                 ),
@@ -340,7 +343,9 @@ def plan_kimi3_runtime(
                 "MegaMoE/其他后端的路由、专家 packed/scale "
                 "重排、padding 和合并不同；不能将动态 gather 看作全 bank 复制。",
                 (
-                    "TP=1、EP=false 和专家量化条件已选择；MoE backend/融合与分发布局待核验"
+                    "F02 显式假设 Marlin，专家重排和分发布局仍待核验"
+                    if conv_configuration
+                    else "TP=1、EP=false 和专家量化条件已选择；MoE backend/融合与分发布局待核验"
                     if configuration_selected
                     else "moe_backend、EP/TP、量化方法、融合/分发实现未指定"
                 ),

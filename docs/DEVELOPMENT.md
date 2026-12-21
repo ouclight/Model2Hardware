@@ -160,6 +160,17 @@ JSON 包含完整已生成的层级、Tensor、状态、来源与缺口；CSV �
 
 数学路径与首批资源核算不等于 B/C 全量验收；尚未完成全部工作量/容量/逻辑流量，没有可视化页面、物理 HBM 带宽或预测时延。`validate` 的 `valid` 仍只表示结构校验通过。
 
+## F02-B 显式卷积配置与区域计费
+
+先按复现文档恢复 M0 和补充来源，保留仓库中的 `evals/m2/` 收据及条件清单。从仓库根目录执行：
+
+```bash
+.venv/bin/model2hardware scenario --target-tokens-per-second 20 --runtime-profile evals/m2/kimi3_runtime_conv.json --output outputs/m2f02/regions/scenario.json
+.venv/bin/model2hardware build-kimi3 --target-tokens-per-second 20 --runtime-profile evals/m2/kimi3_runtime_conv.json --output outputs/m2f02/regions/kimi3_decode.json --nodes-csv outputs/m2f02/regions/kimi3_decode.nodes.csv
+```
+
+新配置在固定 eager Marlin 和 INT32 索引条件下启用 `m2-resource-3-kda-conv`。用 `scenario.analysis_plan` 区分计划，用 `analysis.formula_version` 区分计费版本。原 C5 继续使用下文的 `kimi3_runtime_baseline.json`。保留 F02-A 的历史目录 `outputs/m2f02/configuration/`，避免覆盖不同版本的结果。详见 [F02 规格](M2_F02_CONVOLUTION_SPEC.md)。
+
 ## 已采纳运行时基线的独立核验
 
 R01～R13 已确认，profile 位于 `evals/m2/kimi3_runtime_baseline.json`。它固定两类 KDA 状态精度、后端、并行及缓存条件，并显式保留未核验项。它不是产品 Scenario 或可直接启动 vLLM 的配置；C4 独立审计继续使用它，产品入口现在也可显式选择它，见下节。

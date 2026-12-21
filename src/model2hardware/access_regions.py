@@ -76,6 +76,7 @@ class VerifiedAccessRegion:
     source_sha256: str
     source_symbol: str
     parameter_evidence: tuple[str, ...] = ()
+    kind: Literal["recurrence", "convolution", "paired_recurrence"] = "recurrence"
 
 
 def _metric(region: VerifiedAccessRegion, owner: str, direction: str) -> Metric:
@@ -102,7 +103,9 @@ def _metric(region: VerifiedAccessRegion, owner: str, direction: str) -> Metric:
         status="incomplete" if unknown else "known",
         reason=note + " 存在未知边界；小计不是完整总量。" if unknown else None,
         known_subtotal=subtotal if unknown else None,
-        formula_ref=REGION_SPEC,
+        formula_ref=REGION_SPEC
+        if region.kind == "recurrence"
+        else "docs/M2_F02_CONVOLUTION_SPEC.md#3-区域与唯一归属",
         evidence=Evidence(
             status="conditional",
             reference=region.source_url,
@@ -141,7 +144,12 @@ def compile_regions(
     covered: set[str] = set()
     removed: set[str] = set()
     metrics: dict[str, tuple[Metric, Metric]] = {}
+    if any(r.kind != "recurrence" for r in regions):
+        from model2hardware.conv_access import check_pairs
+
+        check_pairs(regions, plans, nodes, tensors, storages, inputs)
     for region in regions:
+        conv = region.kind == "convolution"
         members = {m.id for m in region.members}
         if (
             not members
@@ -191,6 +199,14 @@ def compile_regions(
             if any(c not in members for c in tensors[tid].consumers)
             or tensors[tid].role in {"output", "state_output"}
         }
+        if conv:
+            # The semantic control edge is required by the member manifest.
+            # Its actual runtime payload is the one state_indices entry below.
+            metadata = region.root.rsplit(".layer.", 1)[0] + ".metadata.addressing.out"
+            control = (region.root + ".window", metadata)
+            if control not in external_reads:
+                raise ValueError("missing convolution addressing dependency")
+            external_reads.remove(control)
         mapped: dict[str, set[tuple[str, str]]] = {"read": set(), "write": set()}
         spans: dict[tuple[str, str], list[tuple[int, int]]] = {}
         runtime_only = []
@@ -221,12 +237,18 @@ def compile_regions(
         if (
             len(state_accesses) != 2
             or {a.direction for a in state_accesses} != {"read", "write"}
-            or any(a.element_bytes != 4 or a.tensor_id is None for a in state_accesses)
+            or any(
+                a.element_bytes != (2 if conv else 4) or a.tensor_id is None for a in state_accesses
+            )
         ):
-            raise ValueError("invalid FP32 state boundary")
+            raise ValueError(
+                "invalid BF16 state boundary" if conv else "invalid FP32 state boundary"
+            )
         state_tensors = [tensors[a.tensor_id] for a in state_accesses if a.tensor_id is not None]
         before, after = state_tensors
         expected_sid = region.root.removesuffix(".recurrence") + ".recurrent.storage"
+        if conv:
+            expected_sid = region.root.removesuffix(".convolution") + ".conv_history.storage"
         if (
             before.storage_id != expected_sid
             or after.storage_id != expected_sid
@@ -234,13 +256,14 @@ def compile_regions(
             or {t.role for t in state_tensors} != {"state_input", "state_output"}
             or before.shape.value != after.shape.value
             or before.stored_shape.value != after.stored_shape.value
-            or any(t.storage_dtype.value != "FP32" for t in state_tensors)
+            or any(t.storage_dtype.value != ("BF16" if conv else "FP32") for t in state_tensors)
         ):
             raise ValueError("fused state shape/alias/format conflict")
         if (
             len(runtime_only) != 1
             or runtime_only[0].buffer != "state_indices"
-            or runtime_only[0].owner != region.root + ".state_float"
+            or runtime_only[0].owner != region.root + (".window" if conv else ".state_float")
+            or (region.kind != "recurrence" and runtime_only[0].element_bytes != 4)
             or runtime_only[0].direction != "read"
             or runtime_only[0].start != 0
             or runtime_only[0].elements != 1
@@ -254,7 +277,12 @@ def compile_regions(
                 expected_start = end
         replacements = set(region.replaced_plan_ids)
         if (
-            replacements != {region.root + ".a_exp", region.root + ".gate_bias"}
+            replacements
+            != (
+                {region.root + ".product"}
+                if conv
+                else {region.root + ".a_exp", region.root + ".gate_bias"}
+            )
             or len(replacements) != len(region.replaced_plan_ids)
             or set(plans) & members != replacements
         ):

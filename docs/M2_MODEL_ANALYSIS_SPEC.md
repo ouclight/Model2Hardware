@@ -1,5 +1,144 @@
 # M2 KIMI 3 Decode 模型分析实施规格
 
+## M2 收尾执行清单（2026-12-14）
+
+用户已采纳按产品缺口推进的建议。本节是 C22 之后的工作入口，历史批次记录保留原状；采纳实施顺序不代表技术关口已通过，也不授权新增后端选择或接口变更。当前 A 已实现，B/C 部分完成；C5 首批 KDA 产品接入已验收，C6～C22 主要是独立证据审计，不能直接累加到产品指标。
+
+本清单为文档级工作项，不新增 schema 状态。每项分别记录证据、产品接入、验收三个环节；“部分证据”不等于“已具备接入条件”。以下编号不表示独立开发轮数，也不据此估算完成百分比。
+
+### 剩余项与关闭标准
+
+| ID / 优先级 | 范围与现有依据 | 当前阶段与缺口 | 关闭标准 / 交付物 |
+| --- | --- | --- | --- |
+| M2-F01 / P0 | MoE 与跨层精度；C8～C22，Q02/Q04/Q05 | 已完成单条相容路径的条件类型表，待评审接入条件。该案例 AttnRes 参数存储类型 187/187，原基线仍为 95/187，92 个 MoE 输出未知 | 在同一组相容条件下建立输入→down→专家 prepare/compute/finalize→Norm/up→shared+routed→AttnRes 的生产端类型表，区分存储/计算/累加；记录必要依赖版本与未覆盖分支，独立测试输入前提和冲突条件。形成可接入结论，不能仅复用消费者 BF16 指针或 checkpoint 类型 |
+| M2-F02 / P0 | KDA 卷积与索引产品接入，依据 C6～C9、F01 | F02-A/B 已接入，F02-C 自动化验收通过 | [离线报告待独立人工审阅](M2_F02_CONVOLUTION_SPEC.md#人工审阅入口) |
+| M2-F03 / P1 | MLA 主路径；B、C2/C3/C9，Q01/Q03/Q05 | 部分证据；具体 attention backend、query/cache 转换、分页布局、scratch 及加载期视图/副本未完整闭合 | 核验固定 selector 与候选实现对真实 shape/dtype 的适用性，给出相容路径及选择建议；建立 cache 插入/读取和投影视图的计数、容量与访问计划，区分加载期与每 token 工作，接入并独立对账 |
+| M2-F04 / P1 | Norm、路由与输出语义；B、C9/C10/C17，Q04 | 部分证据；外部 `FusedRMSNormGated` eps、路由极值/tie、logits 转型/后处理等仍有缺口 | 对固定 Decode/greedy 边界建立公式、类型、数据移动与独立 golden；覆盖边界值，固定必要依赖来源；不能从 HF 默认值或同名实现代填。已证明的 router 枚举不重复列为未查，但其极值行为仍需单独验证 |
+| M2-F05 / P1 | 全模型权重运行格式；C2/C3/C11 与专家审计，Q02/Q05 | checkpoint 绑定已有；packed/scale、后端重排、padding、运行副本及消费选择不完整 | 按真实参数类别建立 checkpoint→加载转换→runtime storage 对账；覆盖普通投影、专家 bank、scale、Embedding/LM head 等，区分驻留全 bank 与每步选中权重读取；唯一 storage 容量及条件副本进入产品，不能用 checkpoint 字节替代 |
+| M2-F06 / P1 | cache/state 与 Decode 元数据；C5/C7，Q03 | 活动 slot payload 已部分接入；完整池、null slot、页尾 padding、状态复制及寻址仍缺证据 | 对齐 hybrid 管理器与选定路径要求，分别列有效 payload、分配容量及必要元数据读写。未指定池规模不得产生固定完整池数值；若需新增输入/符号表达，先评审，不能用默认页大小或活动容量冒充全池 |
+| M2-F07 / P1 | 激活、工作区与访问计划；C3/C5/C20～C22，Q05 | 只有局部计划；多数区域物化、cast/copy、缓冲复用及生命周期未完整接入 | 按模块定义物化区域、边界读写与唯一收费叶节点；NoOP 不视为零复制，融合内部零需有条件依据。建立同时存活区间及峰值规则，别名去重，独立小例验证；逻辑流量不命名为 HBM 流量 |
+| M2-F08 / P2 | 全算子计数与覆盖；B/C、M0-03～05 | 主要数学数据流与计数规则已有；细粒度 unsupported 和未核验格式仍保留 | 从最终产品 IR 逐项导出节点/缺口→来源→公式→测试→接入状态清单；覆盖所有声明支持的主路径，不以模块名齐全代替算子齐全。每类公式有独立 golden，1 FMA=2 FLOPs，特殊操作沿既有口径，不将未知填零 |
+| M2-F09 / P2 | 集成与 M2 审阅 | 全量验收未开始；978 项工程测试通过仅为 C22 时点记录 | F01～F08 的证据/实现/测试可追溯，最终 JSON/CSV 重复生成及全字段对账、层级汇总与去重正确，旧默认兼容，完整 preflight 通过；提交明确范围与剩余限制的审阅记录。新 HTML 如交付须另行技术回归和人工图审，不继承 RI-A12 |
+
+### 实施顺序与研究边界
+
+1. 第一批推进 F01，并准备 F02 接入规格。F01 先复用 C11～C22，列出真实 latent 线性/Norm 分派及必要专家路径的最小条件链；只继续追踪会阻断该链的外部依赖。F02 可先设计唯一计费与替换规则，但不得提前回填未满足前提的 dtype。
+2. 条件充分且接入设计通过评审后实施 F02，将已核验证据转为产品结果；保留其他模块的未知与 partial 状态。若 F01 某分支暂不可证，明确受影响字段，不能拼接不同后端案例。
+3. 推进 F03/F04，同时按其结论补 F05/F06；再完成 F07。各模块独立完成证据、接入与测试，不要求全部审计结束才首次接入。
+4. F08 的覆盖台账随上述工作更新，最终以 F09 集中验收，不以 C 批次编号或测试数量替代验收。
+
+只研究固定 KIMI 快照、既有单请求单步 Decode 场景所需的分析路径，不穷举 vLLM 所有硬件/后端。优先使用实现无关且前提明确的结论；必须选择具体 backend/provider 时先证明兼容，再提出选择及配置影响，不自动选值。已有 R01～R13、RI-D01～D06 不重选；不把 C13 的 batch-invariant 条件案例当作已选基线。
+
+范围内未解决的算子或数值仍阻止相应完整支持声明；范围外分支可明确不支持，但不得未经评审缩小既定主路径来宣布 M2 完成。Q01 对应 F03，Q02 对应 F01/F05，Q03 对应 F03/F06，Q04 对应 F01/F04，Q05 对应 F01/F02/F03/F05/F07。M0-03～05 的验收证据汇总于 F08/F09。
+
+### 完成声明与不包含项
+
+M2 完成需要声明范围内主路径、精度与资源核算的独立验证及审阅，不要求 GPU 运行或 Profiling。未知传播的测试通过只证明保守行为正确，不证明全模型数值已知；部署池参数未指定、外部依赖未核验等仍要说明，不得静默抹去。
+
+Token/s 需求换算与完整 kernel/collective 对照留 M4；Prefill、时延仿真、器件型号填充、本地 HTTP 服务不作为本清单新增前提。UI 不重算资源，当前产品 schema/profile/CLI、历史 JSON/CSV/HTML 与 previews 在本次清单整理中均不改动。后续产品接入可能改变新计划的数值，但应保持旧计划兼容，并明确新旧产物身份。
+
+## F02 配置与区域计费（2026-12-21）
+
+用户已整组采纳 [KDA 卷积与索引产品接入规格](M2_F02_CONVOLUTION_SPEC.md) 的 F02-D01～D05。F02-A 接入显式 v2 计划及条件清单。F02-B 以 `m2-resource-3-kda-conv` 核验逐层条件、替换卷积旧参数计划，计入同级写回与递推交界。固定输入下相较 C5 每步净增加逻辑读取 25,436,712 B、写入 20,348,928 B。全图仍为 partial，默认与 C5 原计划不迁移。F02-C 另行验收。
+
+## F01 第四批：逐层生产端类型表与接入条件（2026-12-21）
+
+在 C5 的单请求 Decode Artifact 上复核 C10 的输入、共享分支和消费节点，结合 C11/C12 的加载与 Norm 权重核验、C13～C22 和前三批来源，按真实层号、参数名和节点 ID 连接。固定 K3 快照的第 0 层为 dense。第 1～92 层逐层检查，每层 13 个位置，最后一层连到 `final_attnres`。报告中的 `conditional_delta_dtype` 只对列明的组合成立。`baseline_delta_dtype` 保持 null。
+
+### 同一条件下的存储类型
+
+选取一个未启用的分析案例。沿用批准的单步场景，假设 CUDA SM100 家族、普通 BF16 加载、无在线量化或 autocast 覆盖、eager、非 batch-invariant、无 LoRA、无额外 hook、无自定义优先级和 OINK。还要求普通非 MegaMoE，MarlinExperts 本地 Standard 分支，合法连续的已重排权重和 scale、FP32 top-k 权重且不在输入端加权、目标缓冲区类型匹配、正常完成 finalize。全部 12 个附加前提见报告和 `PREMISES`，还须满足继承的来源条件。案例中的 true 表示假设，未探测机器或变更 profile。
+
+| 生产位置 | 类型证据及边界 |
+| --- | --- |
+| pre_ffn、shared | C10 按层取得输入与共享输出的 BF16 条件证据。共享分支接收原始 hidden states |
+| latent down / up | C11 普通 BF16 权重，F01 第二批固定 torch 2.14.0 原生二维 F.linear，7168 ↔ 3584，成功调用返回 BF16 |
+| prepare | Marlin 对应 MXFP4 W4A16，激活量化类型为空。NoDPEPModular 的量化 helper 在此分支返回原激活 |
+| 两次 GEMM 和 SiTU 目标 | modular 以原输入 dtype 分配工作区，Marlin 传入两次 GEMM 和激活的目标为 BF16。内部计算及累加未知 |
+| moe_sum / finalize | 无 hook 的 Marlin 调用 moe_sum，C22 匹配标量类型条件下 FP32 累加并写回 BF16。正常 finalize 返回输入类型目标。无独立归约的 NoOP 仍可能复制 |
+| latent Norm | native 与 vllm_c 在上述 eager 条件下均返回 BF16。方差计算类型未跨实现推广 |
+| shared+routed → AttnRes | 两路 BF16 按普通同类型加法合并。只补对应调用的 delta，其他参数必须已闭合。不能从消费者指针推断生产类型 |
+
+静态准入依据见固定 vLLM 的 `models/kimi_k3/nvidia/model.py` 386～436、550～578，`model_executor/layers/quantization/mxfp4.py` 648～685、1093～1118 和 `fused_moe/oracle/mxfp4.py` 756～819、850～856、1638～1652。K3 普通 CUDA 分支实际调用名称带 deepseek_v4 的共享选择函数，模型身份由固定 K3 配置确定。Marlin 允许 CUDA capability ≥ 7.5、SiTU、静态 MXFP4 和 Standard。排除双侧 FI NVLink 和 batch-invariance。模块化实现继承的路由、logits 类型和 hidden_dim 检查允许该组合。TP=1 下 3584 和 3072 分别满足 256 和 128 对齐。仍要求实际 packed 权重布局符合实现，具体重排与容量归 F05。未推断自动选择结果、安装可用性或数值等价。
+
+### 编译路径与接入规则
+
+固定 `pass_manager.py` 先运行适用的图变换和清理，再运行 IR lowering。`lowering_pass.py` 按节点的 fake 参数执行 dispatch，补齐默认参数，跟踪选中实现并替换。无 OINK、无用户覆盖的默认 Inductor 优先级仅含 native，匹配的 RMSNorm 替换函数保留输入 dtype。已被融合的节点不再适用此规则。未匹配时源码记录警告。最终生成代码、编译后的线性输出及 OINK 返回值均保留未知。
+
+建议将本表用于 F02 条件评审。仅在所有前提得到表达且逐层生产证据完整时使用对应 BF16 结论。缺少条件、冲突、分支变化或证据不完整时保留未知。原运行基线未选专家和执行方式，不改旧 Artifact、产品 CLI、schema、资源指标或 UI。F01 条件证据已齐，默认配置下的全模型精度、部署可用性和 M2 整体验收仍未完成。
+
+复现采用既有 C5 输入，输出到独立目录。正式报告为 `verified/`，`final/` 是开发期间首次试跑。CSV 的 context 行含完整来源，Python 回读可设置 `csv.field_size_limit(2**20)`。
+
+```bash
+.venv/bin/python scripts/audit_kimi3_f01.py outputs/m2c5/fused_access/kimi3_decode.json --output outputs/m2f01/table/verified/chain.json --csv outputs/m2f01/table/verified/chain.csv
+```
+
+第四批验收记录：完整 preflight 通过 1052 项测试、Ruff、格式、mypy 和 695/695 项 M0 检查。正式导出与重复导出字节一致，CSV 全字段回读通过。使用历史 C9/C10 独立核对 93 个 delta 消费者，无遗漏或重复。C5 JSON、CSV 和 RI-A12 HTML 哈希保持不变。
+
+## F01 第三批：Norm 候选共同契约与 fake/执行边界（2026-12-15）
+
+独立入口 `scripts/audit_kimi3_norm_path.py`，实现 `norm_path_analysis.py`，新报告目录 `outputs/m2f01/norm_path/final/`。复用 C13/C14 固定源码与收据，不下载、不执行上游，不改变旧审计结果或产品。
+
+- 区分注册支持性、参数谓词和优先级。未知条件不是 false；native 接受所有参数并截断其后的候选，没有确定可用的前项则保留 native fallback。审计只模拟已注册内置 provider 的显式条件，不替用户选择配置。
+- 在成功 eager 调用、无额外覆盖、BF16 输入且可达候选仅 native/vllm_c 时，即使具体 provider 未定，也能得到共同输出存储 BF16。vllm_c 的参数条件是 variance_size 无覆盖、weight 缺省或与输入同 dtype；不由此推导累加精度或整体调用有效性。
+- 可达 OINK 的返回契约尚未知，不能因末尾存在 native fallback 就声明共同 BF16。新增候选集合测试穷举四个三态条件的 81 种组合，与全部布尔补全对照。
+- `IrOp` 的 fake 默认直接调用 native，且可被覆盖；它与实际分派分离。注册检查相同 Tensor schema 不是 dtype 保证。这里的 `torch.compiler.is_compiling()` 只控制日志，不能据此断言编译执行选择 native。
+- 本批不核验实际 Inductor lowering/图替换，也不把关闭编译作为已批准配置。编译或执行方式未知时不提供输出证明；默认 92 个 MoE 输出、AttnRes 历史 95/187 与 F01 未关闭状态保持。
+
+复现：`.venv/bin/python scripts/audit_kimi3_norm_path.py --output outputs/m2f01/norm_path/final/norm.audit.json --csv outputs/m2f01/norm_path/final/norm.audit.csv`。
+
+下一项仍限定固定版本的实际 IR lowering/图替换及必要专家准入；固定树已定位 `vllm/compilation/passes/ir/lowering_pass.py`，尚未采集/核验其实现，不能据路径存在宣称编译契约成立。eager 共同契约已经有条件收敛，不必为了存储类型证明强制选择 native 或重复枚举 Norm 后端。新增执行条件若需进入 profile，另行评审。
+
+2026-12-18 收尾复核：中断前完整预检已通过 1018 项测试和 695/695 项 M0 核验，Ruff、格式与 mypy 均通过，见 `outputs/m2f01/norm_path/preflight.log`。恢复后重跑本批 13 项测试全部通过，重新导出的 `resumed/` 与 `final/`、`repeat/` 的 JSON/CSV 分别逐字节一致。C5 JSON、节点 CSV 与 RI-A12 HTML 的 SHA-256 保持不变。
+
+## F01 第二批：普通 CUDA latent 投影（2026-12-14）
+
+执行入口 `scripts/audit_kimi3_linear_path.py`，实现 `linear_path_analysis.py`；正式产物使用 `outputs/m2f01/ordinary_linear/final/`，不覆盖首批。本批固定依赖来源并扩展条件类型链，仍不选择实际部署或回填产品字段。
+
+- 固定 KIMI 配置给出 hidden=7168、latent=3584；普通 ReplicatedLinear down/up 权重分别为 `[3584,7168]`、`[7168,3584]`。固定 skinny 计划表仅包含 SM121 的七类形状，两者均不命中；非 batch-invariant、普通 CUDA auto 未量化且无方法覆盖的条件下回退 `F.linear`。计划键经 AST 字面量提取，不导入或执行上游。
+- vLLM 固定 CUDA 依赖声明明确 `torch==2.14.0`。官方 tag 解析到 `2b3ec34829036a65cd9d1398ea72a0167dc37470`，只保存 LICENSE、functional.py、Linear.cpp、LinearAlgebra.cpp 四份静态资料；不安装 PyTorch，不改项目依赖。PyTorch 原 LICENSE 的版权、再分发条件与免责声明原样保留，不能标为 vLLM 的 Apache-2.0。
+- 原生 dense 二维、无 bias 路径为 `linear → matmul → mm`；`mm` meta 使用输入 `self.options()` 创建输出。匹配 BF16 权重、成功原生调用、无 autocast/tensor subclass/custom dispatch/compiled replacement 时，输出存储类型条件化为 BF16。仅证明目标存储，不推导 GEMM 累加精度、物理流量或 GPU 执行成功。
+- 新的 `torch214_native_2d_bf16` 类型链案例不要求 batch-invariance，因此不再因该条件排除 Marlin；它仍不证明 Marlin/Humming 整体准入。六个组合中 native/vllm_c Norm 可组成四个条件化存储类型链，OINK 两个仍未知。既有 18 个案例及首批报告保持不变。
+- 普通运行的实际编译/lowering、Norm provider、专家依赖与准入仍待核验。未把这组 no-override/native 条件加入产品 profile，默认 92 个 MoE 输出仍未知，F01 不关闭。
+
+来源恢复/核验：`python -m model2hardware.linear_path_sources` 和 `python -m model2hardware.torch_linear_sources`，均使用 `.venv/bin/python`；默认离线，显式 `--fetch` 仅恢复固定清单。收据在 `evals/m2/linear_path_sources.json`、`evals/m2/torch_linear_sources.json`，包含 commit、URL、采集日期、字节数和 SHA-256/Git blob；已有 common/skinny 资料复用，白名单由 291 增至 296 项。旧来源收据与 repro 包不改。
+
+```bash
+.venv/bin/python scripts/audit_kimi3_linear_path.py \
+  --output outputs/m2f01/ordinary_linear/final/linear.audit.json \
+  --csv outputs/m2f01/ordinary_linear/final/linear.audit.csv
+```
+
+下一步只查会影响这条链的实际编译/Norm provider 与专家准入；本批消除的是明示原生路径下普通线性输出存储类型缺口，不代表默认运行时全部适用。
+
+2026-12-15 收尾验证：最终完整 preflight 退出码 0，1005 项测试（354.05 s）、Ruff/143 文件格式、mypy/102 文件、695/695 项 M0 核验通过；日志 `outputs/m2f01/ordinary_linear/preflight-resumed.log`。中断前失败的 `preflight.log` 保留，不作为通过依据。针对性 52 项通过；final/repeat/resumed JSON/CSV 字节一致，首批类型链及 C5 产品产物不变。JSON SHA-256 `f12dc5a9698733a3581e83112e054c69d248141d0eac665672f1790e58eec0bc`，CSV `f51b39756e87a2790576b76ca50dda621343925def8844a2ec62d9ded420eaeb`。F01 仍未整体关闭。
+
+## F01 首批：类型链组合与相容性关口（2026-12-14）
+
+实现 `precision_chain.py`，独立开发入口 `scripts/audit_kimi3_precision_chain.py`。本批复用并校验既有固定来源，不下载外部依赖、不修改产品计划。报告引用 C14/C19～C22 的证据，并单独绑定普通 Linear apply、CUDA 分派及 batch-invariant 的分配/调用桥接行号和哈希。读取既有批准 profile，列出尚未表达的 batch-invariance、线性/Norm provider、依赖版本及无覆盖条件，不能把示例前提解释成 profile 已选。
+
+### 本批结果与限制
+
+- 18 个组合案例覆盖 auto CUDA / batch-invariant 线性、Marlin / HummingIndexed / BatchedHummingGrouped 专家及 native / vllm_c / OINK Norm；它们不是 18 个可部署配置，也不是模型层数。
+- C13 的 batch-invariant BF16 线性案例与 Marlin 的不支持 batch-invariance 条件冲突；本批将该组合显式拒绝，不输出合并后的 BF16 类型结论。BatchedHummingGrouped 与本地 Standard prepare 格式冲突，同样拒绝。
+- 在 BF16 输入/权重与 shared 输出、成功调用、无 autocast/在线覆盖、普通无 residual 的 TP=EP=1 路径前提下，batch-invariant + HummingIndexed + native/vllm_c 的**存储类型链**可条件化串通。专家设备/shape/量化/外部依赖准入尚未全部证明，因此 `admissible=null`、`selected=false`，不能证明该组合实际可执行。
+- auto CUDA 可能经过 skinny 或 `F.linear` 回退；本批没有将 batch-invariant 的证明移植到普通路径。OINK、deferred finalize、未知输入或 shared 输出保持未知。Norm 方差 FP32 单列，不将其变成 GEMM 或专家累加精度。
+- 未接入 92 层产品 dtype，也没有重新验收 187 次 AttnRes。默认 92 个 MoE 输出未知、历史 95/187 条件结论保持，`f01_complete=false`。本批完成的是组合检查基础设施，不是 F01 全部关闭。
+
+### 下一项限定范围
+
+优先继续普通 latent down/up 的实际 CUDA 分派与 `F.linear` 回退契约，避免为了使用已有 batch-invariant 证明而改变基线。只有必要路径涉及时才补固定版本的 PyTorch/外部 helper 证据；不从本机安装版本推断目标 vLLM 的依赖版本。Humming 路径的后续入口是 `vllm/utils/humming.py` 和 `layers/quantization/utils/humming.py` 的实际包装/构造及对应外部版本；未取得固定证据前保持未知，不自动下载整个依赖仓库。Norm provider 若需显式选择或配置新增条件，先提出相容性与接口影响评审。
+
+复现入口（新目录，不覆盖不同内容）：
+
+```bash
+.venv/bin/python scripts/audit_kimi3_precision_chain.py \
+  --output outputs/m2f01/verified/precision_chain.audit.json \
+  --csv outputs/m2f01/verified/precision_chain.audit.csv
+```
+
+F01 首批验证：完整 preflight 退出码 0，996 项测试、Ruff/138 文件格式、mypy/98 文件及 695/695 项 M0 核验通过，日志 `outputs/m2f01/preflight.log`。正式 `verified/` 与 `verified_repeat/` 的 JSON/CSV 逐字节一致，全字段回读通过；早期 `final/` 为中间产物，不替代正式报告。C5 产品 JSON/CSV/已验收 HTML 哈希不变。上述为静态审计与工程回归，不关闭 F01，也不证明运行成功。
+
 ## C22：原生归约与本地 MXFP8 输出（2026-12-14）
 
 独立入口 `scripts/audit_kimi3_native_boundary.py`，产物 `outputs/m2c22/final/`。新增固定 CUDA sum、torch binding 与 MXFP8 helper 三份源码及复用 LICENSE，收据 `evals/m2/native_boundary_sources.json` 共 4 项；白名单 291。CUDA/binding 没有文件 SPDX，按仓库 Apache-2.0 LICENSE 单独核对，未见文件内相反声明；只对这两个固定路径采用仓库许可依据，仍验证固定 Git blob，不放宽通用采集器。原字节不添加许可证头。

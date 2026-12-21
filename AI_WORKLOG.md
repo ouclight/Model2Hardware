@@ -3990,3 +3990,278 @@ C17 独立审计已生成 `outputs/m2c17/final/`，待 Reviewer。expert substit
 - MXFP8 本地输出类型不证明优先外部 FlashInfer 返回类型；合成 1×64 样例不是实际 KIMI 资源结果。下一步外部依赖及实际 latent 线性/Norm provider。
 
 ---
+
+### 2026-12-14 | M2 收尾清单与产品接入顺序
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按用户采纳的建议，将 M2 剩余工作整理为 F01～F09，区分缺证据、待接入和待验收，列出依赖、关闭标准及与 Q01～Q05/M0-03～05 的映射。明确首批为 MoE/跨层精度最小相容条件链与卷积接入规格准备，不把独立审计小计直接累加到产品。
+
+#### 改动的文件
+
+- `docs/M2_MODEL_ANALYSIS_SPEC.md`：新增收尾执行清单、实施顺序、研究边界和完成声明限制，历史批次保留。
+- `AGENTS.md`：新增后续工作入口与约束。
+- `AI_WORKLOG.md`：记录本次开发规划。
+
+#### 当前状态
+
+清单已建立，F01～F09 技术项未因此关闭。默认 92 个 MoE 输出未知、AttnRes 条件闭合 95/187、产品 partial/not_verified 状态不变。下一批先复用 C11～C22 核验实际 latent 线性/Norm 与必要专家链的条件，准备卷积唯一归属/旧计划替换规格；新增条件选择或接口仍须评审。
+
+#### 验收情况
+
+- 对照 M2 B/C 完成条件、C22 最新记录、Q01～Q05 及卷积待评审边界核对清单；仅文档变更，执行差异空白检查。
+- 未修改产品代码、schema/profile/CLI、来源、UI、outputs 或 previews，未重跑测试；978 项通过为 C22 历史验证，不作为本次新执行结果。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 只追踪声明范围内必要路径；不将所有后端审计当作 M2 前提，也不能通过未经评审缩小主路径来宣布完成。
+- 测试通过、条件证据成立、产品接入和全量验收是不同状态。已有运行基线不重选，batch-invariant 案例不是默认配置。
+
+---
+
+### 2026-12-14 | F01 首批：类型链组合与相容性关口
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按 F01 复用已有固定来源，组合 latent down、专家 finalized、Norm、up 与 shared+routed 的存储类型条件；读取批准 profile 并列出其中未表达的前提。18 个案例中 9 个条件冲突、2 个类型链有条件成立、7 个未闭合；没有选择任何后端或证明整体准入。
+
+#### 改动的文件
+
+- `src/model2hardware/precision_chain.py`：逐阶段类型与冲突检查、来源行号/哈希、条件和准入缺口报告。
+- `scripts/audit_kimi3_precision_chain.py`：独立 JSON/CSV 导出，不改产品 CLI。
+- `tests/test_precision_chain.py`：18 项测试，覆盖冲突、未知传播、deferred、输入拒绝、固定来源和确定性回读。
+- M2 SPEC、AGENTS、工作日志：记录首批范围、复现入口与后续缺口。
+
+#### 当前状态
+
+正式产物在 `outputs/m2f01/verified/`，早期 `final/` 为加入批准 profile 记录之前的中间结果，保留但不作为正式版本。F01 尚未全部完成；普通 CUDA/F.linear 回退、必要外部依赖和实际 provider 仍待核验。92 个默认 MoE 输出未知，AttnRes 历史 95/187 条件结论不变。
+
+#### 验收情况
+
+- 最终针对性 18 项测试通过（15.28 s），Ruff/138 文件格式和 mypy/98 文件通过。导出脚本最初跨脚本 import 触发 mypy 双模块名冲突，已改为脚本内 CSV 序列化并复核。
+- 正式与重复 JSON/CSV 逐字节一致，CSV 全字段回读测试通过。JSON 126134 B、SHA-256 `79d1a6cd0a9690d2165b7781afa84e2aff7d7a91afd9f15fc08eb5f9627b03b7`；CSV 125150 B、SHA-256 `42d3f0ad04507f79c2856d11bed594220d6b0f11b03400dd0fcdf165f88a9ecd`。
+- C5 JSON/CSV/RI-A12 HTML 哈希与既有记录一致；无产品 schema/profile/指标/UI/来源清单/预览改动，无 GPU/Profiling 或新图审。
+- 完整 `make preflight M0_REPORT_DIR=outputs/m2f01/preflight` 退出码 0：996 项测试（395.69 s）、Ruff/138 文件格式、mypy/98 文件与 695/695 项 M0 核验通过；日志 `outputs/m2f01/preflight.log`。最终针对性测试另行复跑通过，差异空白检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- batch-invariant+Marlin 及 Standard prepare+BatchedHumming 不能组合为类型证明；两个条件成立案例也不等于实际部署可用。
+- 优先核验普通 latent CUDA/F.linear 路径，不为复用 batch-invariant 证明而改变基线。外部依赖版本必须由目标实现证据确定，不由本机环境猜测；所需来源入口见 F01 规格。
+
+---
+
+### 2026-12-15 | F01 第二批：普通 CUDA latent 投影核验收尾
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+继续中断任务，核验固定 KIMI down/up 权重形状均不在 skinny 计划表；普通未量化 CUDA auto、非 batch-invariant、无方法覆盖时走 F.linear。固定 vLLM CUDA 声明 torch==2.14.0，解析其官方 tag 到不可变 commit 并保留最小原生实现与许可证。二维无 bias 原生 linear→matmul→mm 按输入 options 分配目标，BF16 输出是无 autocast/自定义分派/编译替换等前提下的存储类型结论。
+
+#### 改动的文件
+
+- `linear_path_analysis.py` / `scripts/audit_kimi3_linear_path.py`：AST 计划键检查、真实配置形状关联、原生类型条件及 JSON/CSV。
+- `precision_chain.py`：新增显式原生二维案例，保持既有案例不变，不将 batch-invariance 强加给普通 Marlin 路径。
+- `linear_path_sources.py` / `torch_linear_sources.py` 及两份 `evals/m2/` 收据：固定来源恢复与校验。复用既有 common/skinny，新增 CUDA 声明及四份 PyTorch 资料，来源白名单累计 296；原始 LICENSE 与源码不改，不安装目标依赖或修改锁文件。
+- `tests/test_linear_path.py` / `tests/test_source_bundle.py`：条件、形状、来源篡改/缺失、回读与白名单测试；M2 SPEC、AGENTS、来源与复现文档同步。
+
+#### 当前状态
+
+正式产物 `outputs/m2f01/ordinary_linear/final/`。六个新组合有四个条件化存储类型链、两个 OINK 未知；不证明专家整体准入或真实编译路径。默认 92 个 MoE 输出未知，历史 AttnRes 95/187 条件结论保持；F01/M2 未关闭。
+
+#### 验收情况
+
+- 恢复后针对性 52 项通过（41.46 s），Ruff/143 文件格式和 mypy/102 文件通过。
+- 首轮完整预检因尚在修正的收据元数据与白名单计数失败（3 failed, 1002 passed），旧日志保留在 `outputs/m2f01/ordinary_linear/preflight.log`，不作为通过证据。最终文件重跑完整 preflight 退出码 0：1005 项测试（354.05 s）、Ruff/143 文件格式、mypy/102 文件、695/695 项 M0 核验通过；成功日志为 `preflight-resumed.log`，差异空白检查通过。
+- final/repeat/resumed JSON/CSV 逐字节一致，测试完成 CSV 全字段回读。JSON SHA-256 `f12dc5a9698733a3581e83112e054c69d248141d0eac665672f1790e58eec0bc`；CSV `f51b39756e87a2790576b76ca50dda621343925def8844a2ec62d9ded420eaeb`。
+- 首批类型链兼容产物不变，C5 JSON/CSV/RI-A12 HTML 哈希与既有记录一致；未修改产品 schema/profile/CLI/指标、UI 或 previews；无 GPU 执行、Profiling 或新图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- PyTorch 许可证与 vLLM 不同，四份原文件连同其 LICENSE 保留；目标依赖版本来自固定 vLLM，不来自本机。
+- 普通形状不命中 skinny 不等于所有覆盖/编译实现已排除；原生输出类型不等于内部累加精度或完整模型精度证明。
+- 下一步限定实际编译/Norm provider 与必要专家准入，不重复枚举无关后端，不自动将条件案例选入产品。
+
+---
+
+### 2026-12-18 | F01 第三批：RMSNorm 分派条件与输出类型核验收尾
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+复用 C13/C14 固定源码，按优先级、注册支持性和参数条件列出可达的 eager 实现。若 BF16 输入、调用成功、无覆盖且只可能执行 native 或 vllm_c，则输出存储为 BF16。OINK 仍可达或执行方式未知时保留未知。
+
+#### 改动的文件
+
+- `src/model2hardware/norm_path_analysis.py`、`scripts/audit_kimi3_norm_path.py`、`tests/test_norm_path.py`：独立静态分析、JSON/CSV 导出及测试。
+- M2 SPEC、AGENTS 与工作日志：记录适用条件、复现命令和验收结果。
+
+#### 当前状态
+
+第三批产物位于 `outputs/m2f01/norm_path/final/`。未选择 provider，未改产品指标、profile、UI 或预览。默认 92 个 MoE 输出仍未知，AttnRes 参数类型条件闭合仍为 95/187，F01/M2 尚未关闭。
+
+#### 验收情况
+
+- 中断前完整 preflight 成功退出，1018 项测试通过（346.83 s），Ruff、146 文件格式、mypy 104 文件和 695/695 项 M0 检查通过。日志为 `outputs/m2f01/norm_path/preflight.log`。
+- 恢复后复跑 13 项测试通过（0.35 s），覆盖 81 种三态组合的布尔补全和 CSV 全字段回读。final/repeat/resumed 三份导出一致。JSON SHA-256 `de2dbf9edc175ce62b2b74efa31f0b5c0549f1221feda3b4ff20f8cd27559e5e`，CSV SHA-256 `d392814ae4c50403065d3fee99d6ccb08ff991bf7345f6fa6380587153486f88`。
+- 复核 C5 JSON/CSV 和 RI-A12 HTML 哈希未变。未执行 GPU 或 Profiling。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+fake 默认走 native，不能据此判断实际编译输出。下一步核验固定 vLLM 的 `vllm/compilation/passes/ir/lowering_pass.py` 与图替换条件，再核验必要专家准入。
+
+---
+
+### 2026-12-21 | F01 第四批：逐层类型表与编译分派核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核验固定版本 Inductor pass 的执行顺序、按 fake 参数分派及替换实现的边界。对单一条件案例组合 C10～C22 与前三批证据，逐层核对 latent 投影、SiTU、专家缓冲区、正常归约、Norm、共享合并及对应的消费节点。用 C9/C10 历史报告独立复核调用 ID。
+
+#### 改动的文件
+
+- `f01_analysis.py`、`scripts/audit_kimi3_f01.py`、`tests/test_f01_analysis.py` 增加 92 层各 13 个位置的条件类型表、导出和 34 项测试。
+- `linear_path_sources.py`、`evals/m2/lowering_sources.json` 和来源白名单增加两个同 commit 的 Apache-2.0 编译 pass，复用 LICENSE，白名单 298 项。同步来源测试、复现说明、AGENTS 和 M2 SPEC。
+
+#### 当前状态
+
+F01 单条相容路径的条件证据已完成，待产品接入评审。在显式 eager、Marlin W4A16、正确重排和正常调用等前提下，新增 92 个 BF16 delta，对应参数存储类型条件覆盖从 95/187 到 187/187。原 profile 未选择该组合，默认 92 个 MoE 输出仍未知。未改产品数值、UI、预览或历史报告。
+
+#### 验收情况
+
+- 正式目录 `outputs/m2f01/table/verified/`，与 `repeat/` 字节一致，CSV 全字段回读通过。早期 `final/` 为中间试跑。JSON SHA-256 `bca3f561e3975c82a21d0c240357a72f5e21eec95d63a0dca6ca22098d87e4e3`，CSV SHA-256 `73db1b37cc3aaeac7854ac11e8427f2ead39138b0714762746c4c5531e45eeeb`。
+- 34 项针对性测试通过。C9 的 93 个待补 delta 一一对应 C10 的 1 个 dense 和 92 个 MoE。C5 JSON/CSV 与 RI-A12 HTML 摘要未变。新增来源离线校验与临时副本篡改拒绝通过。
+- 完整 preflight 退出码 0，1052 项测试通过（397.23 s），Ruff、149 文件格式、mypy 106 文件、311 项原来源哈希和 695/695 项 M0 检查通过，预检目录 `outputs/m2f01/table_preflight/`。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+本次选用 Marlin 作为独立分析案例，未自动选择部署。匹配节点的替换函数不证明最终编译输出。GEMM 内部计算与累加仍未知。没有运行 GPU、Profiling 或图审。下一步 F02 先评审适用条件和唯一计费，F05 继续查权重重排，不关闭 M2。
+
+---
+
+### 2026-12-21 | F02 启动与卷积接入规格
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+编写 F02-D01～D05，提出独立运行计划与条件标识、卷积 12 个成员的边界归属、旧 product 计划替换和递推 packed/索引读取更新。区分转换、物化、逻辑访问与驻留容量。
+
+#### 改动的文件
+
+- `docs/M2_F02_CONVOLUTION_SPEC.md`、`docs/M2_MODEL_ANALYSIS_SPEC.md` 和本日志。
+
+#### 当前状态
+
+接入规格待评审。F02-A 尚未实施，不改变 C5、默认 profile、产品契约、UI 或预览。
+
+#### 验收情况
+
+只读核对 C5 原 JSON 与节点 CSV 的全部 69 个区域、子树成员数、同级状态写回、前后别名、Q/K/V 消费者及每层旧权重读取。独立公式核对小例及真实参数。预期根读写已知小计分别为 503663016 / 454459392 B，完整值仍未知。仅文档变更，未重跑完整预检或图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+新配置与行为接口须先评审。两个 kernel 各自读索引，旧权重读只能计一次。不得用 BF16 卷积状态反推 packed 输出或直接累加独立审计值。
+
+---
+
+### 2026-12-21 | F02-A 显式卷积配置与兼容层
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F02-D01～D05。沿用 scenario、build-kimi3 的 --runtime-profile 参数接入 v2，固定 Marlin 激活案例与 INT32 索引案例。新计划绑定条件文件及来源摘要。C4 审计限定原 profile。配置阶段保持 C5 公式和各项数值。
+
+#### 改动的文件
+
+- `evals/m2/kimi3_runtime_conv.json`、`kimi3_conv_conditions.json` 与 `conv_conditions.py` 固定案例条件、18 份收据及去重后的 87 个文件。
+- `runtime_profile.py`、`scenarios.py`、`kimi3.py`、`runtime_baseline.py`、`runtime_layout.py`、`runtime_state.py` 和 `kda_access.py` 支持配置分流、证据说明与严格校验。
+- `tests/test_f02_configuration.py`、F02 与 M2 规格、开发文档及 AGENTS 同步。
+
+#### 当前状态
+
+产物在 `outputs/m2f02/configuration/`，摘要见 F02 规格第 6 节。18,392 个节点，511 个未支持算子，partial / not_verified。未改 schema、UI、previews 或历史文件。
+
+#### 验收情况
+
+- 专项测试首轮 18 项通过、1 项因比较时包含不同 profile 哈希失败。仅归一化该摘要后重跑 19 项通过。临时篡改来源副本时构建拒绝且未输出文件。
+- C3、C5 原输入重建 JSON/CSV 字节摘要均未变化。v2 重复导出与 JSON 回读一致，Scenario 一致。与 C5 对照 98,563 条 CSV 指标的值和状态，18,954 个 Tensor 及 18,142 个 storage 归一化配置摘要后无差异。
+- 完整 preflight 退出码 0，1071 项测试通过（462.29 s），Ruff、151 文件格式、mypy 107 文件、311 项原始来源哈希和 695/695 项 M0 检查通过。差异空白检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+F02-A 不启用新计费。F02-B 需从已核验来源和图直接验证逐层前提，不能将案例选中当成证据或读取旧审计产物。下一批使用新目录。没有执行 GPU、Profiling、浏览器或人工图审，不关闭 F02/M2。
+
+---
+
+### 2026-12-21 | F02-B 卷积与递推区域计费
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+在显式 v2 配置下直接核验 C7/C8/F01 前提，逐层检查 187 个 AttnRes 消费调用和 92 个 MoE delta。将 12 个卷积成员与 33 个递推成员配对，替换 product 旧权重读取，核对历史别名、同级写回、BF16 分片及两次 INT32 索引读取。未新增 CLI 参数或改变 schema、UI、旧计划。
+
+#### 改动的文件
+
+- 新增 `conv_proof.py`、`conv_access.py`、`tests/test_conv_access.py`，调整 `conv_conditions.py`、`kda_access.py`、`access_regions.py`、`kimi3.py`、运行时说明和配置测试。
+- 更新 F02 规格、M2 主规格、开发命令与 AGENTS 交接。文件摘要见 F02 规格第 7 节。
+
+#### 当前状态
+
+产物位于 `outputs/m2f02/regions/`。根每步逻辑读写已知小计为 503,663,016 / 454,459,392 B，驻留已知小计维持 493,817,728 B。保留 partial、not_verified、511 个未支持算子及未知总量。
+
+#### 验收情况
+
+- 首轮小例测试重复规划已应用状态规则的副本，触发冲突。按实际构建顺序先规划再应用状态后，配置和区域专项 23 项通过。小例读写 580 / 192 B，净增读 248 B。
+- C3/C5 重建摘要保持一致。v2 重复构建、JSON/CSV 回读、场景一致性及五项内存缺证拒绝检查通过。核对 98,563 条 CSV 指标，69 个 KDA 层各净增读写 368,648 / 294,912 B，24 个 MLA 层无增量。
+- 完整 preflight 退出码 0，1075 项测试通过，Ruff、154 文件格式、mypy 109 文件、311 项来源哈希及 695/695 项 M0 检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+F02-B 仅在固定条件下核算逻辑访问。原始 gate、beta、递推输出与完整池仍未知。下一步 F02-C 使用新目录做独立验收，覆盖场景变化、离线交付和人工审阅。未更新 previews，不关闭 F02/M2。
+
+---
+
+### 2026-12-21 | F02-C 多场景与离线交付验收
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+独立核对基准、速度翻倍、历史长度翻倍三个场景。重建旧默认、C5 与新计划，重复导出并用双浏览器断网验证。新报告和审阅截图在 `outputs/m2f02/acceptance/`。
+
+#### 改动的文件
+
+新增 `evals/m2/audit_f02.py`。修复 `evals/m3/browser_smoke.py`、`browser_interaction.py` 对三矩形节点及 SVG 路径的检查，增加 v2 详情核对。更新 F02 规格第 8 节、M2 清单、AGENTS 交接。
+
+#### 当前状态
+
+技术验收通过，待人工审阅。未修改产品、UI、历史报告或 previews。
+
+#### 验收情况
+
+三场景各 3105 个叶节点计费一致。旧基线摘要一致，重复导出四文件一致，600 块和 98563 条指标对账通过。初次浏览器脚本将装饰矩形计为节点，修正后 Chromium、Firefox 各通过 16 项交互、18 个 KDA 详情、下载和负例检查。临时环境使用 Playwright 1.56.0 和官方备用下载源。完整 preflight 1075 项通过，来源哈希 311 项、M0 检查 695/695 通过。验收脚本另行运行 Ruff。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+人工结论仅对应 `report/report.html`，SHA-256 见 F02 规格。旧签核不继承。保留 partial / not_verified，F02 和 M2 均未关闭。
+
+---

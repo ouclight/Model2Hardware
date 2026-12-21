@@ -62,7 +62,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
     assert artifact["semantic_coverage"] in status
     if artifact["purpose"] == "synthetic_contract_test":
         assert "合成测试，不是 KIMI 模型结果" in status
-    assert page.locator("#graph rect").count() == 1
+    assert page.locator("#graph g[data-node-id]").count() == 1
     # Native keyboard selection and explicit descend, not only scripting internal state.
     page.locator("#graph g[data-node-id]").first.focus()
     page.keyboard.press("Enter")
@@ -74,7 +74,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         "key => document.getElementById('scope').textContent.endsWith(' · ' + key)", arg=phase
     )
     result["phase_arrows"] = check_arrows(page)
-    assert page.locator("#graph rect").count() <= 200
+    assert page.locator("#graph g[data-node-id]").count() <= 200
     # Metric filters must not change the parent record.
     parent_record = page.locator("#detail").inner_text()
     page.locator("#status-filter").select_option("unsupported")
@@ -97,7 +97,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
       for (let y = r.y + 45; y < r.y + canvas.clientHeight - 20; y += 23) {
         for (let x = r.x + 45; x < r.x + canvas.clientWidth - 20; x += 23) {
           const hit = document.elementFromPoint(x, y);
-          if (hit && canvas.contains(hit) && !hit.closest('g[data-node-id], line'))
+          if (hit && canvas.contains(hit) && !hit.closest('g[data-node-id], line, path.edge'))
             return {x, y, property: axis[0], axis: axis[3], before: canvas[axis[0]]};
         }
       }
@@ -222,7 +222,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         start = time.perf_counter()
         descend(node["id"])
         arrows = check_arrows(page)
-        assert page.locator("#graph rect").count() <= 200
+        assert page.locator("#graph g[data-node-id]").count() <= 200
         visits.append(
             {"id": node["id"], "seconds": round(time.perf_counter() - start, 4), "arrows": arrows}
         )
@@ -262,7 +262,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 page.screenshot(path=str(screenshot_dir / filename))
                 item["screenshot"] = filename
             result["review_details"].append(item)
-    if artifact["scenario"]["analysis_plan"].endswith(".kda_baseline_v1"):
+    conv = (artifact["analysis"] or {}).get("formula_version") == "m2-resource-3-kda-conv"
+    if conv or artifact["scenario"]["analysis_plan"].endswith(".kda_baseline_v1"):
         # Delivery checks only: arithmetic is independently tested outside the browser.
         # Inspect classified UI text as well as the lossless machine-readable record.
         state = next(
@@ -281,12 +282,35 @@ def exercise(page, artifact, screenshot_dir, browser_name):
             (
                 "node",
                 recurrence + ".state_float",
-                ["state_indices", "总量未知；已知小计", "不是 HBM", "region="],
+                [
+                    "state_indices",
+                    "6291460 B" if conv else "总量未知；已知小计",
+                    "不是 HBM",
+                    "region=",
+                ],
             ),
             ("node", attention + ".recurrent_write", ["region=", "不是 HBM"]),
             ("node", recurrence + ".update", ["0 B", "融合边界口径下无独立物化/访问"]),
             ("node", root, ["总量未知；已知小计", "完整池"]),
         ]
+        if conv:
+            convolution = attention + ".convolution"
+            descend(convolution)
+            result["conv_arrows"] = check_arrows(page)
+            assert result["conv_arrows"]["internal"] > 0
+            samples.extend(
+                [
+                    ("node", convolution, ["884740 B", "73728 B"]),
+                    ("node", convolution + ".window", ["state_indices", "221188 B"]),
+                    ("node", convolution + ".product", ["589824 B", "q_conv1d.weight"]),
+                    ("node", convolution + ".input_cast", ["0 B", "无独立副本"]),
+                    ("node", attention + ".conv_history_write", ["221184 B", "region="]),
+                    ("node", recurrence + ".gate_bias", ["总量未知；已知小计", "raw_g"]),
+                ]
+            )
+            for channel, owner in zip("qkv", ("q_l2.cast", "k_l2.cast", "error"), strict=True):
+                for key in (convolution + "." + channel, recurrence + "." + owner):
+                    samples.append(("node", key, ["packed_qkv", "24576 B"]))
         result["kda_boundary_checks"] = []
         for number, (kind, key, expected) in enumerate(samples):
             shown = inspect(kind, key)
@@ -362,12 +386,12 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         ]
         assert "10.125" in page.locator("#scenario-summary").inner_text()
         descend("linear")
-        assert page.locator("#graph rect").count() == 200
+        assert page.locator("#graph g[data-node-id]").count() == 200
         page.locator("#next").click()
         page.wait_for_function(
             "() => document.getElementById('page-label').textContent === '第 2 / 2 页'"
         )
-        assert page.locator("#graph rect").count() == 26
+        assert page.locator("#graph g[data-node-id]").count() == 26
         check_arrows(page)
         page.locator("#previous").click()
         page.wait_for_function(

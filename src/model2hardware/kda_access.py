@@ -5,8 +5,9 @@ from typing import Any, Literal
 from model2hardware.access_regions import BoundaryAccess, RegionMember, VerifiedAccessRegion
 from model2hardware.checkpoint import Checkpoint
 from model2hardware.contracts import SourceFile, WorkloadIR
-from model2hardware.runtime_profile import APPROVED_SETTINGS, RuntimeBaseline
-from model2hardware.snapshots import RUNTIME_RECURRENCE
+from model2hardware.conv_access import CONDITIONS, convolution_region
+from model2hardware.runtime_profile import RuntimeBaseline
+from model2hardware.snapshots import RUNTIME_CONV, RUNTIME_RECURRENCE
 
 
 def _members(attn: str, h: int, d: int) -> tuple[RegionMember, ...]:
@@ -71,16 +72,7 @@ def kda_access_regions(
     profile: RuntimeBaseline,
     runtime_files: list[SourceFile],
 ) -> tuple[VerifiedAccessRegion, ...]:
-    settings = dict(profile.settings)
-    if (
-        len(settings) != len(profile.settings)
-        or set(settings) != set(APPROVED_SETTINGS)
-        or any(
-            type(settings[k]) is not type(v) or settings[k] != v
-            for k, v in APPROVED_SETTINGS.items()
-        )
-    ):
-        raise ValueError("KDA fusion requires the approved explicit profile")
+    profile.validate()
     linear = config["linear_attn_config"]
     h, d = linear["num_heads"], linear["head_dim"]
     if any(type(x) is not int or x <= 0 for x in (h, d)) or linear["gate_lower_bound"] >= 0:
@@ -92,12 +84,32 @@ def kda_access_regions(
     if RUNTIME_RECURRENCE not in files:
         raise ValueError("missing verified KDA recurrence source")
     source = files[RUNTIME_RECURRENCE]
+    if profile.is_conv:
+        from model2hardware.conv_proof import verify_producers
+
+        if RUNTIME_CONV not in files:
+            raise ValueError("missing convolution source")
+        verify_producers(ir, phases[0], config, checkpoint)
     tensors = {t.id: t for t in ir.tensors}
     storages = {s.id: s for s in ir.storages}
     regions = []
     for layer in sorted(linear["kda_layers"]):
         attn = phases[0] + f".layer.{layer - 1:03d}.attention"
         root = attn + ".recurrence"
+        if profile.is_conv:
+            regions.append(
+                convolution_region(
+                    attn,
+                    layer - 1,
+                    h,
+                    d,
+                    linear["short_conv_kernel_size"],
+                    checkpoint,
+                    tensors,
+                    profile.sha256,
+                    files[RUNTIME_CONV],
+                )
+            )
         shape = [1, 1, h, d]
         expected_shapes = {
             **{attn + f".convolution.{c}.out": shape for c in "qkv"},
@@ -189,8 +201,8 @@ def kda_access_regions(
                 h * d,
                 "recurrence." + owner,
                 f"convolution.{channel}.out",
-                None,
-                activation_unknown,
+                2 if profile.is_conv else None,
+                None if profile.is_conv else activation_unknown,
             )
         access(
             "raw_g",
@@ -232,8 +244,10 @@ def kda_access_regions(
             1,
             "recurrence.state_float",
             None,
-            None,
-            "Q03: 普通 Decode state_indices 存储宽度未核验；to(int64) 不是存储证据",
+            4 if profile.is_conv else None,
+            None
+            if profile.is_conv
+            else "Q03: 普通 Decode state_indices 存储宽度未核验；to(int64) 不是存储证据",
         )
         access(
             "out",
@@ -248,7 +262,13 @@ def kda_access_regions(
         access("state", "write", 0, h * d * d, "recurrent_write", "recurrent_write.out", 4, None)
         regions.append(
             VerifiedAccessRegion(
-                id=attn + ".runtime.packed_recurrence.v1",
+                id=attn
+                + (
+                    ".runtime.packed_recurrence.v2"
+                    if profile.is_conv
+                    else ".runtime.packed_recurrence.v1"
+                ),
+                kind="paired_recurrence" if profile.is_conv else "recurrence",
                 root=root,
                 sibling=attn + ".recurrent_write",
                 members=_members(attn, h, d),
@@ -260,7 +280,8 @@ def kda_access_regions(
                 source_symbol=(
                     "fused_recurrent_kda_packed_decode / fused_recurrent_kda_packed_decode_kernel"
                 ),
-                parameter_evidence=tuple(parameter_evidence),
+                parameter_evidence=((CONDITIONS,) if profile.is_conv else ())
+                + tuple(parameter_evidence),
             )
         )
     return tuple(regions)
