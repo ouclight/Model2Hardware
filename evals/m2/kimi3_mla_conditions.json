@@ -1,0 +1,21 @@
+{
+  "profile_id": "kimi3.decode.unsharded.kda_conv_mla.v3",
+  "profile_sha256": "c06ec27e9f596f67edfbcaad864733da9f379effc4dd2eca73eb5c3da266c000",
+  "base_profile_sha256": "aae9f75738774bbac5bdeb44bd1b42aa466fa01317ce708f5916a29bfd7126fb",
+  "base_conditions_sha256": "18e661dc6aecd77ef46e62d73c6cb9a2876af6f20761c1a8e2438c2ca924c088",
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "mla_case": "k3_dense_triton_bf16_cold_v1",
+  "mla_slot_dtype": "int64",
+  "conditions": [
+    "沿用 F02 v2 的 SM100、eager、非 batch-invariant 和 Marlin 条件，显式选择 TRITON_MLA，不代表已验证设备或自动分派。",
+    "单行因果 NoPE Decode，BF16 查询、缓存及普通投影边界，无滑窗、ALiBi、logit cap、KV connector 或特殊布局。",
+    "有效非负 INT64 slot 对应 S+1 个有效位置的最后一项，页表覆盖全部位置，按实际 stride 寻址。框架块为 16 的正倍数，未选页长、池规模或 SM 数。",
+    "假设 kv_b 未量化、连续 BF16 冷加载、同类型首次绑定、无 DCP gather。运行时副本与工作区峰值仍未知。"
+  ],
+  "receipts": {
+    "evals/m2/mla_sources.json": "056608beb3258ee5a8d8ddd7d54e949a96e9967709c6383832ed64de269eebee",
+    "evals/m2/mla_memory_sources.json": "b3de16f5387d399a8c75c8d70bc39f6e6926152c5224a5ad0ea8273d7410b194",
+    "evals/m2/dispatch_sources.json": "a96521b337cd9896d5fedbc5c0e20b34fc9148db2f5adb61c7b208a3720c43d0"
+  }
+}

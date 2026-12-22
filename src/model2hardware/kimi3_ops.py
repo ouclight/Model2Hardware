@@ -454,7 +454,14 @@ def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any
 
 
 def mla(
-    graph: _Graph, parent: str, x: str, metadata: str, history: int, config: dict[str, Any]
+    graph: _Graph,
+    parent: str,
+    x: str,
+    metadata: str,
+    history: int,
+    config: dict[str, Any],
+    *,
+    triton_mla: bool = False,
 ) -> str:
     p = Ops(graph, graph.module(parent, "attention", "潜空间 NoPE MLA"), RUNTIME_MLA)
     h, qrank, rank = config["num_attention_heads"], config["q_lora_rank"], config["kv_lora_rank"]
@@ -515,7 +522,9 @@ def mla(
     current = p.boundary(
         "cache_format",
         current,
-        "cache dtype、量化 scale 与 query 转换条件未指定；保留条件化转换边界。",
+        "Triton MLA 按 BF16 同类型插入，无独立转换访问；格式转换算术尚未展开。"
+        if triton_mla
+        else "cache dtype、量化 scale 与 query 转换条件未指定；保留条件化转换边界。",
     )
     cache = p.op(
         "cache_append",
@@ -527,10 +536,18 @@ def mla(
     p.control(metadata, cache)
     state_output(p, "latent_kv", old, cache)
     query = p.boundary(
-        "query_format", query, "所选 cache/backend 决定 query 量化或反量化；运行条件未核验。"
+        "query_format",
+        query,
+        "Triton MLA 按 BF16 同类型查询，无独立转换访问；转换算术尚未展开。"
+        if triton_mla
+        else "所选 cache/backend 决定 query 量化或反量化；运行条件未核验。",
     )
     readable = p.boundary(
-        "cache_read", cache, "历史 cache 读取/反量化格式待核验；不以逻辑读取替代 HBM 流量。"
+        "cache_read",
+        cache,
+        "Triton MLA 已计 BF16 有效 KV 读取；分页寻址和元数据开销仍未知。"
+        if triton_mla
+        else "历史 cache 读取/反量化格式待核验；不以逻辑读取替代 HBM 流量。",
     )
     scores = p.op(
         "qk",

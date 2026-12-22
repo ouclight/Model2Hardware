@@ -1,0 +1,58 @@
+{
+  "collected_on": "2026-12-22",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 8900,
+      "git_blob_sha1": "b4e9e8fecc8d535f86960f581fea107a95e4a7ca",
+      "path": "vllm/v1/attention/selector.py",
+      "sha256": "41ebb10143427827668a101a434fd59431960087ad9626dd76f69676990d2fb8",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/selector.py"
+    },
+    {
+      "bytes": 42448,
+      "git_blob_sha1": "ab0857f8b8ab6d96c6423008da887392463c2ce3",
+      "path": "vllm/v1/attention/backend.py",
+      "sha256": "cb68440245b012fa6121d19033d75935121033d22697799ae9577dde9002be7d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/backend.py"
+    },
+    {
+      "bytes": 16134,
+      "git_blob_sha1": "eca068d40b3432f579cfbeb9d2a68ac61c273319",
+      "path": "vllm/v1/attention/backends/registry.py",
+      "sha256": "840f04d84ac9fe2a60f976032a7e2795aae205fc940fa0a6f3eaa71ceb822b7c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/backends/registry.py"
+    },
+    {
+      "bytes": 19963,
+      "git_blob_sha1": "2179ab2a6ded916e33ce0f191a96675060553af5",
+      "path": "vllm/v1/attention/backends/mla/flashinfer_mla.py",
+      "sha256": "39a132d70dc1c7f7615df99b6ae2e84dc52522ceea6ec5b68637dd5626718be1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/backends/mla/flashinfer_mla.py"
+    },
+    {
+      "bytes": 14639,
+      "git_blob_sha1": "6c8e71c7db1c57443b2177d18491adc47b35db29",
+      "path": "vllm/v1/attention/backends/mla/triton_mla.py",
+      "sha256": "0ec52ad03a8aeac9b8231f0166eb66151ab74d8a0632cdf631119d1541d97087",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/backends/mla/triton_mla.py"
+    },
+    {
+      "bytes": 143539,
+      "git_blob_sha1": "1cda2bc0162bfa57da5ba32c8a9b75f346de900b",
+      "path": "vllm/model_executor/layers/attention/mla_attention.py",
+      "sha256": "0923164ac1ee2403cdc67e652edd49785928764bdde302219ca2aec68aad49f9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/attention/mla_attention.py"
+    }
+  ],
+  "license": "Apache-2.0; repository LICENSE covers dependency declarations",
+  "purpose": "f03_mla_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from model2hardware.contracts import Evidence, KnownText, Scenario
 from model2hardware.conv_conditions import CASES, CASES_SHA256, case_definitions
+from model2hardware.mla_conditions import MLA_CASES, MLA_CASES_SHA256, verify_mla_conditions
 from model2hardware.runtime_profile import (
     CONV_PLAN,
     CONV_SCOPE,
@@ -13,6 +14,9 @@ from model2hardware.runtime_profile import (
     INTEGRATION_SPEC,
     KDA_ANALYSIS_PLAN,
     KDA_INTEGRATION_SCOPE,
+    MLA_PLAN,
+    MLA_SCOPE,
+    MLA_SPEC,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -121,6 +125,25 @@ def _make_kimi3_decode_scenario(
     )
     if runtime_profile is not None:
         _apply_profile(scenario, runtime_profile)
+        if runtime_profile.is_mla:
+            cases = verify_mla_conditions(sources_root)
+            scenario.analysis_plan = MLA_PLAN
+            for key, value in {
+                "mla_case_manifest_sha256": MLA_CASES_SHA256,
+                "mla_slot_dtype": cases["mla_slot_dtype"],
+            }.items():
+                scenario.formats_and_conditions[key] = KnownText(value=value, reason=None)
+            scenario.evidence.append(
+                Evidence(
+                    status="conditional",
+                    reference=MLA_SPEC,
+                    explanation=MLA_SCOPE,
+                    assumptions=[
+                        f"{MLA_CASES} SHA-256={MLA_CASES_SHA256}",
+                        *cases["conditions"],
+                    ],
+                )
+            )
     return scenario
 
 

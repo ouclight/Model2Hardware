@@ -11,8 +11,8 @@
 | ID / 优先级 | 范围与现有依据 | 当前阶段与缺口 | 关闭标准 / 交付物 |
 | --- | --- | --- | --- |
 | M2-F01 / P0 | MoE 与跨层精度；C8～C22，Q02/Q04/Q05 | 已完成单条相容路径的条件类型表，待评审接入条件。该案例 AttnRes 参数存储类型 187/187，原基线仍为 95/187，92 个 MoE 输出未知 | 在同一组相容条件下建立输入→down→专家 prepare/compute/finalize→Norm/up→shared+routed→AttnRes 的生产端类型表，区分存储/计算/累加；记录必要依赖版本与未覆盖分支，独立测试输入前提和冲突条件。形成可接入结论，不能仅复用消费者 BF16 指针或 checkpoint 类型 |
-| M2-F02 / P0 | KDA 卷积与索引产品接入，依据 C6～C9、F01 | F02-A/B 已接入，F02-C 自动化验收通过 | [离线报告待独立人工审阅](M2_F02_CONVOLUTION_SPEC.md#人工审阅入口) |
-| M2-F03 / P1 | MLA 主路径；B、C2/C3/C9，Q01/Q03/Q05 | 部分证据；具体 attention backend、query/cache 转换、分页布局、scratch 及加载期视图/副本未完整闭合 | 核验固定 selector 与候选实现对真实 shape/dtype 的适用性，给出相容路径及选择建议；建立 cache 插入/读取和投影视图的计数、容量与访问计划，区分加载期与每 token 工作，接入并独立对账 |
+| M2-F02 / P0 | KDA 卷积与索引产品接入，依据 C6～C9、F01 | 显式 v2 范围已关闭 | [技术与人工审阅通过](M2_F02_CONVOLUTION_SPEC.md#8-f02-c-技术验收与人工审阅) |
+| M2-F03 / P1 | MLA 主路径；B、C2/C3/C9，Q01/Q03/Q05 | [F03-A、B](M2_F03_MLA_SPEC.md) 已核验 24 层和 Triton 条件读写、分页、加载及 FlashInfer 部分条件，v3 显式选择 Triton MLA | [F03-C04](M2_F03C_INTEGRATION_SPEC.md) 有效 KV、调用边界及吸收投影已接入，三场景离线核验通过，基准报告待人工审阅 |
 | M2-F04 / P1 | Norm、路由与输出语义；B、C9/C10/C17，Q04 | 部分证据；外部 `FusedRMSNormGated` eps、路由极值/tie、logits 转型/后处理等仍有缺口 | 对固定 Decode/greedy 边界建立公式、类型、数据移动与独立 golden；覆盖边界值，固定必要依赖来源；不能从 HF 默认值或同名实现代填。已证明的 router 枚举不重复列为未查，但其极值行为仍需单独验证 |
 | M2-F05 / P1 | 全模型权重运行格式；C2/C3/C11 与专家审计，Q02/Q05 | checkpoint 绑定已有；packed/scale、后端重排、padding、运行副本及消费选择不完整 | 按真实参数类别建立 checkpoint→加载转换→runtime storage 对账；覆盖普通投影、专家 bank、scale、Embedding/LM head 等，区分驻留全 bank 与每步选中权重读取；唯一 storage 容量及条件副本进入产品，不能用 checkpoint 字节替代 |
 | M2-F06 / P1 | cache/state 与 Decode 元数据；C5/C7，Q03 | 活动 slot payload 已部分接入；完整池、null slot、页尾 padding、状态复制及寻址仍缺证据 | 对齐 hybrid 管理器与选定路径要求，分别列有效 payload、分配容量及必要元数据读写。未指定池规模不得产生固定完整池数值；若需新增输入/符号表达，先评审，不能用默认页大小或活动容量冒充全池 |
@@ -37,9 +37,13 @@ M2 完成需要声明范围内主路径、精度与资源核算的独立验证�
 
 Token/s 需求换算与完整 kernel/collective 对照留 M4；Prefill、时延仿真、器件型号填充、本地 HTTP 服务不作为本清单新增前提。UI 不重算资源，当前产品 schema/profile/CLI、历史 JSON/CSV/HTML 与 previews 在本次清单整理中均不改动。后续产品接入可能改变新计划的数值，但应保持旧计划兼容，并明确新旧产物身份。
 
+## F03 潜空间 MLA（2026-12-22）
+
+[F03-A 规格与核验](M2_F03_MLA_SPEC.md) 覆盖 24 层真实维度、KV 有效数据、吸收投影和两条候选实现的静态条件。第 6 节 F03-B 已核验分页、分组读取、分片工作区及冷加载视图。[F03-C 产品接入规格](M2_F03C_INTEGRATION_SPEC.md) 中的 F03-D01～D05 已获用户整组确认。C3 仅在显式 v3 下启用 m2-resource-5-mla-projection，保留 C2 有效 KV 和调用边界，追加每层两个投影叶及一份共享权重，合计 24 层 × 19 叶。旧计划不变。页表元数据、块大小、完整池和物理副本仍未知。C04 三场景数据与双浏览器离线核验通过。待 Reviewer 审阅第 9 节指定的基准 HTML（SHA-256 前缀 f5778497）。
+
 ## F02 配置与区域计费（2026-12-21）
 
-用户已整组采纳 [KDA 卷积与索引产品接入规格](M2_F02_CONVOLUTION_SPEC.md) 的 F02-D01～D05。F02-A 接入显式 v2 计划及条件清单。F02-B 以 `m2-resource-3-kda-conv` 核验逐层条件、替换卷积旧参数计划，计入同级写回与递推交界。固定输入下相较 C5 每步净增加逻辑读取 25,436,712 B、写入 20,348,928 B。全图仍为 partial，默认与 C5 原计划不迁移。F02-C 另行验收。
+用户已整组采纳 [KDA 卷积与索引产品接入规格](M2_F02_CONVOLUTION_SPEC.md) 的 F02-D01～D05。F02-A 接入显式 v2 计划及条件清单。F02-B 以 `m2-resource-3-kda-conv` 核验逐层条件、替换卷积旧参数计划，计入同级写回与递推交界。固定输入下相较 C5 每步净增加逻辑读取 25,436,712 B、写入 20,348,928 B。全图仍为 partial，默认与 C5 原计划不迁移。F02-C 已于 2026-12-22 完成人工审阅。
 
 ## F01 第四批：逐层生产端类型表与接入条件（2026-12-21）
 

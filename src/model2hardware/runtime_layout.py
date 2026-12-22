@@ -103,6 +103,7 @@ def plan_kimi3_runtime(
     *,
     configuration_selected: bool = False,
     conv_configuration: bool = False,
+    mla_configuration: bool = False,
 ) -> RuntimePlan:
     """Attach evidence, retain conditional copies, and register only justified plans."""
     # Capacity rules are applied separately after this plan; accesses stay conservative.
@@ -314,7 +315,9 @@ def plan_kimi3_runtime(
                 layout(
                     node,
                     "load_time_weight_transform",
-                    "W_UK/W_UV 在 process_weights_after_loading 生成；"
+                    "BF16 冷加载，W_UK_T/W_UV 共享 kv_b，DCP=1，无额外 gather；重载未核验。"
+                    if mla_configuration
+                    else "W_UK/W_UV 在 process_weights_after_loading 生成；"
                     "split 的物理副本、dtype 和 DCP all_gather 尚未闭合。",
                     "固定潜空间 MLA Decode；仅每 token 转换流量为 0",
                     RUNTIME_MLA,
@@ -326,7 +329,10 @@ def plan_kimi3_runtime(
                 "query 可能 quantize 后再转回。fp8_ds_mla 的 state_content_bytes=656 是特殊布局，"
                 "不可套用 latent 元素数乘统一 dtype；普通 fp8 cache view 也不等于一次复制。",
                 (
-                    "MLA cache=BF16、TP/DCP=1 已选择；"
+                    "Triton MLA、BF16、TP/DCP=1 和有效 INT64 slot 为显式条件；"
+                    "已计有效 KV 和逻辑边界，实际分页、完整池、分片数和工作区仍未知。"
+                    if mla_configuration
+                    else "MLA cache=BF16、TP/DCP=1 已选择；"
                     "attention backend、block_size、pool/slot/scale 和实际布局仍待核验"
                     if configuration_selected
                     else "cache dtype、attention backend、TP/DCP、"

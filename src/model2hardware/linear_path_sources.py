@@ -1,4 +1,4 @@
-"""Pinned F01 CUDA plan and dependency declarations; no upstream execution."""
+"""Pinned F01/F03 implementation evidence. Never execute upstream code."""
 
 import argparse
 import hashlib
@@ -33,8 +33,38 @@ def lowering_sources(root: Path = Path("sources"), *, fetch: bool = False) -> di
     return _verify(root, files, Path("evals/m2/lowering_sources.json"), "2026-12-21", fetch)
 
 
+def mla_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    """F03-A: pinned selector, dense candidates and absorbed-weight helper."""
+    files = (
+        "LICENSE",
+        "vllm/v1/attention/selector.py",
+        "vllm/v1/attention/backend.py",
+        "vllm/v1/attention/backends/registry.py",
+        "vllm/v1/attention/backends/mla/flashinfer_mla.py",
+        "vllm/v1/attention/backends/mla/triton_mla.py",
+        "vllm/model_executor/layers/attention/mla_attention.py",
+    )
+    return _verify(root, files, Path("evals/m2/mla_sources.json"), "2026-12-22", fetch, stage="f03")
+
+
+def mla_memory_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    """F03-B pinned cache, split-KV, workspace and parameter implementations."""
+    files = (
+        "LICENSE",
+        "csrc/fused_kimi_k3_mla_key_concat_kv_cache_kernel.cu",
+        "vllm/model_executor/layers/quantization/utils/quant_utils.py",
+        "vllm/v1/attention/ops/triton_decode_attention.py",
+        "vllm/v1/kv_cache_interface.py",
+        "vllm/v1/worker/workspace.py",
+        "vllm/v1/core/kv_cache_utils.py",
+    )
+    return _verify(
+        root, files, Path("evals/m2/mla_memory_sources.json"), "2026-12-22", fetch, stage="f03"
+    )
+
+
 def _verify(
-    root: Path, files: tuple[str, ...], receipt: Path, date: str, fetch: bool
+    root: Path, files: tuple[str, ...], receipt: Path, date: str, fetch: bool, *, stage: str = "f01"
 ) -> dict[str, Any]:
     runtime, tree = inventory(root)
     records = []
@@ -55,7 +85,7 @@ def _verify(
         blob = b"blob " + str(len(raw)).encode() + b"\0" + raw
         if len(raw) != row["size"] or hashlib.sha1(blob).hexdigest() != row["sha"]:
             raise ValueError("Source does not match pinned blob")
-        if name.endswith(".py") and b"SPDX-License-Identifier: Apache-2.0" not in raw:
+        if name.endswith((".py", ".cu")) and b"SPDX-License-Identifier: Apache-2.0" not in raw:
             raise ValueError("Missing source license")
         digest = hashlib.sha256(raw).hexdigest()
         records.append(
@@ -72,7 +102,7 @@ def _verify(
         _read_verified(path, digest, len(raw))
     result = {
         "collected_on": date,
-        "purpose": "f01_" + receipt.stem,
+        "purpose": f"{stage}_{receipt.stem}",
         "commit": RUNTIME_COMMIT,
         "tree_sha256": TREE_SHA256,
         "license": "Apache-2.0; repository LICENSE covers dependency declarations",
@@ -92,9 +122,15 @@ def _verify(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fetch", action="store_true")
-    parser.add_argument("--lowering", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--lowering", action="store_true")
+    group.add_argument("--mla", action="store_true")
+    group.add_argument("--mla-memory", action="store_true")
     args = parser.parse_args()
-    print(json_text((lowering_sources if args.lowering else run)(fetch=args.fetch)))
+    verify = mla_sources if args.mla else lowering_sources if args.lowering else run
+    if args.mla_memory:
+        verify = mla_memory_sources
+    print(json_text(verify(fetch=args.fetch)))
 
 
 if __name__ == "__main__":

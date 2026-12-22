@@ -90,7 +90,9 @@ def main(argv: list[str] | None = None) -> int:
     scenario.add_argument("--history-tokens", type=int, default=DEFAULT_HISTORY_TOKENS)
     scenario.add_argument("--sources-root", type=Path, default=Path("sources"))
     scenario.add_argument("--output", type=Path)
-    scenario.add_argument("--runtime-profile", type=Path, help="explicit approved KDA profile")
+    scenario.add_argument(
+        "--runtime-profile", type=Path, help="explicit approved KIMI 3 runtime profile"
+    )
     build = commands.add_parser("build-kimi3", help="build the partial M2 KIMI Decode artifact")
     build.add_argument("--target-tokens-per-second", type=float, required=True)
     build.add_argument("--history-tokens", type=int, default=DEFAULT_HISTORY_TOKENS)
@@ -98,7 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     build.add_argument("--output", type=Path)
     build.add_argument("--nodes-csv", type=Path)
-    build.add_argument("--runtime-profile", type=Path, help="explicit approved KDA profile")
+    build.add_argument(
+        "--runtime-profile", type=Path, help="explicit approved KIMI 3 runtime profile"
+    )
     args = parser.parse_args(argv)
     try:
         profile = (

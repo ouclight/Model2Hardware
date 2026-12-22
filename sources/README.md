@@ -63,6 +63,10 @@ sources/
 
 新增 expert_substitution.py 与 experts/deep_gemm_moe.py 两份固定 vLLM 源码，原始字节及 Apache-2.0 SPDX 保留。`evals/m2/expert_gate_sources.json` 共 3 项（复用 LICENSE），来源白名单 279 项。通过 `scripts/expert_gate_sources.py` 离线验证，显式 `--fetch` 恢复；旧来源包不改。
 
+## F03-A MLA 补充资料
+
+在 F01 的 298 项上新增 6 份 Apache-2.0 源码，逐文件白名单共 304 项。复用原 LICENSE。固定 selector、backend 公共校验、注册表、FlashInfer MLA、Triton MLA 与公共 MLA 权重分解的哈希见 `evals/m2/mla_sources.json`。运行 `.venv/bin/python -m model2hardware.linear_path_sources --mla` 离线核验，缺失时追加 `--fetch`。不修改历史收据与来源包。
+
 ## F01 普通线性补充资料
 
 第四批在以下 296 项基础上新增 vLLM 的 `compilation/passes/pass_manager.py`、`compilation/passes/ir/lowering_pass.py`，合计 298 项。两份上游文件均有 Apache-2.0 SPDX，固定来源和复用 LICENSE 见 `evals/m2/lowering_sources.json`。离线核验用 `.venv/bin/python -m model2hardware.linear_path_sources --lowering`，缺失时追加 `--fetch`。
@@ -70,3 +74,7 @@ sources/
 `evals/m2/linear_path_sources.json` 固定 vLLM 的 CUDA/common 依赖声明与 skinny 计划（复用已有 common/计划）；`evals/m2/torch_linear_sources.json` 固定声明所需的 PyTorch 2.14.0 commit 及四份原始文件。PyTorch 使用其保留的原 LICENSE，不套用 vLLM Apache-2.0。均只供静态分析，不是安装依赖。白名单现 296 项。
 
 离线核验分别运行 `.venv/bin/python -m model2hardware.linear_path_sources`、`.venv/bin/python -m model2hardware.torch_linear_sources`；缺失时显式增加 `--fetch` 恢复固定清单，不覆盖不同内容。完整权重、未列清单的下载及 outputs 仍不入库。
+
+## F03-B MLA 访存资料
+
+`evals/m2/mla_memory_sources.json` 包含 6 个新增固定 Apache-2.0 实现及原 LICENSE，白名单共 310 项。离线核验与恢复见 [复现说明](../docs/REPRODUCIBILITY.md#f03-b)。FlashInfer 0.7.3 仅登记发行包和所读成员哈希，见 `evals/m2/flashinfer_mla_sources.json`，不入库、不安装、不执行。

@@ -1,0 +1,21 @@
+{
+  "collected_on": "2026-12-22",
+  "license": "Apache-2.0 (wheel LICENSE)",
+  "version": "0.7.3",
+  "url": "https://pypi.org/project/flashinfer-python/0.7.3/",
+  "commit": "775207deb34055667df89ed618fb4b06fc84de74",
+  "wheel": "flashinfer_python-0.7.3-py3-none-any.whl",
+  "bytes": 79764540,
+  "sha256": "548a3ea1f9057025ace0a21b298824f8de049eb4b6c5c458f763309509e2ae40",
+  "files": {
+    "flashinfer/_build_meta.py": "091eb770734b870070093876875f4df30067a0fbf094cd838eac7c4837bd7579",
+    "flashinfer/decode.py": "3f3d0b5b5d33b26cfa4ec25ee0063b9873ffee031093a3541b227576355b27ab",
+    "flashinfer/mla/_core.py": "da3ed2834a0b1afbc87635ad1de4958cbbd9b7f2922e685ef38b506ab082e5f9",
+    "flashinfer/cute_dsl/availability.py": "3de9ab0267f99e2a3d56159c47c44f6b935b8bbff6a010d2217a733cbb3a0a15",
+    "flashinfer/cute_dsl/attention/mla_dispatch.py": "efefb878e8e092f855c20ee41e0ab08ce0692ad25f45dee1dc0353bd51a4b944",
+    "flashinfer/cute_dsl/attention/monolithic/mla_decode.py": "2ba84e1b29c4a467413ffaac4dfd9d828d14033466d2dac68d55502b7b199b71",
+    "flashinfer/cute_dsl/attention/monolithic/mla_decode_fp16.py": "9e42864d3515c0d5ff36484ca9439cd80256d725637dbeb141de6ae7cdb86f82",
+    "flashinfer_python-0.7.3.dist-info/METADATA": "bf3d91d4e5ec5498ff227a1fd9e2c27d4209a80b378bb0be596ff1af3c4b9dcb",
+    "flashinfer_python-0.7.3.dist-info/licenses/LICENSE": "cb67c224f503e0a063908950b12f89a7280c6e527dcffac972aa114e4bf3c5de"
+  }
+}

@@ -226,4 +226,34 @@ git diff --cached --check
 
 第四批还需运行 `.venv/bin/python -m model2hardware.linear_path_sources --lowering` 离线验证编译 pass。若缺文件则追加 `--fetch`。固定收据 `evals/m2/lowering_sources.json` 复用同一 vLLM LICENSE，并记录两份源码的 Git blob 与 SHA-256。逐层类型表使用 C5 显式运行计划的 JSON，命令见 [M2 第四批](M2_MODEL_ANALYSIS_SPEC.md)。无需安装或执行 vLLM 和 PyTorch。
 
+## F03-A MLA 证据
+
+先恢复前述来源，再用 `.venv/bin/python -m model2hardware.linear_path_sources --mla` 校验固定的 6 份 vLLM 实现与 LICENSE。缺文件时可显式追加 `--fetch`。收据为 `evals/m2/mla_sources.json`。按 [F03 规格](M2_F03_MLA_SPEC.md) 从本地生成的 v2 JSON 复跑，无需复制 outputs 或安装 GPU 依赖。
+
 本批无需安装目标 PyTorch。恢复既有来源后，依次运行 `.venv/bin/python -m model2hardware.linear_path_sources` 和 `.venv/bin/python -m model2hardware.torch_linear_sources` 做离线校验；缺少清单文件时显式加 `--fetch`。两份收据位于 `evals/m2/`，分别固定 vLLM 与 PyTorch commit，保留各自许可证。分析入口与局限见 [M2 规格](M2_MODEL_ANALYSIS_SPEC.md) 的 F01 第二批；不改环境锁文件或旧来源包。
+
+### F03-B
+
+先完成 F03-A 资料恢复。新增 6 个 vLLM 文件，缺失时在第一条命令后加 `--fetch`。FlashInfer 仅下载发行包供静态读取，已有固定包可跳过下载。无需安装，离线迁移时单独复制该 wheel，脚本校验收据、包大小、完整哈希及 9 个成员。替换下方输入为本地 F02 v2 分析文件，复跑选择新目录。
+
+```bash
+.venv/bin/python -m model2hardware.linear_path_sources --mla-memory
+.venv/bin/python -m pip --isolated download --no-deps --only-binary=:all: --dest outputs/m2f03/deps flashinfer-python==0.7.3
+.venv/bin/python scripts/audit_kimi3_mla.py outputs/m2f02/regions/kimi3_decode.json --memory-wheel outputs/m2f03/deps/flashinfer_python-0.7.3-py3-none-any.whl --output outputs/m2f03/replay-memory/mla.json --csv outputs/m2f03/replay-memory/mla.csv
+.venv/bin/python -m pytest -q tests/test_mla_memory.py tests/test_mla_analysis.py tests/test_source_bundle.py
+```
+
+### F03-C1
+
+C2 和 C3 沿用此来源基线，未新增第三方依赖。当前 v3 profile 构建 C3 吸收投影版本。
+
+v3 产品构建需要完整的 F02 来源、C14 的 dispatch_sources.json 对应资料以及 F03-A/B 的两组固定 vLLM 源码。用下列命令离线核验，恢复缺失的公开文件时可分别加 `--fetch`。产品不读取历史 outputs 或 FlashInfer wheel，不安装 vLLM、FlashInfer 或 GPU 依赖。
+
+```bash
+.venv/bin/python scripts/dispatch_sources.py
+.venv/bin/python -m model2hardware.linear_path_sources --mla
+.venv/bin/python -m model2hardware.linear_path_sources --mla-memory
+.venv/bin/python -m pytest -q tests/test_f03_configuration.py tests/test_mla_cache.py tests/test_mla_projection.py
+```
+
+保留仓库中的 v2 profile、v3 profile 和两份条件清单。v3 对原始文件摘要进行校验，重新排版也会改变摘要。运行步骤见 [开发文档](DEVELOPMENT.md#f03-c3-显式-triton-mla-配置)。

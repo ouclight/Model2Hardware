@@ -14,6 +14,15 @@ KDA_ANALYSIS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_baseline_v1"
 CONV_PROFILE_ID = "kimi3.decode.unsharded.kda_conv.v2"
 CONV_PROFILE = Path("evals/m2/kimi3_runtime_conv.json")
 CONV_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_v2"
+MLA_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla.v3"
+MLA_PROFILE = Path("evals/m2/kimi3_runtime_mla.json")
+MLA_PROFILE_SHA256 = "c06ec27e9f596f67edfbcaad864733da9f379effc4dd2eca73eb5c3da266c000"
+MLA_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_mla_v3"
+MLA_SPEC = "docs/M2_F03C_INTEGRATION_SPEC.md"
+MLA_SCOPE = (
+    "F03-C3 接入有效 KV、Triton MLA 调用边界、共享 kv_b 与吸收投影；"
+    "页表元数据、完整池和工作区仍未知。"
+)
 CONV_SPEC = "docs/M2_F02_CONVOLUTION_SPEC.md"
 CONV_SCOPE = (
     "F02-B 在 eager Marlin 跨层条件与 INT32 decode_conv_indices 假设下核算卷积及递推边界。"
@@ -74,10 +83,22 @@ CONV_SETTINGS = {
 }
 
 
+MLA_SETTINGS = {
+    **CONV_SETTINGS,
+    "mla_attention_backend": "TRITON_MLA",
+    "mla_case": "k3_dense_triton_bf16_cold_v1",
+}
+
+
 def _validate_settings(profile_id: str, settings: Any) -> None:
-    if profile_id not in (PROFILE_ID, CONV_PROFILE_ID):
+    if profile_id == MLA_PROFILE_ID:
+        expected = MLA_SETTINGS
+    elif profile_id == CONV_PROFILE_ID:
+        expected = CONV_SETTINGS
+    elif profile_id == PROFILE_ID:
+        expected = APPROVED_SETTINGS
+    else:
         raise ValueError("runtime baseline identity is not approved")
-    expected = CONV_SETTINGS if profile_id == CONV_PROFILE_ID else APPROVED_SETTINGS
     if not isinstance(settings, dict) or set(settings) != set(expected):
         raise ValueError("runtime baseline requires exactly the approved settings")
     for name, value in expected.items():
@@ -95,9 +116,15 @@ class RuntimeBaseline:
 
     @property
     def is_conv(self) -> bool:
-        return self.profile_id == CONV_PROFILE_ID
+        return self.profile_id in (CONV_PROFILE_ID, MLA_PROFILE_ID)
+
+    @property
+    def is_mla(self) -> bool:
+        return self.profile_id == MLA_PROFILE_ID
 
     def validate(self) -> None:
+        if self.is_mla and self.sha256 != MLA_PROFILE_SHA256:
+            raise ValueError("unexpected v3 profile digest")
         settings = dict(self.settings)
         if len(settings) != len(self.settings):
             raise ValueError("duplicate settings in approved profile")
@@ -133,7 +160,10 @@ def load_runtime_baseline(path: Path = DEFAULT_PROFILE) -> RuntimeBaseline:
         if supplied[name] != expected:
             raise ValueError("runtime baseline identity is not approved")
     settings = supplied["settings"]
-    _validate_settings(supplied["profile_id"], settings)
-    return RuntimeBaseline(
+    if not isinstance(settings, dict):
+        raise ValueError("invalid runtime settings")
+    profile = RuntimeBaseline(
         hashlib.sha256(raw).hexdigest(), tuple(sorted(settings.items())), supplied["profile_id"]
     )
+    profile.validate()
+    return profile

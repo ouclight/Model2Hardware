@@ -30,6 +30,10 @@ from model2hardware.kimi3_ops import (
     moe,
     norm,
 )
+from model2hardware.mla_cache import MLACachePlan
+from model2hardware.mla_conditions import verify_mla_layers
+from model2hardware.mla_projection import FORMULA_VERSION as MLA_FORMULA_VERSION
+from model2hardware.mla_projection import apply_mla_projections
 from model2hardware.resource_analysis import resource_analysis
 from model2hardware.resource_rules import OperatorSpec
 from model2hardware.runtime_layout import plan_kimi3_runtime
@@ -364,6 +368,7 @@ def _build_kimi3_decode(
     """Internal builder consuming one verified profile, never rereading its path."""
     scenario = _check_scenario(scenario, sources_root, runtime_profile=runtime_profile)
     is_conv = runtime_profile is not None and runtime_profile.is_conv
+    is_mla = runtime_profile is not None and runtime_profile.is_mla
     if is_conv:
         verify_case_sources(sources_root, manifest_path)
     sources = load_kimi3_sources(sources_root, manifest_path)
@@ -395,6 +400,8 @@ def _build_kimi3_decode(
                 assumptions=[f"profile SHA-256={runtime_profile.sha256}；只选择静态分析条件。"],
             )
         )
+    if is_mla:
+        graph.nodes[0].evidence.append(scenario.evidence[-1].model_copy(deep=True))
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
     token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
     meta = Ops(graph, graph.module(phase, "metadata", "Decode 元数据"), RUNTIME_MODEL)
@@ -442,7 +449,9 @@ def _build_kimi3_decode(
         if attention_kind == "KDA":
             attention = kda(graph, layer, pre, metadata, config)
         else:
-            attention = mla(graph, layer, pre, metadata, scenario.history_tokens, config)
+            attention = mla(
+                graph, layer, pre, metadata, scenario.history_tokens, config, triton_mla=is_mla
+            )
         update = Ops(
             graph,
             graph.module(layer, "attention_prefix", "Attention 后 prefix 更新"),
@@ -494,6 +503,12 @@ def _build_kimi3_decode(
     )
     if sources.checkpoint is None:
         raise ValueError("model analysis requires verified checkpoint metadata")
+    mla_cache = None
+    if runtime_profile is not None and runtime_profile.is_mla:
+        layers = verify_mla_layers(ir, scenario, config, kinds, sources.checkpoint)
+        mla_cache = MLACachePlan(
+            tuple(row["node_id"] for row in layers), scenario.history_tokens, runtime_profile
+        )
     bind_checkpoint(ir, config, sources.checkpoint, graph.runtime_urls)
     runtime_plan = plan_kimi3_runtime(
         ir,
@@ -501,6 +516,7 @@ def _build_kimi3_decode(
         graph.runtime_urls,
         configuration_selected=runtime_profile is not None,
         conv_configuration=is_conv,
+        mla_configuration=is_mla,
     )
     scope_notes = (
         apply_kda_state_capacity(
@@ -513,12 +529,20 @@ def _build_kimi3_decode(
         if runtime_profile is not None
         else None
     )
+    if mla_cache is not None:
+        assert scope_notes is not None
+        scope_notes.update(
+            apply_mla_projections(
+                ir, config, sources.checkpoint, graph.operation_specs, mla_cache, runtime_plan
+            )
+        )
     analysis = resource_analysis(
         ir,
         graph.operation_specs,
         runtime_plan.access_plans,
         resident_extras=runtime_plan.resident_extras,
         resident_scope_notes=scope_notes,
+        mla_cache=mla_cache,
         access_regions=(
             kda_access_regions(
                 ir,
@@ -531,7 +555,9 @@ def _build_kimi3_decode(
             else ()
         ),
     )
-    if runtime_profile is not None:
+    if is_mla:
+        analysis.formula_version = MLA_FORMULA_VERSION
+    elif runtime_profile is not None:
         analysis.formula_version = CONV_FORMULA_VERSION if is_conv else KDA_FORMULA_VERSION
     return Artifact(
         schema_version="0.1.0-draft.1",

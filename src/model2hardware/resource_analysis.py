@@ -11,6 +11,7 @@ from model2hardware.contracts import (
     NodeMetric,
     WorkloadIR,
 )
+from model2hardware.mla_cache import MLACachePlan, compile_mla_cache
 from model2hardware.resource_rules import Counts, OperatorSpec, operator_counts
 
 FORMULA_VERSION = "m2-resource-1"
@@ -77,6 +78,7 @@ class AccessPlan:
     source: str
     reads: tuple[Access, ...]
     writes: tuple[Access, ...]
+    formula_ref: str | None = None
 
     def __post_init__(self) -> None:
         if not self.policy.strip() or not self.source.strip():
@@ -95,6 +97,8 @@ def access_metric(accesses: tuple[Access, ...], plan: AccessPlan) -> Metric:
         + "; 逻辑访问，不是 HBM 流量。"
         + (" 未知访问: " + unresolved if unresolved else ""),
     )
+    if plan.formula_ref is not None:
+        result.formula_ref = plan.formula_ref
     result.evidence.reference = plan.source
     return result
 
@@ -107,6 +111,7 @@ def resource_analysis(
     resident_extras: dict[str, set[str]] | None = None,
     resident_scope_notes: dict[str, str] | None = None,
     access_regions: tuple[VerifiedAccessRegion, ...] = (),
+    mla_cache: MLACachePlan | None = None,
 ) -> AnalysisResult:
     nodes = {node.id: node for node in ir.nodes}
     tensors = {tensor.id: tensor for tensor in ir.tensors}
@@ -118,7 +123,18 @@ def resource_analysis(
         compile_regions(ir, plans, access_regions) if access_regions else (plans, {})
     )
     extras = resident_extras or {}
-    scope_notes = resident_scope_notes or {}
+    scope_notes = dict(resident_scope_notes or {})
+    if mla_cache is not None:
+        state_ids = {root + ".latent_kv.storage" for root in mla_cache.roots}
+        if state_ids.intersection(scope_notes) or any(
+            state_ids.intersection(v) for v in extras.values()
+        ):
+            raise ValueError("MLA cache has conflicting resident ownership")
+        cache_notes, cache_metrics = compile_mla_cache(
+            ir, mla_cache, set(plans) | set(region_metrics)
+        )
+        scope_notes.update(cache_notes)
+        region_metrics.update(cache_metrics)
     if any(
         sid not in storages
         or storages[sid].category not in {"weight", "persistent_state"}
