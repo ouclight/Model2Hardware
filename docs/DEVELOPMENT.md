@@ -160,6 +160,28 @@ JSON 包含完整已生成的层级、Tensor、状态、来源与缺口；CSV �
 
 数学路径与首批资源核算不等于 B/C 全量验收；尚未完成全部工作量/容量/逻辑流量，没有可视化页面、物理 HBM 带宽或预测时延。`validate` 的 `valid` 仍只表示结构校验通过。
 
+## F03-C3 显式 Triton MLA 配置
+
+参考 [来源复现](REPRODUCIBILITY.md#f03-c1) 准备固定证据。从仓库根目录运行以下命令。首次运行后如需更换场景，请换用新的输出目录。
+
+```bash
+D=outputs/m2f03/integration/replay-c3
+P=evals/m2/kimi3_runtime_mla.json
+.venv/bin/model2hardware scenario --target-tokens-per-second 20 --runtime-profile "$P" --output "$D/scenario.json"
+.venv/bin/model2hardware build-kimi3 --target-tokens-per-second 20 --runtime-profile "$P" --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+.venv/bin/model2hardware validate "$D/kimi3_decode.json" --output "$D/roundtrip.json"
+cmp "$D/kimi3_decode.json" "$D/roundtrip.json"
+.venv/bin/python evals/m2/audit_f03_cache.py "$D"
+```
+
+检查 `scenario.analysis_plan` 以 `kda_conv_mla_v3` 结尾，`mla_attention_backend` 为 `TRITON_MLA`。当前使用 `m2-resource-5-mla-projection`，在 C2 的活动 KV 与调用边界上增加吸收投影及共享权重。独立核验应报告 456 个叶。如已保留同场景 C2 目录，可追加 `--previous outputs/m2f03/integration/cache/verified/baseline` 对照基准场景全部指标。历史 C2 产物仍可用同一脚本核验，其对照目录应为同场景的 v2 或 C1。详见 [F03-C 接入规格](M2_F03C_INTEGRATION_SPEC.md)。[C04 三场景离线交付与复跑](M2_F03C_INTEGRATION_SPEC.md#9-c04-离线交付与人工审阅) 使用 v3。下节 A/B 审计仍以 v2 文件为输入。
+
+## F03-A、B MLA 静态核验
+
+输入为下节显式 v2 计划生成的 JSON。核验 24 个 MLA 层和 FlashInfer、Triton 的部分筛选条件，输出独立审计 JSON/CSV。来源校验、命令和限制见 [F03 规格](M2_F03_MLA_SPEC.md#5-复现与后续关口)。
+
+F03-B 通过同一开发脚本的 `--memory-wheel` 参数核验条件访存和布局，见 [资料准备与复跑](REPRODUCIBILITY.md#f03-b)。不传该参数仍按 F03-A 导出。
+
 ## F02-B 显式卷积配置与区域计费
 
 先按复现文档恢复 M0 和补充来源，保留仓库中的 `evals/m2/` 收据及条件清单。从仓库根目录执行：

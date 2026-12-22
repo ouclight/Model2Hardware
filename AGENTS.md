@@ -1,6 +1,16 @@
 # AGENTS.md
 
-- 2026-12-21 F02-C 自动化验收通过，待用户人工审阅 `outputs/m2f02/acceptance/report/report.html`，SHA-256 `f1ac946d31117dee5251fcfcadc1a60c32440b7192ea656e6d6b15575bfabeee`。见 `docs/M2_F02_CONVOLUTION_SPEC.md` 第 8 节。不要自动替换 previews、继承旧签核或关闭 F02/M2。
+- 2026-12-22 F03-C04 三场景数据及双浏览器离线技术核验通过，见 `docs/M2_F03C_INTEGRATION_SPEC.md` 第 9 节。人工审阅仅针对 `outputs/m2f03/integration/acceptance/baseline/report.html`（SHA-256 前缀 f5778497），待 Reviewer 确认。不得继承 F02 签核或自动更新 previews，F03/M2 保持开放。
+
+- 2026-12-22 F03-C03 已在显式 v3 接入吸收投影，公式 `m2-resource-5-mla-projection`，见 `docs/M2_F03C_INTEGRATION_SPEC.md` 第 8 节。正式产物 `outputs/m2f03/integration/projection/verified/`。24 份 kv_b 共 576 MiB，两个视图不另计，重载和内部重排仍未知。C02 作为历史基线。下一步 C04 离线导出和人工审阅，不自动更新 previews，F03/M2 未关闭。
+
+- 2026-12-22 F03-C02 的 v3 规则已切换至 `m2-resource-4-mla-cache`，依据见 `docs/M2_F03C_INTEGRATION_SPEC.md` 第 7 节，正式产物 `outputs/m2f03/integration/cache/verified/`。24 层有效 KV 按更新后状态去重，两区共 408 个叶。页表等元数据读未知，不累加六组重复加载。C1 为历史基线。下一步 C3 吸收投影，C4 再验收离线报告，F03/M2 未关闭。
+
+- 2026-12-22 用户整组采纳 F03-D01～D05，C01 配置与兼容已实施。入口见 `docs/M2_F03C_INTEGRATION_SPEC.md` 第 6 节，正式产物 `outputs/m2f03/integration/configuration/verified/`。仅显式 v3 选择 TRITON_MLA，保留 v2 计费和所有未知项。下一步 C2 实施 KV 有效容量与两区逻辑访问，MLA INT64 slot 不与 KDA INT32 索引混用。C3 投影与 C4 交付仍待实施。
+
+- 2026-12-22 F03-B 静态核验见 `docs/M2_F03_MLA_SPEC.md` 第 6 节。正式报告在 `outputs/m2f03/memory/verified/final/`。Triton 唯一读取与 6 组重复加载不能相加，FlashInfer 仅核对发行包条件。A、B 独立审计不默认选后端或页长，不改旧产品或预览。
+
+- 2026-12-22 用户明确确认 F02 代码和 `outputs/m2f02/acceptance/report/report.html` 人工审阅通过，SHA-256 `f1ac946d31117dee5251fcfcadc1a60c32440b7192ea656e6d6b15575bfabeee`。F02 在显式 v2 范围内关闭，见 `docs/M2_F02_CONVOLUTION_SPEC.md` 第 8 节。M2 仍未关闭，不自动替换 previews。F03 从 `docs/M2_F03_MLA_SPEC.md` 继续，独立审计不选后端、不写入产品。
 
 - 2026-12-21 F02-B 已接入 v2 专用 `m2-resource-3-kda-conv`，见 `docs/M2_F02_CONVOLUTION_SPEC.md` 第 7 节。产物 `outputs/m2f02/regions/`，旧配置批保留。69 层卷积分别与递推配对，product 权重替换一次，历史写回在同级，索引每次调用各读一次。根逻辑读写已知小计 503663016 / 454459392 B，完整值仍未知。下一步为 F02-C 独立验收，使用新目录，不继承 RI-A12 人工审阅，不自动刷新预览。
 

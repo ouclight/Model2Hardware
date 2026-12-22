@@ -4265,3 +4265,192 @@ F02-B 仅在固定条件下核算逻辑访问。原始 gate、beta、递推输�
 人工结论仅对应 `report/report.html`，SHA-256 见 F02 规格。旧签核不继承。保留 partial / not_verified，F02 和 M2 均未关闭。
 
 ---
+
+### 2026-12-22 | F02 人工验收与 F03-A 潜空间 MLA 核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户明确确认 F02 代码与离线报告均审阅通过。已核对 HTML 摘要 `f1ac946d31117dee5251fcfcadc1a60c32440b7192ea656e6d6b15575bfabeee`，F02 在 v2 范围内关闭。F03-A 新增 24 层 MLA 独立审计，核验吸收投影、缓存和查询形状、计算量、逻辑别名、固定 selector 与两个候选实现的静态条件。
+
+#### 改动的文件
+
+新增 `mla_analysis.py`、`scripts/audit_kimi3_mla.py`、`tests/test_mla_analysis.py`、`docs/M2_F03_MLA_SPEC.md`。复用来源核验器并新增 `--mla`、7 项收据 `evals/m2/mla_sources.json`（含复用 LICENSE），6 份固定 vLLM 实现。白名单与来源测试更新为 304 项。同步 F02、M2 规格、开发与复现文档和交接。
+
+#### 当前状态
+
+正式结果 `outputs/m2f03/selector/final/`。普通单步、有效槽、BF16 cache 假设下每层新增 1152 B，共 27648 B。S=4096 时更新后 113273856 B。96 个头在 FlashInfer 包装层会请求 cute-dsl。候选未选定，完整池、实际读取量、工作区峰值及物理权重副本仍未知。未改产品、UI 或历史产物。
+
+#### 验收情况
+
+21 项新增测试通过。完整 preflight 1096 项测试通过，Ruff、157 文件格式、mypy 111 文件、原 311 项来源哈希和 M0 695/695 通过。补充来源离线验证通过。3 个场景与重复导出核验、逐层 CSV 回读和 5 个末层负例通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+下一批优先核验 Triton 实际读取、分页、工作区与加载别名，并对照 FlashInfer 的外部条件。研究顺序不等于产品选值。不要把每步有效数据累加到既有产品流量，F03/M2 仍开放。
+
+---
+
+### 2026-12-22 | F03-B 潜空间 MLA 条件访存和加载核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+从 F02 v2 Artifact 复核 24 层 MLA 的 BF16 查询拼接、INT64 slot 插入、Triton 分组访存、分页、分片工作区和 kv_b 冷加载视图。对照 FlashInfer 0.7.3 发行包的 CuTe DSL 默认实现与头数、分页条件。未安装或执行上游代码。
+
+#### 改动的文件
+
+新增 mla_memory.py、test_mla_memory.py、mla_memory_sources.json 和 flashinfer_mla_sources.json。扩展开发脚本 audit_kimi3_mla.py、linear_path_sources.py、来源白名单及测试。更新 F03、M2、开发、复现与来源说明和 AGENTS.md。
+
+#### 当前状态
+
+正式报告位于 `outputs/m2f03/memory/verified/final/`，基准及哈希见 F03 规格第 6 节。S=4096 时，24 层每步新增 27648 B，Triton 条件下唯一读取 113273856 B，按 6 组累计加载 679643136 B。未选后端、页长或 SM 数，未改产品、UI、预览和既有报告。
+
+#### 验收情况
+
+preflight 收集的 1096 项通过，311 份来源哈希和 M0 695/695 通过。随后独立覆盖新增 18 项，连同 F03-A 与白名单共 64 项通过。Ruff、159 文件格式、mypy 112 文件通过。基准、重复、40 Token/s 和 S=8192 报告均逐层回读对账，重复 JSON/CSV 与 F03-A 旧版复跑分别字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+F03-C 先评审显式 Triton 条件与唯一计费。禁止将唯一读取与分组载入相加或当成 HBM 实测。共享工作区不能按层累乘。FlashInfer 的 96 头可过默认 monolithic 头数检查，96 token 页不能通过该内核分页检查。F05～F07 分别继续跟踪物理副本、完整池与峰值，F03/M2 仍开放。
+
+---
+
+### 2026-12-22 | F03-C MLA 产品接入规格评审
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+梳理 v3 显式配置、Triton MLA 拼接插入与读取区域、冷加载 kv_b 共享和投影 BMM 访问，制定 F03-D01～D05 建议及 C1～C4 验收范围。
+
+#### 改动的文件
+
+新增 docs/M2_F03C_INTEGRATION_SPEC.md，更新 F03、M2 规格和 AGENTS.md 的接续入口。
+
+#### 当前状态
+
+进入规格评审。尚未创建 v3 产品配置或改变现有计费。只读核对基准、变速、长历史三场景的 F02 CSV 和 F03-B JSON。
+
+#### 验收情况
+
+各场景 24 层 × 19 叶 × 2 方向共 912 项 v2 访问均为 unknown，无原有小计。按来源数据独立推算 C2、C3 根读写和驻留预期，核对文档表格与本地链接。仅文档改动，无 v3 实跑或新图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+五项待确认，之后先做 C1 配置与兼容。区分 MLA INT64 slot 和 KDA INT32 索引。保留已有 unsupported 与外部元数据未知，避免将设计预期作为产品结果。
+
+---
+
+### 2026-12-22 | F03-C01 显式 Triton MLA 配置与兼容
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F03-D01～D05。通过现有 scenario 与 build-kimi3 的 --runtime-profile 接入 v3，继承 v2 全部 KDA 计费条件，独立标明 MLA INT64 slot。将 F03-A 图核验提取为只读公共逻辑，复核 24 层的头部、形状、消费者、控制边与别名。保留 unsupported 并更新 v3 边界说明。
+
+#### 改动的文件
+
+新增 evals/m2/kimi3_runtime_mla.json、kimi3_mla_conditions.json、mla_conditions.py 和 test_f03_configuration.py。调整 runtime_profile、scenarios、cli、kimi3、kimi3_ops、runtime_layout 和 mla_analysis。更新 F03-C 接入规格、M2/F03、开发、复现与 AGENTS.md。
+
+#### 当前状态
+
+正式结果见 outputs/m2f03/integration/configuration/verified/ 和接入规格第 6 节。v3 继续采用 m2-resource-3-kda-conv，基准读写和驻留已知小计分别为 503663016、454459392 和 493817728 B。无产品 schema、UI、预览或依赖变更。
+
+#### 验收情况
+
+preflight 收集的 1135 项通过，311 份来源哈希、M0 695/695、Ruff、格式与 mypy 通过。收集后补充了末层寻址、视图和跨层别名破坏测试，专项回归 168 项通过，含 C01 全部 22 项。三场景各 98563 项指标与 v2 核对一致，独立场景、重复构建、JSON 回读通过。默认、C5、v2 和 F03-A/B 的 JSON/CSV 分别重建与历史字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+下一步 C2 按接入规格第 3 节实施两区和 KV 有效容量。C1 仅选择静态条件，不表示 MLA 资源已接入或部署已验证。v3 不读取历史输出或 FlashInfer wheel。保持完整池、工作区和未核验项未知，C3 投影、C4 交付另行验收。
+
+---
+
+### 2026-12-22 | F03-C02 有效 KV 容量和两区访问
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按已采纳规格在显式 v3 接入 MLA 当前槽插入和读取。逐层核对 6 个插入叶和 11 个读取叶、状态前后别名、唯一归属、格式与控制边。按更新后的活动 KV 计一次驻留，保留完整池和元数据未知。
+
+#### 改动的文件
+
+新增 mla_cache.py、tests/test_mla_cache.py、evals/m2/audit_f03_cache.py。调整 kimi3、kimi3_ops、resource_analysis、runtime_profile、runtime_layout 和 F03 测试夹具，更新规格、开发、复现与 AGENTS.md。
+
+#### 当前状态
+
+公式 m2-resource-4-mla-cache。正式目录 outputs/m2f03/integration/cache/verified/，监测范围见 F03-C 规格第 7 节。S=4096 时根读、写、驻留已知小计 622273128、459505152、607091584 B，完整值为空。未改 UI、schema 或 previews。
+
+#### 验收情况
+
+preflight 收集的 1162 项、311 份来源哈希、M0 695/695、Ruff 和 mypy 均通过。收集后补充索引混用、额外容量归属及重复写回负例，专项回归 151 项通过，含全部 28 项 C02 测试。首槽、基准、变速、长历史四场景逐笔核对 408 个叶。独立场景、重复导出和往返一致。默认、C5、v2 基准重建字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+Softmax 子树独立访问为条件零。S=0 时原有特殊操作规则省略 24 个零比较项。MLA INT64 slot 与 KDA INT32 索引分开，V 不重复读取，物理页表仅作条件和小例核对。下一步 C03 吸收投影，C04 交付与人工审阅仍待实施，F03/M2 保持开放。
+
+---
+
+### 2026-12-22 | F03-C03 MLA 吸收投影与共享权重
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按已采纳规格在显式 v3 接入 24 层 q_absorb 和 v_expand。核对权重头部、量化配置更新和普通 BF16 冷加载条件，验证两视图完整覆盖共享基址。全部层通过后一起写入计划。
+
+#### 改动的文件
+
+新增 mla_projection.py 及 tests/test_mla_projection.py，更新 kimi3、resource_analysis、runtime_layout、runtime_profile、evals/m2/audit_f03_cache.py、F03 与 M2 规格、开发和复现文档、AGENTS.md。
+
+#### 当前状态
+
+公式 m2-resource-5-mla-projection。正式产物在 outputs/m2f03/integration/projection/verified/。S=4096 时每步逻辑读、写及驻留已知小计分别为 1229202024、462454272、1211071360 B。完整值仍为空。未改 UI、schema、产品 CLI 或 previews。
+
+#### 验收情况
+
+make preflight 通过，1186 项测试、Ruff、mypy、311 份来源哈希、M0 695/695 均通过。专项回归 173 项通过。首槽、基准、变速、长历史四场景逐项对照 C02，覆盖 456 个叶的 912 项读写及父级、驻留并集。仅 24 份 kv_b_weight 存储记录变化。独立场景、重复构建及往返一致。默认、C5、v2 基准 JSON/CSV 字节不变。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+两视图合计每层只计一份 24 MiB 权重。冷加载条件下的驻留结论不涵盖重载副本、内部重排或实际 HBM 访问。下一步 C04 离线导出、双浏览器验证及人工审阅。F03/M2 保持开放。
+
+---
+
+### 2026-12-22 | F03-C04 离线报告与交付核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+从 C03 的 baseline、rate、history、repeat 构建离线报告。按独立场景、公式、JSON/CSV、展示记录和实际浏览器下载逐项核对。扩展 v3 基准交互检查，保留 KDA 检查并增加 MLA 节点、存储及箭头抽查。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f03_delivery.py，扩展 evals/m2/audit_f03_cache.py 与 evals/m3/browser_interaction.py。更新 F03 接入规格第 9 节、MLA 与 M2 规格、开发文档和 AGENTS.md。未改产品、UI、依赖或 previews。
+
+#### 当前状态
+
+交付目录 outputs/m2f03/integration/acceptance/。baseline/report.html SHA-256 f57784970b675254e27eeece4471efb32129a0b1079b788d830d6ddcac601e9c。技术核验通过，待 Reviewer 独立人工审阅。保留 partial、not_verified、511 个未支持算子与空 runtime bindings。
+
+#### 验收情况
+
+三场景各 601 块、98563 项指标，456 个叶的读写及四类矩阵乘 MAC/FLOPs 独立核验通过，首槽也做了公式回归。重复导出四文件字节一致。双浏览器六次断网检查、每端基准 16 项交互及 18 个 KDA、11 个 MLA 详情通过，五类异常收据均被拒绝。make preflight 通过，1186 项测试、311 份来源哈希、M0 695/695、Ruff、mypy 通过，三个验收脚本另行 Ruff 通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+隔离 Playwright 1.56.0。Chromium 在沙箱内启动受限，Firefox 首次交互截图停滞，获准在沙箱外断网运行后通过。incomplete-firefox 不作验收依据，正式截图在 review-chromium 和 review-firefox。核验摘要见 acceptance.json。人工结论仅绑定本次基准文件，不继承 F02 结论，不关闭 F03/M2。
+
+---

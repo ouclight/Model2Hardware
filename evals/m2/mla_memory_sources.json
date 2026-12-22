@@ -1,0 +1,58 @@
+{
+  "collected_on": "2026-12-22",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 78725,
+      "git_blob_sha1": "dd88645904d2e4f459d660d2e8383f13302d1915",
+      "path": "csrc/fused_kimi_k3_mla_key_concat_kv_cache_kernel.cu",
+      "sha256": "cb06212461d77232365d5cb6154f2e3e9dda9c0ca2bd72d625257ee852d7d48d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/fused_kimi_k3_mla_key_concat_kv_cache_kernel.cu"
+    },
+    {
+      "bytes": 35192,
+      "git_blob_sha1": "23f4371ce7b3ed57e60c8ae827db0e48f9375441",
+      "path": "vllm/model_executor/layers/quantization/utils/quant_utils.py",
+      "sha256": "378330aeb7a1a2952674112798a26e8bcf2d941b39e765deadbc41ed53cf3e48",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/quant_utils.py"
+    },
+    {
+      "bytes": 49676,
+      "git_blob_sha1": "33a2f93535782f272e5461178f7ec69f442566d7",
+      "path": "vllm/v1/attention/ops/triton_decode_attention.py",
+      "sha256": "c7915ed5afb74e3c56d877791a86850985149dddf37384da6146bfc4eb46f479",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/ops/triton_decode_attention.py"
+    },
+    {
+      "bytes": 66881,
+      "git_blob_sha1": "9e8d3373015db81f3e75530d21f20501f0398ef2",
+      "path": "vllm/v1/kv_cache_interface.py",
+      "sha256": "72908b0288d03279f0df62c19c89002fd35a578b8841928e217139dd8cba2fec",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/kv_cache_interface.py"
+    },
+    {
+      "bytes": 16082,
+      "git_blob_sha1": "7a625671b261c0b3d23811a2023a3e38b42a3b06",
+      "path": "vllm/v1/worker/workspace.py",
+      "sha256": "ab0702dd0384370929362b954b30d64a44edb9521c498a7c0cb5eff46e22b197",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/workspace.py"
+    },
+    {
+      "bytes": 49216,
+      "git_blob_sha1": "8cec22a6d81a90dd7e0430810e160fba859f9a45",
+      "path": "vllm/v1/core/kv_cache_utils.py",
+      "sha256": "f39250b18c59aeafa8f53d6be0e589ab704e6bc9023f073d4fba7718c915cb5f",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/core/kv_cache_utils.py"
+    }
+  ],
+  "license": "Apache-2.0; repository LICENSE covers dependency declarations",
+  "purpose": "f03_mla_memory_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

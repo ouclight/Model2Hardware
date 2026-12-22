@@ -262,7 +262,9 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 page.screenshot(path=str(screenshot_dir / filename))
                 item["screenshot"] = filename
             result["review_details"].append(item)
-    conv = (artifact["analysis"] or {}).get("formula_version") == "m2-resource-3-kda-conv"
+    version = (artifact["analysis"] or {}).get("formula_version")
+    mla = version == "m2-resource-5-mla-projection"
+    conv = mla or version == "m2-resource-3-kda-conv"
     if conv or artifact["scenario"]["analysis_plan"].endswith(".kda_baseline_v1"):
         # Delivery checks only: arithmetic is independently tested outside the browser.
         # Inspect classified UI text as well as the lossless machine-readable record.
@@ -311,8 +313,32 @@ def exercise(page, artifact, screenshot_dir, browser_name):
             for channel, owner in zip("qkv", ("q_l2.cast", "k_l2.cast", "error"), strict=True):
                 for key in (convolution + "." + channel, recurrence + "." + owner):
                     samples.append(("node", key, ["packed_qkv", "24576 B"]))
+        kda_count = len(samples)
         result["kda_boundary_checks"] = []
+        if mla:
+            assert "部分分析" in status and "not_verified" in status
+            result["mla_boundary_checks"] = []
+            prefix = root + ".decode.layer.003.attention"
+            descend(prefix)
+            result["mla_arrows"] = check_arrows(page)
+            assert result["mla_arrows"]["internal"] > 0
+            samples.extend(
+                [
+                    ("node", prefix, ["总量未知；已知小计", "尚未提供该节点静态映射"]),
+                    ("node", prefix + ".cache_append", ["8 B", "INT64"]),
+                    ("node", prefix + ".cache_read", ["总量未知；已知小计", "incomplete"]),
+                    ("node", prefix + ".latent_values", ["0 B"]),
+                    ("node", prefix + ".qk", ["110592 B", "MAC", "FLOPs"]),
+                    ("node", prefix + ".pv", ["98496 B"]),
+                    ("node", prefix + ".q_absorb", ["6291456 MAC", "12582912 FLOPs", "偏移 0"]),
+                    ("node", prefix + ".v_expand", ["12681216 B", "偏移 65536"]),
+                    ("storage", prefix + ".kv_b_weight.storage", ["25165824 B", "BF16"]),
+                    ("storage", prefix + ".latent_kv.storage", ["总量未知；已知小计"]),
+                    ("node", root + ".decode.layer.092.attention.v_expand", ["12681216 B"]),
+                ]
+            )
         for number, (kind, key, expected) in enumerate(samples):
+            family = "kda" if number < kda_count else "mla"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")
@@ -333,10 +359,10 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 assert shown["storage"]["capacity"]["status"] in {"known", "incomplete"}
             item = {"kind": kind, "id": key, "checked_text": expected}
             if screenshot_dir:
-                filename = f"{browser_name}-kda-{number:02}.png"
+                filename = f"{browser_name}-{family}-{number:02}.png"
                 content.screenshot(path=str(screenshot_dir / filename))
                 item["screenshot"] = filename
-            result["kda_boundary_checks"].append(item)
+            result[family + "_boundary_checks"].append(item)
         assert artifact["runtime_bindings"] == []
     if (artifact["analysis"] or {}).get("formula_version") == "synthetic-ui-test":
         # Independent expected values, not derived by parsing the rendered metric JSON.
