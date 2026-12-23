@@ -90,3 +90,11 @@ sources/
 ## F04-C 输出链
 
 增加 vLLM 的 logits_processor、sampling_params、model_states/interface、sampler、states、gumbel 与 topk_topp_sampler 共 7 份 Apache-2.0 文件。PyTorch 新增 CI 的 triton.txt，复用固定 PyTorch LICENSE。Triton 保留 MIT LICENSE 和 standard.py。两份新收据见 `evals/m2/output_sources.json` 和 `evals/m2/output_dependencies.json`。逐文件白名单共 324 项，见[恢复步骤](../docs/REPRODUCIBILITY.md#f04-c-输出与-greedy)。
+
+### F05-A 路由专家加载与重排
+
+新增固定 vLLM 的 routed_experts、fused_moe_method_base、marlin_utils、marlin_utils_fp4 和两份 Marlin 原生实现。复用 all2all_utils 与 Apache-2.0 LICENSE。Git 来源白名单为 330 项，M0 清单与备份包不变。校验及恢复见[复现说明](../docs/REPRODUCIBILITY.md#f05-a-专家权重布局)。
+
+### F05-B 其余文本权重
+
+补充固定 vLLM 的 `vllm/model_executor/layers/fused_moe/router/gate_linear.py`，复用 Apache-2.0 LICENSE。Git 白名单现有 331 项。核对与恢复见[复现说明](../docs/REPRODUCIBILITY.md#f05-b-其余文本权重)。

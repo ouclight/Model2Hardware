@@ -1,0 +1,30 @@
+{
+  "collected_on": "2026-12-23",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 8741,
+      "git_blob_sha1": "fe7e94a173306d64cc721e1c3446326e47bee0a3",
+      "path": "csrc/quantization/marlin/gptq_marlin_repack.cu",
+      "sha256": "f4a2049c3aaff92318d72b2aaf8b1de20108f759ca1b99336441714f8e61b7e3",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/gptq_marlin_repack.cu"
+    },
+    {
+      "bytes": 4353,
+      "git_blob_sha1": "af4d4730ba3a7cc2e64460f596f7e9f48de3408f",
+      "path": "csrc/quantization/marlin/marlin.cuh",
+      "sha256": "edaa19c541dfbe5e06e547c0be5bcdc1b78b4bbc68d596b72c41a932e2366926",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin.cuh"
+    }
+  ],
+  "license": "Apache-2.0",
+  "purpose": "f05_native_marlin_native_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

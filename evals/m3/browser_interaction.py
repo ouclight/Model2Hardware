@@ -263,7 +263,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 item["screenshot"] = filename
             result["review_details"].append(item)
     version = (artifact["analysis"] or {}).get("formula_version")
-    output = version == "m2-resource-8-decode-output"
+    weights = version == "m2-resource-11-weight-reads"
+    output = weights or version == "m2-resource-8-decode-output"
     mla = output or version == "m2-resource-5-mla-projection"
     conv = mla or version == "m2-resource-3-kda-conv"
     if conv or artifact["scenario"]["analysis_plan"].endswith(".kda_baseline_v1"):
@@ -347,7 +348,11 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 [
                     ("node", attention + ".output_norm.rsqrt", ["384 B", "rstd"]),
                     ("node", attention + ".output_gated", ["24576 B", "原位写回", "copy_"]),
-                    ("node", attention + ".output_norm.affine", ["运行时存储类型未知"]),
+                    (
+                        "node",
+                        attention + ".output_norm.affine",
+                        ["256 B", "共享 BF16"] if weights else ["运行时存储类型未知"],
+                    ),
                     ("node", router + "corrected", ["3584 B", "仅用于选择"]),
                     ("node", router + "topk", ["64 B", "较小 ID", "INT32"]),
                     ("node", router + "gather", ["原 sigmoid 分数"]),
@@ -370,10 +375,34 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     ),
                 ]
             )
+        weight_start = len(samples)
+        if weights:
+            result["f05_boundary_checks"] = []
+            ffn = final + "layer.001.ffn."
+            expert = ffn + "selected_experts."
+            samples.extend(
+                [
+                    ("node", root, ["总量未知；已知小计", "额外副本未知"]),
+                    ("node", final + "embedding.lookup", ["14336 B", "输入索引读取未知"]),
+                    (
+                        "storage",
+                        "language_model.model.layers.0.self_attention_res_norm.weight.storage",
+                        ["14336 B"],
+                    ),
+                    ("node", ffn + "shared.gate_proj", ["88080384 B", "incomplete"]),
+                    ("storage", expert + "w13_weight.storage", ["9865003008 B"]),
+                    ("storage", expert + "w13_weight_scale.storage", ["616562688 B"]),
+                    ("node", expert + "gate_gather", ["16/896", "93585408 B", "5505024 B", "未知"]),
+                    ("node", expert + "up_gather", ["w13_weight_scale", "88080384 B"]),
+                    ("node", expert + "down_gather", ["w2_weight_scale", "93585408 B"]),
+                    ("node", final + "output.final_norm.affine", ["14336 B", "内部读取未知"]),
+                    ("node", final + "lm_head.projection", ["2348824576 B", "14336 B"]),
+                ]
+            )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
-                family = "f04"
+                family = "f05" if number >= weight_start else "f04"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")

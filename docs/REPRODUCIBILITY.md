@@ -269,3 +269,11 @@ v3 产品构建需要完整的 F02 来源、C14 的 dispatch_sources.json 对应
 ### F04-C 输出与 greedy
 
 先恢复 v3 和 F01 线性来源。运行 `.venv/bin/python -m model2hardware.linear_path_sources --output-chain` 离线核验 `output_sources.json` 的 20 项及 `output_dependencies.json` 的 3 项。缺失时显式加 `--fetch`，仅恢复固定清单。PyTorch 的 CI pin 提供条件化 Triton 对照，无需安装三方运行时。命令与输出摘要见 [F04-C 复现](M2_F04_SEMANTICS_SPEC.md#7-f04-c-复现与结果)。
+
+### F05-A 专家权重布局
+
+恢复 v4 来源后执行 `.venv/bin/python -m model2hardware.linear_path_sources --expert-layout`。默认离线核对三份收据及固定 blob，缺文件时显式加 `--fetch`。保留 vLLM 根目录 Apache-2.0 LICENSE。Marlin 的 gptq_marlin_repack.cu 与 marlin.cuh 没有逐文件 SPDX，核验限定为固定提交和这两个路径。详见 [F05-A 复现](M2_F05_WEIGHT_LAYOUT_SPEC.md#4-复现)。
+
+### F05-B 其余文本权重
+
+在 F05-A 的来源基础上运行 `.venv/bin/python -m model2hardware.linear_path_sources --ordinary-layout`。该命令离线核对 `evals/m2/ordinary_layout_sources.json` 中的 GateLinear 和复用的 LICENSE。仅缺失时追加 `--fetch` 恢复固定提交的文件。随后按 [F05-B](M2_F05_WEIGHT_LAYOUT_SPEC.md#5-f05-b-其余文本基础参数) 重建参数明细。

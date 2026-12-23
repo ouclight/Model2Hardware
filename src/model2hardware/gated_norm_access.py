@@ -154,6 +154,12 @@ def compile_gated_norm(
         "output_norm.affine": (None, 0, UNKNOWN_WEIGHT),
         "output_gated": (0, width, "原位写回 96×128 个 BF16 结果；外层 copy_ 同址，无额外复制。"),
     }
+    if plan.profile.is_weights:
+        rules["output_norm.affine"] = (
+            FULL[-1] * 2,
+            0,
+            "共享 BF16 权重只读一次，融合内部无独立写。",
+        )
     metrics = {}
     for root in plan.roots:
         prefix = root + "."

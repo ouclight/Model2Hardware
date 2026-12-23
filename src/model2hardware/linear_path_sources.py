@@ -1,4 +1,4 @@
-"""Pinned F01/F03/F04 implementation evidence. Never execute upstream code."""
+"""Pinned F01/F03/F04/F05 implementation evidence. Never execute upstream code."""
 
 import argparse
 import hashlib
@@ -60,6 +60,56 @@ def mla_memory_sources(root: Path = Path("sources"), *, fetch: bool = False) -> 
     )
     return _verify(
         root, files, Path("evals/m2/mla_memory_sources.json"), "2026-12-22", fetch, stage="f03"
+    )
+
+
+# These pinned blobs have no per-file SPDX. Retain the repository LICENSE.
+MARLIN_NATIVE = (
+    "csrc/quantization/marlin/gptq_marlin_repack.cu",
+    "csrc/quantization/marlin/marlin.cuh",
+)
+
+
+def expert_layout_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    layers = "vllm/model_executor/layers/"
+    files = (
+        "LICENSE",
+        layers + "quantization/utils/marlin_utils_fp4.py",
+        layers + "quantization/utils/marlin_utils.py",
+        layers + "fused_moe/routed_experts.py",
+    )
+    return _verify(
+        root, files, Path("evals/m2/expert_layout_sources.json"), "2026-12-23", fetch, stage="f05"
+    )
+
+
+def ordinary_layout_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    files = ("LICENSE", "vllm/model_executor/layers/fused_moe/router/gate_linear.py")
+    return _verify(
+        root, files, Path("evals/m2/ordinary_layout_sources.json"), "2026-12-23", fetch, stage="f05"
+    )
+
+
+def expert_padding_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    moe = "vllm/model_executor/layers/fused_moe/"
+    return _verify(
+        root,
+        ("LICENSE", moe + "fused_moe_method_base.py", moe + "all2all_utils.py"),
+        Path("evals/m2/expert_padding_sources.json"),
+        "2026-12-23",
+        fetch,
+        stage="f05",
+    )
+
+
+def marlin_native_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    return _verify(
+        root,
+        ("LICENSE", *MARLIN_NATIVE),
+        Path("evals/m2/marlin_native_sources.json"),
+        "2026-12-23",
+        fetch,
+        stage="f05_native",
     )
 
 
@@ -170,6 +220,11 @@ def _verify(
         if (
             name.endswith((".py", ".cu", ".cuh"))
             and b"SPDX-License-Identifier: Apache-2.0" not in raw
+            and not (
+                stage == "f05_native"
+                and files == ("LICENSE", *MARLIN_NATIVE)
+                and name in MARLIN_NATIVE
+            )
         ):
             raise ValueError("Missing source license")
         digest = hashlib.sha256(raw).hexdigest()
@@ -194,7 +249,7 @@ def _verify(
             "Apache-2.0 with bundled flash-linear-attention MIT notice"
             if stage == "f04"
             else "Apache-2.0"
-            if stage in ("f04b", "f04c")
+            if stage in ("f04b", "f04c", "f05", "f05_native")
             else "Apache-2.0; repository LICENSE covers dependency declarations"
         ),
         "files": records,
@@ -220,8 +275,16 @@ def main() -> None:
     group.add_argument("--gated-norm", action="store_true")
     group.add_argument("--routing-kernel", action="store_true")
     group.add_argument("--output-chain", action="store_true")
+    group.add_argument("--expert-layout", action="store_true")
+    group.add_argument("--ordinary-layout", action="store_true")
     args = parser.parse_args()
     verify = mla_sources if args.mla else lowering_sources if args.lowering else run
+    if args.ordinary_layout:
+        verify = ordinary_layout_sources
+    if args.expert_layout:
+        verify = expert_layout_sources
+        marlin_native_sources(fetch=args.fetch)
+        expert_padding_sources(fetch=args.fetch)
     if args.mla_memory:
         verify = mla_memory_sources
     if args.gated_norm:

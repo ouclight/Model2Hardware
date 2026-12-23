@@ -20,6 +20,9 @@ from model2hardware.runtime_profile import (
     SEMANTICS_PLAN,
     SEMANTICS_SCOPE,
     SEMANTICS_SPEC,
+    WEIGHTS_PLAN,
+    WEIGHTS_SCOPE,
+    WEIGHTS_SPEC,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -31,6 +34,11 @@ from model2hardware.semantics_conditions import (
 from model2hardware.source_ids import MODEL_COMMIT as MODEL_COMMIT
 from model2hardware.source_ids import MODEL_REPOSITORY as MODEL_REPOSITORY
 from model2hardware.source_ids import RUNTIME_COMMIT
+from model2hardware.weight_conditions import (
+    WEIGHTS_MANIFEST,
+    WEIGHTS_MANIFEST_SHA256,
+    verify_weight_conditions,
+)
 
 CONFIG_SHA256 = "9710e121a58d03ac92c8d6da287a19541994319afbbe6d6202af001ffd379213"
 ANALYSIS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla"
@@ -167,6 +175,23 @@ def _make_kimi3_decode_scenario(
                         f"{SEMANTICS_MANIFEST} SHA-256={SEMANTICS_MANIFEST_SHA256}",
                         f"Triton reference commit={semantics['triton_reference_commit']}",
                         *semantics["conditions"],
+                    ],
+                )
+            )
+        if runtime_profile.is_weights:
+            weights = verify_weight_conditions(sources_root)
+            scenario.analysis_plan = WEIGHTS_PLAN
+            scenario.formats_and_conditions["weight_manifest_sha256"] = KnownText(
+                value=WEIGHTS_MANIFEST_SHA256, reason=None
+            )
+            scenario.evidence.append(
+                Evidence(
+                    status="conditional",
+                    reference=WEIGHTS_SPEC,
+                    explanation=WEIGHTS_SCOPE,
+                    assumptions=[
+                        f"{WEIGHTS_MANIFEST} SHA-256={WEIGHTS_MANIFEST_SHA256}",
+                        *weights["conditions"],
                     ],
                 )
             )

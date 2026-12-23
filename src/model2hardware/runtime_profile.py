@@ -22,6 +22,12 @@ SEMANTICS_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla_semantics.v4"
 SEMANTICS_PROFILE = Path("evals/m2/kimi3_runtime_semantics.json")
 SEMANTICS_PROFILE_SHA256 = "59ff8ffd21677c40dbb0aacb483c61ff9c5e8a93ff1af8bac50bef97fe34e473"
 SEMANTICS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_mla_semantics_v4"
+WEIGHTS_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla_semantics_weights.v5"
+WEIGHTS_PROFILE = Path("evals/m2/kimi3_runtime_weights.json")
+WEIGHTS_PROFILE_SHA256 = "37091518a7be956bb925aeb111bfdf0cf9b93fe296d60d51c7bf45482a5223e1"
+WEIGHTS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_mla_semantics_weights_v5"
+WEIGHTS_SPEC = "docs/M2_F05_INTEGRATION_SPEC.md"
+WEIGHTS_SCOPE = "F05-I04 已计基础容量和每步必要权重读取。额外副本、峰值和完整访存未知。"
 SEMANTICS_SPEC = "docs/M2_F04_INTEGRATION_SPEC.md"
 SEMANTICS_SCOPE = (
     "F04-I04 沿用门控 Norm 和融合单组路由，接入最终 Norm、BF16 输出头和两级 greedy。"
@@ -107,8 +113,17 @@ SEMANTICS_CASES = {
 SEMANTICS_SETTINGS = {**MLA_SETTINGS, **SEMANTICS_CASES}
 
 
+WEIGHTS_CASES = {
+    "weight_layout_case": "k3_unsharded_marlin_cold_v1",
+    "weight_read_case": "k3_unique_decode_slices_v1",
+}
+WEIGHTS_SETTINGS = {**SEMANTICS_SETTINGS, **WEIGHTS_CASES}
+
+
 def _validate_settings(profile_id: str, settings: Any) -> None:
-    if profile_id == SEMANTICS_PROFILE_ID:
+    if profile_id == WEIGHTS_PROFILE_ID:
+        expected = WEIGHTS_SETTINGS
+    elif profile_id == SEMANTICS_PROFILE_ID:
         expected = SEMANTICS_SETTINGS
     elif profile_id == MLA_PROFILE_ID:
         expected = MLA_SETTINGS
@@ -143,10 +158,16 @@ class RuntimeBaseline:
 
     @property
     def is_semantics(self) -> bool:
-        return self.profile_id == SEMANTICS_PROFILE_ID
+        return self.profile_id == SEMANTICS_PROFILE_ID or self.is_weights
+
+    @property
+    def is_weights(self) -> bool:
+        return self.profile_id == WEIGHTS_PROFILE_ID
 
     def validate(self) -> None:
-        if self.is_semantics and self.sha256 != SEMANTICS_PROFILE_SHA256:
+        if self.is_weights and self.sha256 != WEIGHTS_PROFILE_SHA256:
+            raise ValueError("unexpected v5 profile digest")
+        if self.profile_id == SEMANTICS_PROFILE_ID and self.sha256 != SEMANTICS_PROFILE_SHA256:
             raise ValueError("unexpected v4 profile digest")
         if self.profile_id == MLA_PROFILE_ID and self.sha256 != MLA_PROFILE_SHA256:
             raise ValueError("unexpected v3 profile digest")
