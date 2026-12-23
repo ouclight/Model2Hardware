@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 
 from model2hardware.access_regions import VerifiedAccessRegion, compile_regions
+from model2hardware.base_weights import SCOPE as BASE_SCOPE
+from model2hardware.base_weights import BaseWeights, apply_base_weights
 from model2hardware.contracts import (
     AnalysisResult,
     Evidence,
@@ -11,9 +13,12 @@ from model2hardware.contracts import (
     NodeMetric,
     WorkloadIR,
 )
+from model2hardware.expert_weights import SCOPE as EXPERT_SCOPE
+from model2hardware.expert_weights import apply_expert_weights
 from model2hardware.gated_norm_access import GatedNormPlan, compile_gated_norm
 from model2hardware.mla_cache import MLACachePlan, compile_mla_cache
 from model2hardware.resource_rules import Counts, OperatorSpec, operator_counts
+from model2hardware.weight_reads import WeightRead, add_expert_reads, check_coverage, resolve
 
 FORMULA_VERSION = "m2-resource-1"
 SPEC = "docs/M2_MODEL_ANALYSIS_SPEC.md#M2-C-首批资源核算规格"
@@ -114,6 +119,7 @@ def resource_analysis(
     access_regions: tuple[VerifiedAccessRegion, ...] = (),
     mla_cache: MLACachePlan | None = None,
     gated_norm: GatedNormPlan | None = None,
+    base_weights: BaseWeights | None = None,
 ) -> AnalysisResult:
     nodes = {node.id: node for node in ir.nodes}
     tensors = {tensor.id: tensor for tensor in ir.tensors}
@@ -141,6 +147,19 @@ def resource_analysis(
         region_metrics.update(
             compile_gated_norm(ir, gated_norm, specs, set(plans) | set(region_metrics))
         )
+    # Validate all inherited regions on their original tensors before v5 remapping.
+    weight_reads: dict[str, WeightRead] = {}
+    base_ids: set[str] = set()
+    expert_ids: set[str] = set()
+    if base_weights is not None:
+        if gated_norm is None or gated_norm.profile != base_weights.profile:
+            raise ValueError("missing inherited v5 regions")
+        extras = {key: set(ids) for key, ids in extras.items()}
+        base_ids = apply_base_weights(ir, base_weights, extras, reads=weight_reads)
+        expert_ids = apply_expert_weights(ir, base_weights, extras)
+        storages = {storage.id: storage for storage in ir.storages}
+        add_expert_reads(weight_reads, base_weights.phase, storages, extras)
+        check_coverage(weight_reads, storages)
     if any(
         sid not in storages
         or storages[sid].category not in {"weight", "persistent_state"}
@@ -231,6 +250,15 @@ def resource_analysis(
                 )
             if key in region_metrics:
                 values["logical_read"], values["logical_write"] = region_metrics[key]
+            if key in weight_reads:
+                values["logical_read"] = resolve(
+                    key,
+                    weight_reads.pop(key),
+                    values["logical_read"],
+                    values["logical_write"],
+                    plan,
+                    key in region_metrics,
+                )
         else:
             for name, unit in (
                 ("macs", "MAC"),
@@ -260,6 +288,12 @@ def resource_analysis(
                 metric(None, "B", "F-C-RESIDENT-1", "未支持区域的额外驻留存储尚未核验。")
             )
         notes = sorted({scope_notes[sid] for sid in used[key] if sid in scope_notes})
+        if not base_ids.isdisjoint(used[key]):
+            capacities.append(metric(None, "B", "F-C-RESIDENT-1", BASE_SCOPE))
+            notes.append(BASE_SCOPE)
+        if not expert_ids.isdisjoint(used[key]):
+            capacities.append(metric(None, "B", "F-C-RESIDENT-1", EXPERT_SCOPE))
+            notes.append(EXPERT_SCOPE)
         scope = CAPACITY_SCOPE + (" " + " ".join(notes) if notes else "")
         values["resident_capacity"] = sum_metrics(capacities, "B", "F-C-RESIDENT-1", scope)
         calculated[key] = values
@@ -289,4 +323,6 @@ def resource_analysis(
                         }
                     )
                 )
+    if weight_reads:
+        raise ValueError("unclaimed weight reads")
     return AnalysisResult(formula_version=FORMULA_VERSION, completeness="partial", metrics=rows)

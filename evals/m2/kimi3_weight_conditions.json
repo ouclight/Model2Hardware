@@ -1,0 +1,24 @@
+{
+  "profile_id": "kimi3.decode.unsharded.kda_conv_mla_semantics_weights.v5",
+  "profile_sha256": "37091518a7be956bb925aeb111bfdf0cf9b93fe296d60d51c7bf45482a5223e1",
+  "base_profile_sha256": "59ff8ffd21677c40dbb0aacb483c61ff9c5e8a93ff1af8bac50bef97fe34e473",
+  "base_conditions_sha256": "8988c930c7957ef9edf7a8235777af8768563ff6977718a9fcf170c48799c08a",
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "weight_layout_case": "k3_unsharded_marlin_cold_v1",
+  "weight_read_case": "k3_unique_decode_slices_v1",
+  "conditions": [
+    "继承 v4 与全部前置条件。以下均为静态假设，未验证实际部署和内核分派。",
+    "普通 BF16 冷加载成功，未分片、未绑权，无预加工、重载、额外量化或类型覆盖，无冗余专家。",
+    "Marlin 重排结果独立、同设备、稠密且偏移对齐，等字节写回，无外部保留转换副本。实际释放时点和加载峰值未知。",
+    "单个有效 token、完整词表投影，每层动态选中 16 个互异有效专家，每个必要权重片段每步计一次。未推断重复加载或 HBM 流量。"
+  ],
+  "receipts": {
+    "evals/m2/expert_layout_sources.json": "2db974542011c2d4d48b12a9651c36db174233b4d73b8cb9b248da0e089aabe0",
+    "evals/m2/expert_padding_sources.json": "e8ea258b3cd50e57440e61d3474d9897abcf5fc76dcc3fb29af3e29ccf352b63",
+    "evals/m2/marlin_native_sources.json": "4a9dd8e049daaf50b18be6df6ba391bce01488f26edc3d8ab7cfd6870321bb2f",
+    "evals/m2/ordinary_layout_sources.json": "d104a3a22bb4db3c4f7948cbea1732c74d906d990221447b8059982fff52276d",
+    "evals/m2/mla_sources.json": "056608beb3258ee5a8d8ddd7d54e949a96e9967709c6383832ed64de269eebee",
+    "evals/m2/output_sources.json": "179974ec87070dc27bf52facacd63213fa1834407edd97a54fed0230d2ea4575"
+  }
+}

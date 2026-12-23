@@ -1,0 +1,37 @@
+{
+  "collected_on": "2026-12-23",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 23683,
+      "git_blob_sha1": "ce18e56d87dff0cab2cd9e7f9707d6409f5f3039",
+      "path": "vllm/model_executor/layers/quantization/utils/marlin_utils_fp4.py",
+      "sha256": "78c19d495276c8376ebdc1a2639ef221ab1753cb0b89d6a00ac2446ffbc89b9e",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/marlin_utils_fp4.py"
+    },
+    {
+      "bytes": 24679,
+      "git_blob_sha1": "a489c29f79e0e704257be2aee52ad2e774ffa9ce",
+      "path": "vllm/model_executor/layers/quantization/utils/marlin_utils.py",
+      "sha256": "17fb1e4ca5c261ab18ca10ba9dc4646bd3d4256f4d62cf45898251e412560069",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/marlin_utils.py"
+    },
+    {
+      "bytes": 63400,
+      "git_blob_sha1": "b5719a1a4ff774bbc71ab6012ee0a79ed921dbc9",
+      "path": "vllm/model_executor/layers/fused_moe/routed_experts.py",
+      "sha256": "bc9875385ee6c39fb80ead5c19b1ffb8f72f739c8d692cd1b1703c1e7c5fb1b6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/routed_experts.py"
+    }
+  ],
+  "license": "Apache-2.0",
+  "purpose": "f05_expert_layout_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

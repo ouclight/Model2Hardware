@@ -354,3 +354,14 @@
 !/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/.ci/docker/ci_commit_pins/triton.txt
 !/runtimes/triton/675c59878aa2280b31f722aaf42b825fcee21de8/LICENSE
 !/runtimes/triton/675c59878aa2280b31f722aaf42b825fcee21de8/python/triton/language/standard.py
+
+# F05-A pinned Marlin layout sources
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/marlin_utils_fp4.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/utils/marlin_utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/routed_experts.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/gptq_marlin_repack.cu
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin.cuh
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/fused_moe_method_base.py
+
+# F05-B fixed GateLinear constructor
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/gate_linear.py

@@ -95,7 +95,7 @@ D=outputs/m2f04/routing/replay
 | 局部最大值 | 640 或 1280 | FP32 或 FP64 数组，先写再读，互斥 |
 | 局部 ID / 胜出 ID / 采样结果 | 1280 / 8 / 8 | INT64 数组写、单个 ID 读、结果写，止于 sampler |
 
-这些载荷不含所有元数据、不汇总为 HBM 流量或临时峰值。v3 和历史 I01～I03 将 logits_processing 标为 unsupported。A/B/C 均为独立审计。[产品接入规格](M2_F04_INTEGRATION_SPEC.md)已确定 v4 条件、公式版本、唯一计费和验收场景。I01 保持旧数值，I02 已接入门控 Norm，I03 已接入融合单组路由，I04 在固定 greedy 条件下接入 BF16 同址透传和两级归约。Q04、F04 和 M2 继续开放。
+这些载荷不含所有元数据、不汇总为 HBM 流量或临时峰值。v3 和历史 I01～I03 将 logits_processing 标为 unsupported。A/B/C 均为独立审计。[产品接入规格](M2_F04_INTEGRATION_SPEC.md)已确定 v4 条件、公式版本、唯一计费和验收场景。I01 保持旧数值，I02 已接入门控 Norm，I03 已接入融合单组路由，I04 在固定 greedy 条件下接入 BF16 同址透传和两级归约。I05 基准报告已通过用户人工审阅，F04 在显式 v4 范围内关闭。Q04 和 M2 继续开放。
 
 ## 7. F04-C 复现与结果
 

@@ -1,0 +1,30 @@
+{
+  "collected_on": "2026-12-23",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 6371,
+      "git_blob_sha1": "266f509ef97c365aab36009385ca49846787fb3f",
+      "path": "vllm/model_executor/layers/fused_moe/fused_moe_method_base.py",
+      "sha256": "8491218f0cb55c80a433300d3e34ce676aff02a4551e0669fdddb97747b566db",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/fused_moe_method_base.py"
+    },
+    {
+      "bytes": 19301,
+      "git_blob_sha1": "9388b528c634b7fe85931312227754364113dc07",
+      "path": "vllm/model_executor/layers/fused_moe/all2all_utils.py",
+      "sha256": "27c43d4b063c925cb29d3cc373b9c6397a30a705cd347d1d70221017a000e8de",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/all2all_utils.py"
+    }
+  ],
+  "license": "Apache-2.0",
+  "purpose": "f05_expert_padding_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

@@ -4697,3 +4697,273 @@ F04-C 的正式对照在 outputs/m2f04/output/final/。父模块特殊操作保�
 first 只核验数据。浏览器结果保存在独立收据，不回写导出清单。技术核验不代替视觉签核。人工审阅入口和复跑命令见 F04 接入规格第 10 节。F04、Q04 与 M2 保持开放。
 
 ---
+
+### 2026-12-23 | F04 人工签核及 F05-A 专家参数布局独立核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户确认 F04 人工审阅通过。复核基准 HTML 完整 SHA-256 为 1190353f6c984665af8d298d942934f38c78fb1aa3e9acbf77ee27bd7fece2f9，显式 v4 范围内关闭 F04。F05-A 核对文本参数、动态选择边、Marlin MXFP4 加载、基类补齐、原生重排及 scale 的最终形状。独立导出清单和逐层参数 CSV。
+
+#### 改动的文件
+
+新增 expert_layout.py、scripts/audit_kimi3_expert_layout.py、tests/test_expert_layout.py、F05 规格、三份来源收据和六份固定源码。更新 linear_path_sources.py、来源白名单及测试、F04 和 M2 规格、开发与复现文档、AGENTS.md。
+
+#### 当前状态
+
+正式产物在 outputs/m2f05/layout/aligned/final/。文本条目 497052 个，专家条目 494592 个。92 层合计 368 份专家参数，条件全量载荷 1446456066048 B，每层选中 16 个互异专家合计 25829572608 B。没有改动产品公式、UI、旧报告或预览。
+
+#### 验收情况
+
+首次全量检查期间补入基类来源，旧进程按先前收据集合核对白名单失败。最终文件集重新运行 make preflight，1352 项测试、Ruff、mypy 和 M0 695/695 通过。原始 311 项哈希及补充来源离线复核通过。重复基准 JSON/CSV 字节一致，长历史场景只改变历史长度。逐行核对 CSV 与 JSON 一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+重排后 w13 唯一包含 w1 和 w3，scale 最终 E8M0。不能把转换中的临时参数类型当驻留格式。选中载荷不等于权重逻辑读或 HBM 流量，副本、加载峰值和全模型运行容量仍未闭合。下一步建议 F05-B 非路由专家参数核验，随后再评审产品接入。F05、Q04、M2 仍开放。
+
+---
+
+### 2026-12-23 | F05-B 其余文本基础参数与 v4 权重对账
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+复用 F05-A 的固定来源与文本参数清单，核对普通投影、共享专家、词表、Norm、路由和偏置等基础参数的构造类型、融合顺序、窄化及别名。逐一核对 v4 既有容量、零副本与消费节点，分离 MLA 和 LM head 的激活读取。
+
+#### 改动的文件
+
+新增 ordinary_layout.py、audit_kimi3_ordinary_layout.py、test_ordinary_layout.py。linear_path_sources.py 增加 GateLinear 固定源码和收据 ordinary_layout_sources.json，更新来源白名单、来源测试、F05 规格第 5 节、M2 清单、开发复现说明及协作指引。
+
+#### 当前状态
+
+正式产物在 outputs/m2f05/ordinary/final/。2460 个文件条目对应 1836 份基础参数，条件载荷 113509514368 B。A_log 窄化与门控 Norm 加载类型转换合计减少 26496 B。v4 已计容量、权重读取各 648425344 B。未改产品数值、UI、旧报告或预览。
+
+#### 验收情况
+
+新增 16 项测试。make preflight 全量 1368 项通过，Ruff、mypy、M0 695/695 和 make verify-sources 原始 311 项通过。补充来源离线核验通过。基准重复 JSON/CSV 字节一致，1836 行逐字段对齐。历史长度 4096 改为 8192 后仅 provenance.history_tokens 变化。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+两份首层无消费者参数仍有构造载荷。LM head 已知小计 14336 B 是激活，不能抵扣权重读取。下一步 F05-C 核对副本、生命周期和每步必要读取，保留运行容量、完整权重读取及峰值未知。F05、M2 仍开放。
+
+---
+
+### 2026-12-23 | F05-C 权重生命周期、条件副本与必要读取
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+复用 A、B 的同一份 v4 证据清单，检查 Marlin 重排前后参数共存、条件写回、KDA 额外副本和 MLA 别名。按实际消费者分摊融合权重及专家 packed 和 scale 的必要读取，沿父链按参数 ID 去重容量，单列旧产品已计份额。
+
+#### 改动的文件
+
+新增 weight_lifecycle.py、audit_kimi3_weight_lifecycle.py、test_weight_lifecycle.py。ordinary_layout.py 提取清单复用入口。更新 F05 规格第 6 节、M2 收尾清单、开发文档和协作指引。
+
+#### 当前状态
+
+正式结果在 outputs/m2f05/lifecycle/final/。2204 份基础参数共 1559965580416 B，每步条件必要读取 136990262400 B，v4 已计权重容量与读取各 648425344 B。未改产品数据、公式、UI、报告和预览。
+
+#### 验收情况
+
+新增 16 项测试。make preflight 全量 1384 项通过，Ruff、mypy、M0 695/695 和 make verify-sources 原始 311 项哈希通过。基准重复导出字节一致。CSV 与 JSON 逐行复核，2620 个逻辑消费节点、92 层专家参数对账通过。长历史与不同速度目标的 CSV 不变，JSON 仅相应场景字段变化。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+单层原参数与重排结果共存时的 31444697088 B 不能当作加载峰值或累加至驻留。必要读取不代表物理流量或完整逻辑访存。下一步建议评审 F05 产品接入，明确融合与多参数引用、旧计划替换和无消费者容量归属。F05/M2 未关闭。
+
+---
+
+### 2026-12-23 | F05-D 权重产品接入规格草案
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按 F05-A～C 对账结果与 v4 的数据契约、运行计划、区域覆盖和父级汇总规则，起草 F05-D01～D05。建议显式 v5、物理参数唯一存储、条件副本与无消费者归属、按消费叶替换读取及五批交付。
+
+#### 改动的文件
+
+新增 docs/M2_F05_INTEGRATION_SPEC.md，更新 F05 权重分析、M2 清单与协作指引。
+
+#### 当前状态
+
+五项决策待确认。拟按 I01 配置、I02 普通容量、I03 专家容量、I04 读取、I05 离线验收推进。本批只更新文档，未实施 v5 或修改产品数据。
+
+#### 验收情况
+
+从原 v4 Artifact 核对存储和受影响叶的状态。使用四组 v4 根节点 CSV 与 F05-C 参数明细独立复算验收表，容量、读取和写入一致。核对 storage 数量、文档链接和空白检查。未运行产品全量测试。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+单一 storage_id 无法同时指向 packed 和 scale，建议用 resident_extras 绑定 scale，保留来源及共享关系。区域结果会覆盖普通计划，空写列表会产生已知零。保留 2202 个未知写入，旧根节点会收集孤立 storage，替换时清除被替代项。F05/M2 仍开放。
+
+---
+
+### 2026-12-23 | F05-I01 显式 v5 权重配置与兼容
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F05-D01～D05。显式 v5 继承 v4，新增冷加载布局与单步必要读取条件，固定原配置、条件摘要与六份来源收据。场景和图根节点附加条件证据。保持产品 schema、入口、公式与数值兼容。
+
+#### 改动的文件
+
+新增 evals/m2/kimi3_runtime_weights.json、kimi3_weight_conditions.json、audit_f05_configuration.py、src/model2hardware/weight_conditions.py 与 tests/test_f05_configuration.py。更新 runtime_profile.py、scenarios.py、kimi3.py、F05 规格、M2 清单、开发文档与协作指引。
+
+#### 当前状态
+
+正式产物在 outputs/m2f05/integration/configuration/verified/。v5 仍采用 m2-resource-8-decode-output。保留 349 个未支持算子与 partial/not_verified，未更新 UI 或预览。
+
+#### 验收情况
+
+新增 33 项测试。make preflight 共 1417 项通过，Ruff、mypy、M0 695/695、make verify-sources 原始 311 项哈希通过。四场景 v5 与 v4 逐字段独立核对及场景比对通过。基准重复生成和 validate 往返一致。默认、C5、v2、v3、v4 的基准 JSON/CSV 各自与历史产物字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+v5 仅选择条件。F05-A～C 的审计输入保持 v4。下一步 I02 普通参数容量，用新目录保留 I01，检查融合别名、两份无消费者参数和旧 storage 残留，读取及写入不变。F05/M2 仍开放。
+
+---
+
+### 2026-12-23 | F05-I02 显式 v5 普通权重容量
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+在 v4 旧图和区域校验完成后接入 v5 普通参数容量。按实际参数形状、类型与融合切片重建存储，保留 323 份已计参数和 138 份条件零副本。第 0 层两份无消费者参数挂层，容量沿父链按存储 ID 去重，额外副本保持未知。
+
+#### 改动的文件
+
+新增 base_weights.py、parameter_layout.py 和 evals/m2/audit_f05_base_weights.py。更新 kimi3.py、runtime_profile.py、resource_analysis.py、ordinary_layout.py、weight_lifecycle.py、test_ordinary_layout.py、F05 规格、M2 清单、开发文档与协作指引。
+
+#### 当前状态
+
+显式 v5 公式为 m2-resource-9-base-weights。正式结果在 outputs/m2f05/integration/base_weights/verified/。新增已知驻留 112861089024 B，基准根节点为 114072160384 B，完整值仍为空。共 17588 个 storage。未变更读写、算术、UI、旧版产物或预览。
+
+#### 验收情况
+
+新增 13 项测试。make preflight 共 1430 项通过，Ruff、mypy、M0 695/695 和 make verify-sources 原始 311 项哈希通过。四场景逐项对照 I01，每组 3234 个节点的驻留增量复算一致，独立场景和内嵌场景一致。基准重复构建、validate 往返、默认及 C5～v4 历史 JSON/CSV 和 F05-B/C 复建结果均字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+不要提前变更存储导致旧版区域校验失效。保留 I01 与 I02 作为独立对照。下一步 I03 单独接入专家 packed 和 scale，父级共享参数只能计一次。权重读取留 I04，F05/M2 仍开放。
+
+---
+
+### 2026-12-23 | F05-I03 显式 v5 路由专家驻留容量
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核对 92 层动态选择边和全部专家头部。将 276 个逻辑 bank 的旧存储替换为 368 份 Marlin packed 和 scale 存储。gate、up 共享 w13，down 引用 w2，scale 通过消费叶额外归属。保留逻辑 shape、混合类型未知原因及未支持边界。
+
+#### 改动的文件
+
+新增 expert_parameters.py、expert_weights.py、evals/m2/audit_f05_expert_banks.py。更新 expert_layout.py、weight_lifecycle.py、kimi3.py、resource_analysis.py、runtime_profile.py、test_expert_layout.py、F05 规格、M2 清单、开发文档及协作指引。
+
+#### 当前状态
+
+显式 v5 使用 m2-resource-10-expert-banks。正式产物在 outputs/m2f05/integration/expert_banks/verified/。每组增加 1446456066048 B，基准根驻留小计 1560528226432 B，完整值保留未知。共 17680 个 storage。未变更读写、算术、UI 或预览。
+
+#### 验收情况
+
+新增 14 项测试。make preflight 共 1444 项通过，Ruff、mypy、M0 695/695、make verify-sources 原始 311 项哈希通过。独立复算每组 554 个节点，四组场景与内嵌场景一致。基准重复生成、validate 往返、默认及 C5～v4 历史输出、F05-A～C 审计 JSON/CSV 均字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+全量 896 个专家常驻，每步动态选中 16 个。I04 仅接入必要读取，按消费叶核对既有份额，保留未知写入与激活小计。不能将 scale 再算一次，不能把重排时临时副本计为常驻。保留 I03 对照，I05 单独审阅。F05/M2 未关闭。
+
+---
+
+### 2026-12-23 | F05-I04 显式 v5 每步必要权重读取
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按权重消费叶与 storage 核对单步必要读取。保留 347 个已计叶，新增 2273 个叶。专家只读动态选中的 16 份，gate、up 各计一半 w13 packed 和 scale。KDA 门控 Norm 在原融合区域内计费，LM head 保留激活，最终 Norm 内部读取未知。
+
+#### 改动的文件
+
+新增 weight_reads.py、test_weight_reads.py、evals/m2/audit_f05_weight_reads.py。更新 base_weights.py、gated_norm_access.py、resource_analysis.py、runtime_profile.py、kimi3.py、test_f05_configuration.py、F05 规格、M2 清单、开发文档与协作指引。
+
+#### 当前状态
+
+显式 v5 使用 m2-resource-11-weight-reads。正式产物在 outputs/m2f05/integration/weight_reads/verified/。每步必要权重读 136990262400 B，净增 136341837056 B，基准根逻辑读小计 137575447024 B。驻留和写入数值不变，完整读写与容量仍未知。
+
+#### 验收情况
+
+新增 20 项测试，make preflight 共 1464 项通过，Ruff、mypy、M0 695/695、make verify-sources 311 项哈希通过。四场景独立复算各核对 3602 个读取变化节点，独立场景和内嵌场景一致。基准重复生成、validate 往返、默认和 C5～v4 历史基准、F05-A～C 审计输出逐字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+读取按逻辑必要片段计一次，不能推断 HBM 事务。69 个门控 Norm affine 的写证据说明随共享权重更新，融合内部写仍为零。I05 再导出三份离线报告，双浏览器核验后仅新基准 HTML 交人工审阅。未更新 UI 或预览，F05/M2 未关闭。
+
+---
+
+### 2026-12-23 | F05-I05 离线报告技术核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+复用 I04 固定输入，按四场景从 v4 逐批独立复算，导出 baseline、rate 和 history，重复导出 baseline。新增 v5 权重详情检查及数据、浏览器收据交叉核验。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f05_delivery.py，更新 evals/m3/browser_interaction.py、F05 规格、M2 清单、开发文档和协作指引。未改产品、UI、指标和 previews。
+
+#### 当前状态
+
+技术核验通过。仅 outputs/m2f05/integration/acceptance/baseline/report.html 待人工审阅，SHA-256 为 d028e6851b5cd083007d5d0e9e03f43ca9db8d3338e5ec3a291153a35e4f4d88。审阅要点见接入规格第 11 节。
+
+#### 验收情况
+
+四场景逐批复算、三份离线报告全字段和下载摘要、基准重复导出通过。Chromium 与 Firefox 各核对基准 16 项交互和 51 项详情，未发现外部请求或控制台错误。两端另复测 v4 基准交互通过。make preflight 1464 项测试通过，Ruff、mypy、M0 695/695、make verify-sources 311 项哈希通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+审阅只针对本次基准 HTML，不继承 F04 签核。完整读写、容量和物理流量仍未知。待用户确认后再登记 F05 范围内的审阅结论，M2 仍开放。
+
+---
+
+### 2026-12-23 | F05-I05 人工审阅通过
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+依据用户明确确认，登记显式 v5 基准报告人工审阅通过。
+
+#### 改动的文件
+
+F05 接入与权重布局规格、M2 清单、协作指引。
+
+#### 当前状态
+
+F05 在已审阅的显式 v5 范围内关闭。M2 保持开放。
+
+#### 验收情况
+
+核对 outputs/m2f05/integration/acceptance/baseline/report.html 的 SHA-256 为 d028e6851b5cd083007d5d0e9e03f43ca9db8d3338e5ec3a291153a35e4f4d88，与交付基准一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+签核不延伸至其他报告。F06 继续核验缓存与状态池，完整访存和峰值仍未知。
+
+---

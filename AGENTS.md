@@ -1,6 +1,22 @@
 # AGENTS.md
 
-- 2026-12-23 F04-I05 四组复建及三份离线报告双浏览器技术核验通过，见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 10 节。仅 `outputs/m2f04/integration/acceptance/baseline/report.html`（SHA-256 前缀 `1190353f`）待人工审阅。不得继承 F03 签核或自动更新 previews。F04、Q04 与 M2 保持开放。
+- 2026-12-23 F05-I05 四场景数据和三份报告双浏览器离线核验通过，见 `docs/M2_F05_INTEGRATION_SPEC.md` 第 11 节。人工审阅仅针对 `outputs/m2f05/integration/acceptance/baseline/report.html`，SHA-256 `d028e6851b5cd083007d5d0e9e03f43ca9db8d3338e5ec3a291153a35e4f4d88`。用户已确认人工审阅通过，F05 在显式 v5 范围内关闭。未更新 previews，F06 与 M2 仍开放。
+
+- 2026-12-23 F05-I04 显式 v5 使用 `m2-resource-11-weight-reads`，见 `docs/M2_F05_INTEGRATION_SPEC.md` 第 10 节及 `outputs/m2f05/integration/weight_reads/verified/`。每步必要权重读 136990262400 B，保留 347 个已计叶，新增 2273 个叶，净增 136341837056 B。驻留与写入数值不变，完整读写仍未知。下一步 I05 对 baseline、rate、history 做离线验收，仅新基准 HTML 交人工审阅。不更新 previews，F05/M2 仍开放。
+
+- 2026-12-23 F05-I03 已在显式 v5 接入 92 层路由专家常驻容量，公式 `m2-resource-10-expert-banks`。见 `docs/M2_F05_INTEGRATION_SPEC.md` 第 9 节，产物 `outputs/m2f05/integration/expert_banks/verified/`。gate/up 共享 w13，down 引用 w2，scale 由消费叶额外归属，容量按 ID 去重。读写与 I02 相同。下一步 I04 按动态选中片段核对必要读取，保留旧计费和未知写入，I05 再审阅，F05/M2 未关闭。
+
+- 2026-12-23 F05-I02 在显式 v5 启用 `m2-resource-9-base-weights`，详见 `docs/M2_F05_INTEGRATION_SPEC.md` 第 8 节。正式结果在 `outputs/m2f05/integration/base_weights/verified/`。先按旧图核验区域，再融合普通参数并由 storage ID 并集计容量，首层两份无消费者参数单独归属。I01 保留为历史对照，读取和写入未改。下一步 I03 接入专家 packed 与 scale，保留 138 份条件零副本、既有计划和未知项，F05/M2 仍开放。
+
+- 2026-12-23 用户整组采纳 F05-D01～D05。I01 显式 `--runtime-profile evals/m2/kimi3_runtime_weights.json` 已实施，见 `docs/M2_F05_INTEGRATION_SPEC.md` 第 7 节。正式产物在 `outputs/m2f05/integration/configuration/verified/`，v5 仅接入条件与来源，沿用 v4 公式及数值。F05-A～C 独立审计仍用 v4。下一步 I02 普通权重容量，保留旧计划、未知写入及审阅报告，不覆盖 I01。F05/M2 仍开放。
+
+- 2026-12-23 F05-C 条件权重生命周期与必要读取审计见 `docs/M2_F05_WEIGHT_LAYOUT_SPEC.md` 第 6 节，正式产物 `outputs/m2f05/lifecycle/final/`。基础参数按 ID 取并集，每步按逻辑片段计一次，扣除 v4 既有权重份额。单层重排同时存在的参数量不能当作峰值。下一步先评审产品接入，旧公式、UI 和预览保持不变，F05/M2 仍开放。
+
+- 2026-12-23 F05-B 独立对账见 `docs/M2_F05_WEIGHT_LAYOUT_SPEC.md` 第 5 节，正式结果在 `outputs/m2f05/ordinary/final/`。2460 个条目映射 1836 份条件基础参数。v4 已计权重 648425344 B，避免重复计费。下一步 F05-C 核对副本、生命周期与必要读取。产品与 UI 未变，F05/M2 未关闭。
+
+- 2026-12-23 F05-A 独立对账见 `docs/M2_F05_WEIGHT_LAYOUT_SPEC.md`，产物 `outputs/m2f05/layout/aligned/final/`。基于显式 v4 只核对专家参数载荷。w13 合并 w1/w3，scale 最终 E8M0，每步选中载荷不能直接回填逻辑读或 HBM。下一步核验普通投影、共享专家、Embedding 和 LM head 等非专家 bank 参数，再核对副本与唯一计费。不修改产品指标或 UI，F05/M2 未关闭。
+
+- 2026-12-23 F04-I05 四组复建及三份离线报告双浏览器技术核验通过，见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 10 节。用户已明确确认基准报告 `outputs/m2f04/integration/acceptance/baseline/report.html`（SHA-256 `1190353f6c984665af8d298d942934f38c78fb1aa3e9acbf77ee27bd7fece2f9`）人工审阅通过。F04 在显式 v4 范围内关闭，Q04 与 M2 保持开放。不自动更新 previews。
 
 - 2026-12-23 F04-I04 在显式 v4 接入最终 Norm、BF16 LM head、Logits 同址透传和两级 greedy，公式 `m2-resource-8-decode-output`，见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 9 节。正式目录 `outputs/m2f04/integration/output/verified/`。加载转 FP32 不计整行副本，权重读取和元数据未闭合。I05 进度见上条。F04/M2 保持开放。
 

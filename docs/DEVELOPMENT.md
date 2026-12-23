@@ -162,7 +162,7 @@ JSON 包含完整已生成的层级、Tensor、状态、来源与缺口；CSV �
 
 ## F04-I04 显式输出链计费
 
-先按[复现说明](REPRODUCIBILITY.md)恢复 v3 和 F04-A/B/C 的固定来源。只有显式指定 v4 文件才会启用新条件。以下示例使用新目录，基准为 S=4096、目标 20 Token/s。
+先按[复现说明](REPRODUCIBILITY.md)恢复 v3 和 F04-A/B/C 的固定来源。下文使用显式 v4，后续 v5 继承这些条件。以下示例使用新目录，基准为 S=4096、目标 20 Token/s。
 
 ```bash
 P=evals/m2/kimi3_runtime_semantics.json
@@ -184,6 +184,40 @@ I03=outputs/m2f04/integration/routing/verified/baseline
 当前 v4 直接生成 I04，不能替代历史 I03 输入。此前的配置、门控 Norm 和路由增量脚本分别用于历史 I01、I02、I03 文件。F04-A/B/C 的独立审计继续使用 v3 输入。
 
 I05 四场景复建、三份离线导出、双浏览器检查和交付核对见[离线验收步骤](M2_F04_INTEGRATION_SPEC.md#10-i05-离线交付与人工审阅)。
+
+## F05-A 专家权重独立审计
+
+基于上节的 v4 基准 JSON，按 [F05-A 复现步骤](M2_F05_WEIGHT_LAYOUT_SPEC.md#4-复现) 生成独立权重清单和专家参数 CSV。选中载荷不计入当前产品逻辑读取。
+
+## F05-B 其余文本权重独立审计
+
+按 [F05-B 复现步骤](M2_F05_WEIGHT_LAYOUT_SPEC.md#5-f05-b-其余文本基础参数) 从 v4 基准 JSON 直接运行。脚本内部重建 A 批清单，无需手工拼接两批 CSV。定位单份权重时，可从 `sources` 找到文件条目，从 `tensors` 找到 IR 节点对应的权重，从 `v4_read_owners` 追踪已有读取。空的容量字段表示未知。
+
+## F05-C 权重生命周期与读取
+
+按 [F05-C 复现步骤](M2_F05_WEIGHT_LAYOUT_SPEC.md#6-f05-c-权重生命周期与每步必要读取) 运行。使用 F05-A/B、F03-A 和 F04 的固定来源，无需新下载。CSV 每份基础参数一行，JSON 另含逐层重排、条件副本与逐节点汇总。查某个模块时直接按节点 ID 读取 `nodes`，不要累加其子节点容量。
+
+## F05-I04 显式权重读取
+
+按[来源复现说明](REPRODUCIBILITY.md#f05-b-其余文本权重)准备 F05-A/B 及 v4 来源。v5 现使用 `m2-resource-11-weight-reads`，包含普通基础参数和 92 层路由专家 packed 与 scale 的驻留容量。按单步必要片段计逻辑读取，896 个专家常驻，每层只读 16 个选中专家的权重及 scale。F05-A～C 审计入口仍要求原 v4 数据。以下命令从仓库根目录执行。
+
+```bash
+P=evals/m2/kimi3_runtime_weights.json
+D=outputs/m2f05/integration/weight_reads/replay
+.venv/bin/model2hardware scenario --runtime-profile "$P" --target-tokens-per-second 20 --output "$D/scenario.json"
+.venv/bin/model2hardware build-kimi3 --runtime-profile "$P" --target-tokens-per-second 20 --output "$D/baseline/kimi3_decode.json" --nodes-csv "$D/baseline/kimi3_decode.nodes.csv"
+.venv/bin/model2hardware validate "$D/baseline/kimi3_decode.json" --output "$D/roundtrip.json"
+cmp "$D/baseline/kimi3_decode.json" "$D/roundtrip.json"
+```
+
+基准摘要见 [F05 接入规格第 10 节](M2_F05_INTEGRATION_SPEC.md#10-i04-每步必要权重读取核验)。根节点驻留、逻辑读和逻辑写均为 incomplete，已知小计分别为 1560528226432 B、137575447024 B/步和 464532232 B/步。保留 I03 的同场景文件时可运行独立核验。
+
+```bash
+I03=outputs/m2f05/integration/expert_banks/verified/baseline
+.venv/bin/python evals/m2/audit_f05_weight_reads.py "$I03" "$D/baseline"
+```
+
+历史脚本 `audit_f05_configuration.py`、`audit_f05_base_weights.py` 分别使用 v4 与 I01、I01 与 I02。`audit_f05_expert_banks.py` 使用 I02 与 I03。当前 v5 生成 I04，复跑请使用新目录。离线报告导出、逐批复算、双浏览器验证和人工审阅入口见 [F05-I05 交付说明](M2_F05_INTEGRATION_SPEC.md#11-i05-离线交付与人工审阅)。
 
 ## F03-C3 显式 Triton MLA 配置
 

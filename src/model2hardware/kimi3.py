@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from model2hardware.base_weights import BaseWeights
 from model2hardware.contracts import (
     Artifact,
     Evidence,
@@ -48,6 +49,7 @@ from model2hardware.runtime_profile import (
     KDA_INTEGRATION_SCOPE,
     MLA_SPEC,
     SEMANTICS_SPEC,
+    WEIGHTS_SPEC,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -62,6 +64,7 @@ from model2hardware.snapshots import (
     load_kimi3_sources,
 )
 from model2hardware.weight_binding import bind_checkpoint
+from model2hardware.weight_reads import FORMULA_VERSION as READ_FORMULA_VERSION
 
 FORMAT_REASON = "该 Tensor 的运行格式尚未核验；不能由全局 dtype 推定。"
 STORAGE_REASON = "物理布局、量化/物化及存储精度尚未接入，容量未知。"
@@ -412,7 +415,7 @@ def _build_kimi3_decode(
         graph.nodes[0].evidence.extend(
             item.model_copy(deep=True)
             for item in scenario.evidence
-            if item.reference in (MLA_SPEC, SEMANTICS_SPEC)
+            if item.reference in (MLA_SPEC, SEMANTICS_SPEC, WEIGHTS_SPEC)
         )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
     token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
@@ -574,6 +577,11 @@ def _build_kimi3_decode(
         resident_extras=runtime_plan.resident_extras,
         resident_scope_notes=scope_notes,
         mla_cache=mla_cache,
+        base_weights=(
+            BaseWeights(phase, runtime_profile, config, sources.checkpoint)
+            if runtime_profile is not None and runtime_profile.is_weights
+            else None
+        ),
         gated_norm=(
             verify_gated_norm(
                 sources_root,
@@ -597,7 +605,9 @@ def _build_kimi3_decode(
             else ()
         ),
     )
-    if is_semantics:
+    if runtime_profile is not None and runtime_profile.is_weights:
+        analysis.formula_version = READ_FORMULA_VERSION
+    elif is_semantics:
         analysis.formula_version = OUTPUT_FORMULA_VERSION
     elif is_mla:
         analysis.formula_version = MLA_FORMULA_VERSION
