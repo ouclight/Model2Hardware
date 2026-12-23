@@ -17,8 +17,16 @@ from model2hardware.runtime_profile import (
     MLA_PLAN,
     MLA_SCOPE,
     MLA_SPEC,
+    SEMANTICS_PLAN,
+    SEMANTICS_SCOPE,
+    SEMANTICS_SPEC,
     RuntimeBaseline,
     load_runtime_baseline,
+)
+from model2hardware.semantics_conditions import (
+    SEMANTICS_MANIFEST,
+    SEMANTICS_MANIFEST_SHA256,
+    verify_semantics_conditions,
 )
 from model2hardware.source_ids import MODEL_COMMIT as MODEL_COMMIT
 from model2hardware.source_ids import MODEL_REPOSITORY as MODEL_REPOSITORY
@@ -141,6 +149,24 @@ def _make_kimi3_decode_scenario(
                     assumptions=[
                         f"{MLA_CASES} SHA-256={MLA_CASES_SHA256}",
                         *cases["conditions"],
+                    ],
+                )
+            )
+        if runtime_profile.is_semantics:
+            semantics = verify_semantics_conditions(sources_root)
+            scenario.analysis_plan = SEMANTICS_PLAN
+            scenario.formats_and_conditions["semantics_manifest_sha256"] = KnownText(
+                value=SEMANTICS_MANIFEST_SHA256, reason=None
+            )
+            scenario.evidence.append(
+                Evidence(
+                    status="conditional",
+                    reference=SEMANTICS_SPEC,
+                    explanation=SEMANTICS_SCOPE,
+                    assumptions=[
+                        f"{SEMANTICS_MANIFEST} SHA-256={SEMANTICS_MANIFEST_SHA256}",
+                        f"Triton reference commit={semantics['triton_reference_commit']}",
+                        *semantics["conditions"],
                     ],
                 )
             )

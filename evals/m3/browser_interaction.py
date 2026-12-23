@@ -263,7 +263,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 item["screenshot"] = filename
             result["review_details"].append(item)
     version = (artifact["analysis"] or {}).get("formula_version")
-    mla = version == "m2-resource-5-mla-projection"
+    output = version == "m2-resource-8-decode-output"
+    mla = output or version == "m2-resource-5-mla-projection"
     conv = mla or version == "m2-resource-3-kda-conv"
     if conv or artifact["scenario"]["analysis_plan"].endswith(".kda_baseline_v1"):
         # Delivery checks only: arithmetic is independently tested outside the browser.
@@ -337,8 +338,42 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     ("node", root + ".decode.layer.092.attention.v_expand", ["12681216 B"]),
                 ]
             )
+        previous_count = len(samples)
+        if output:
+            result["f04_boundary_checks"] = []
+            router = root + ".decode.layer.001.ffn.router."
+            final = root + ".decode."
+            samples.extend(
+                [
+                    ("node", attention + ".output_norm.rsqrt", ["384 B", "rstd"]),
+                    ("node", attention + ".output_gated", ["24576 B", "原位写回", "copy_"]),
+                    ("node", attention + ".output_norm.affine", ["运行时存储类型未知"]),
+                    ("node", router + "corrected", ["3584 B", "仅用于选择"]),
+                    ("node", router + "topk", ["64 B", "较小 ID", "INT32"]),
+                    ("node", router + "gather", ["原 sigmoid 分数"]),
+                    ("node", router + "runtime_routing", ["64 B", "FP32"]),
+                    ("node", final + "output.final_norm.square", ["14336 B", "行选择"]),
+                    (
+                        "node",
+                        final + "lm_head.projection",
+                        ["327680 B", "1174405120 MAC", "2348810240 FLOPs"],
+                    ),
+                    (
+                        "node",
+                        final + "logits_processing.unexpanded",
+                        ["同址透传", "0 B", "无整行副本"],
+                    ),
+                    (
+                        "node",
+                        final + "sampling.argmax",
+                        ["328328 B", "1928 B", "胜出 ID", "INT64", "NaN"],
+                    ),
+                ]
+            )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
+            if number >= previous_count:
+                family = "f04"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")

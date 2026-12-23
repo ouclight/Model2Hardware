@@ -1,0 +1,28 @@
+{
+  "profile_id": "kimi3.decode.unsharded.kda_conv_mla_semantics.v4",
+  "profile_sha256": "59ff8ffd21677c40dbb0aacb483c61ff9c5e8a93ff1af8bac50bef97fe34e473",
+  "base_profile_sha256": "c06ec27e9f596f67edfbcaad864733da9f379effc4dd2eca73eb5c3da266c000",
+  "base_conditions_sha256": "6a34fc919ede68d2a7e89f9a1224e3879fce0d2dfbc4bc8df11a688c0ead5397",
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "gated_norm_case": "k3_fla_triton_contiguous_v1",
+  "routing_case": "k3_cuda_fused_single_group_v1",
+  "output_case": "k3_bf16_greedy_fp32_v1",
+  "triton_reference_commit": "675c59878aa2280b31f722aaf42b825fcee21de8",
+  "conditions": [
+    "继承 v3 的全部条件。以下为静态分析假设，未验证实际设备、软件安装或运行时分派。",
+    "69 层 KDA 门控 Norm 假设 FLA forward_cuda、连续 BF16 x、有效 gate 行步长、原位输出及自拷贝，eps=1e-5，无 bias、残差或 prenorm。权重加载类型未知。",
+    "92 层普通模块化 CUDA 融合 grouped_topk，单组 896 选 16，有效非 padding token，FP32 偏置，至少 16 个有效候选，无 EPLB 或模拟。按原分归一化，分母加 1e-20，比例 1，有限同分优先小索引。",
+    "普通 V1 GPU runner 无分片，最终 Norm 仅在 compute_logits 调用一次，未量化 BF16 输出头无覆盖、无 soft cap、scale=1。无 grammar、惩罚、强制生成、回放、logprobs 或自定义采样。",
+    "temperature=0、top_k 禁用、top_p=1、min_p=0，无整行处理，FP32 块归约。限定无 NaN，按 PyTorch CI 固定 Triton 参考假设并列取最小 ID，不代表部署版本。"
+  ],
+  "receipts": {
+    "evals/m2/gated_norm_sources.json": "280a0c3fbb19b0bcea213fdc761e876ab7db49beaa75087cf38b4e7662d12b51",
+    "evals/m2/routing_kernel_sources.json": "d54d4ef215c561d37de9b3ceefa37eb9b0e7cbe7960160e740abef16e8eb17d5",
+    "evals/m2/native_boundary_sources.json": "589f7aa0c05c055ef3fccb17494dfb792d5b4e445b8717901e91565337cf7a2f",
+    "evals/m2/output_sources.json": "179974ec87070dc27bf52facacd63213fa1834407edd97a54fed0230d2ea4575",
+    "evals/m2/output_dependencies.json": "3d74d7562475532d9b1ac6df18f0c8e76f89c290630ae41b0cccb995fd0d352c",
+    "evals/m2/linear_path_sources.json": "84ab3de298c043515061a301c059fa1d9deaf6d885386ea773b9844d91254198",
+    "evals/m2/torch_linear_sources.json": "b1a217fb7905eb7f0764d77b167b1a59ccf5205796f13701138447140601d79e"
+  }
+}

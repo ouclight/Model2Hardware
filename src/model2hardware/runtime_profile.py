@@ -18,6 +18,15 @@ MLA_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla.v3"
 MLA_PROFILE = Path("evals/m2/kimi3_runtime_mla.json")
 MLA_PROFILE_SHA256 = "c06ec27e9f596f67edfbcaad864733da9f379effc4dd2eca73eb5c3da266c000"
 MLA_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_mla_v3"
+SEMANTICS_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla_semantics.v4"
+SEMANTICS_PROFILE = Path("evals/m2/kimi3_runtime_semantics.json")
+SEMANTICS_PROFILE_SHA256 = "59ff8ffd21677c40dbb0aacb483c61ff9c5e8a93ff1af8bac50bef97fe34e473"
+SEMANTICS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_mla_semantics_v4"
+SEMANTICS_SPEC = "docs/M2_F04_INTEGRATION_SPEC.md"
+SEMANTICS_SCOPE = (
+    "F04-I04 沿用门控 Norm 和融合单组路由，接入最终 Norm、BF16 输出头和两级 greedy。"
+    "权重读取、专家侧索引转换和采样元数据仍有未知项。"
+)
 MLA_SPEC = "docs/M2_F03C_INTEGRATION_SPEC.md"
 MLA_SCOPE = (
     "F03-C3 接入有效 KV、Triton MLA 调用边界、共享 kv_b 与吸收投影；"
@@ -90,8 +99,18 @@ MLA_SETTINGS = {
 }
 
 
+SEMANTICS_CASES = {
+    "gated_norm_case": "k3_fla_triton_contiguous_v1",
+    "routing_case": "k3_cuda_fused_single_group_v1",
+    "output_case": "k3_bf16_greedy_fp32_v1",
+}
+SEMANTICS_SETTINGS = {**MLA_SETTINGS, **SEMANTICS_CASES}
+
+
 def _validate_settings(profile_id: str, settings: Any) -> None:
-    if profile_id == MLA_PROFILE_ID:
+    if profile_id == SEMANTICS_PROFILE_ID:
+        expected = SEMANTICS_SETTINGS
+    elif profile_id == MLA_PROFILE_ID:
         expected = MLA_SETTINGS
     elif profile_id == CONV_PROFILE_ID:
         expected = CONV_SETTINGS
@@ -116,14 +135,20 @@ class RuntimeBaseline:
 
     @property
     def is_conv(self) -> bool:
-        return self.profile_id in (CONV_PROFILE_ID, MLA_PROFILE_ID)
+        return self.profile_id == CONV_PROFILE_ID or self.is_mla
 
     @property
     def is_mla(self) -> bool:
-        return self.profile_id == MLA_PROFILE_ID
+        return self.profile_id == MLA_PROFILE_ID or self.is_semantics
+
+    @property
+    def is_semantics(self) -> bool:
+        return self.profile_id == SEMANTICS_PROFILE_ID
 
     def validate(self) -> None:
-        if self.is_mla and self.sha256 != MLA_PROFILE_SHA256:
+        if self.is_semantics and self.sha256 != SEMANTICS_PROFILE_SHA256:
+            raise ValueError("unexpected v4 profile digest")
+        if self.profile_id == MLA_PROFILE_ID and self.sha256 != MLA_PROFILE_SHA256:
             raise ValueError("unexpected v3 profile digest")
         settings = dict(self.settings)
         if len(settings) != len(self.settings):

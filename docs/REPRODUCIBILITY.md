@@ -257,3 +257,15 @@ v3 产品构建需要完整的 F02 来源、C14 的 dispatch_sources.json 对应
 ```
 
 保留仓库中的 v2 profile、v3 profile 和两份条件清单。v3 对原始文件摘要进行校验，重新排版也会改变摘要。运行步骤见 [开发文档](DEVELOPMENT.md#f03-c3-显式-triton-mla-配置)。
+
+### F04-A 输出门控 Norm
+
+在 v3 来源基础上新增一份固定 FLA 实现。收据 `evals/m2/gated_norm_sources.json` 同时覆盖 vLLM LICENSE 和内置 flash-linear-attention 的 MIT LICENSE。通过 `.venv/bin/python -m model2hardware.linear_path_sources --gated-norm` 离线核验。固定资料缺失时可加 `--fetch` 恢复，需先恢复 M0 的 git-tree 元数据。无需安装或执行上游包。详见 [F04-A 复现步骤](M2_F04_SEMANTICS_SPEC.md#3-复现与核验结果)。
+
+### F04-B 单组专家路由
+
+在 v3 资料基础上运行 `.venv/bin/python -m model2hardware.linear_path_sources --routing-kernel`，核验 `evals/m2/routing_kernel_sources.json` 中的 11 项。缺失时显式加 `--fetch` 恢复固定文件。另复用 C22 的 `native_boundary_sources.json` 核验 C++ 绑定，恢复入口为 `scripts/native_boundary_sources.py --fetch`。无需安装 vLLM 或 CUDA。见 [F04-B 复现](M2_F04_SEMANTICS_SPEC.md#5-f04-b-结果与复现)。
+
+### F04-C 输出与 greedy
+
+先恢复 v3 和 F01 线性来源。运行 `.venv/bin/python -m model2hardware.linear_path_sources --output-chain` 离线核验 `output_sources.json` 的 20 项及 `output_dependencies.json` 的 3 项。缺失时显式加 `--fetch`，仅恢复固定清单。PyTorch 的 CI pin 提供条件化 Triton 对照，无需安装三方运行时。命令与输出摘要见 [F04-C 复现](M2_F04_SEMANTICS_SPEC.md#7-f04-c-复现与结果)。

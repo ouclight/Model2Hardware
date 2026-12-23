@@ -10,6 +10,7 @@ import math
 from typing import TYPE_CHECKING, Any
 
 from model2hardware.contracts import KnownText
+from model2hardware.gated_norm_conditions import EPS
 from model2hardware.snapshots import (
     MODEL_LINEAR,
     RUNTIME_ACTIVATION,
@@ -95,14 +96,18 @@ class Ops:
             source=self.source,
         )
 
+    def alias(self, result: str, x: str) -> None:
+        """Bind a fresh result to its input storage before recording any users."""
+        old = self.g.tensors[result].storage_id
+        self.g.tensors[result].storage_id = self.g.tensors[x].storage_id
+        del self.g.storages[old]
+
     def view(self, name: str, x: str, shape: list[int]) -> str:
         if math.prod(self.shape(x)) != math.prod(shape):
             raise ValueError("view must preserve logical element count")
         result = self.op(name, "reshape", [x], shape, f"逻辑 reshape {self.shape(x)} → {shape}")
         # Logical view shares its input storage; this does not assert contiguity.
-        old = self.g.tensors[result].storage_id
-        self.g.tensors[result].storage_id = self.g.tensors[x].storage_id
-        del self.g.storages[old]
+        self.alias(result, x)
         return result
 
     def boundary(self, name: str, x: str, reason: str) -> str:
@@ -302,7 +307,15 @@ def state_output(ops: Ops, name: str, before: str, value: str) -> str:
     return result
 
 
-def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any]) -> str:
+def kda(
+    graph: _Graph,
+    parent: str,
+    x: str,
+    metadata: str,
+    config: dict[str, Any],
+    *,
+    triton_norm: bool = False,
+) -> str:
     p = Ops(graph, graph.module(parent, "attention", "KDA"), RUNTIME_KDA)
     linear = config["linear_attn_config"]
     h, d, width = linear["num_heads"], linear["head_dim"], linear["short_conv_kernel_size"]
@@ -441,7 +454,8 @@ def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any
     output_gate = p.projection("g_proj", x, packed)
     output_gate = p.view("output_gate_heads", output_gate, shape)
     output_gate = p.unary("output_sigmoid", "sigmoid", output_gate, "sigmoid(output_gate)")
-    result = norm(p, "output_norm", result, None)
+    norm_input = result
+    result = norm(p, "output_norm", result, EPS if triton_norm else None)
     result = p.op(
         "output_gated",
         "multiply",
@@ -449,6 +463,8 @@ def kda(graph: _Graph, parent: str, x: str, metadata: str, config: dict[str, Any
         shape,
         "per-head RMSNorm(result) * sigmoid(g)",
     )
+    if triton_norm:
+        p.alias(result, norm_input)
     result = p.view("flatten", result, [1, 1, packed])
     return p.projection("o_proj", result, config["hidden_size"])
 
@@ -599,7 +615,9 @@ def mla(
     return p.projection("o_proj", result, config["hidden_size"])
 
 
-def moe(graph: _Graph, parent: str, x: str, config: dict[str, Any]) -> str:
+def moe(
+    graph: _Graph, parent: str, x: str, config: dict[str, Any], *, fused_router: bool = False
+) -> str:
     p = Ops(graph, graph.module(parent, "ffn", "LatentMoE 与共享专家"), RUNTIME_MODEL)
     e, top = config["num_experts"], config["num_experts_per_token"]
     latent, intermediate = config["routed_expert_hidden_size"], config["moe_intermediate_size"]
@@ -640,12 +658,20 @@ def moe(graph: _Graph, parent: str, x: str, config: dict[str, Any]) -> str:
     weights = router.unary(
         "scale", "scale", weights, f"route_weights * {config['routed_scaling_factor']}"
     )
-    # HF explains selection semantics, not the unique vLLM routing implementation.
-    weights = router.boundary(
-        "runtime_routing",
-        weights,
-        "vLLM grouped_topk 的具体精度/极值与 tie 行为尚待依赖证据；数学路由已展开。",
-    )
+    if fused_router:
+        weights = router.unary(
+            "runtime_routing",
+            "identity",
+            weights,
+            "融合 grouped_topk 输出 FP32 权重，复用已展开的数学路由结果",
+        )
+    else:
+        # HF explains selection semantics, not the unique vLLM routing implementation.
+        weights = router.boundary(
+            "runtime_routing",
+            weights,
+            "vLLM grouped_topk 的具体精度/极值与 tie 行为尚待依赖证据；数学路由已展开。",
+        )
     low = p.projection("routed_down_proj", x, latent)
     experts = Ops(
         graph,

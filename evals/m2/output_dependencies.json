@@ -1,0 +1,27 @@
+{
+  "collected_on": "2026-12-23",
+  "files": [
+    {
+      "bytes": 41,
+      "git_blob_sha1": "699877f0e839659dfccbdc69d073462bbc29e198",
+      "path": "runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/.ci/docker/ci_commit_pins/triton.txt",
+      "sha256": "d0e2335305974dc31d3b882cbcfc31c5763424305f1806b34cffa953303740ac",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/.ci/docker/ci_commit_pins/triton.txt"
+    },
+    {
+      "bytes": 1132,
+      "git_blob_sha1": "1d0238e86b1b43e123c9eb136eb0b2c0e1658d63",
+      "path": "runtimes/triton/675c59878aa2280b31f722aaf42b825fcee21de8/LICENSE",
+      "sha256": "92640fb97222fd0a698ff28ce0c3782c172623f8d6c609b557636a80f28fb946",
+      "url": "https://raw.githubusercontent.com/triton-lang/triton/675c59878aa2280b31f722aaf42b825fcee21de8/LICENSE"
+    },
+    {
+      "bytes": 17257,
+      "git_blob_sha1": "b5b004dae4c99057151bfe6ebb757738c33b626c",
+      "path": "runtimes/triton/675c59878aa2280b31f722aaf42b825fcee21de8/python/triton/language/standard.py",
+      "sha256": "113296c74fb8b8dcf67a1b82f71926842eb66d0c77fe2c4f8d0f315715a38fd4",
+      "url": "https://raw.githubusercontent.com/triton-lang/triton/675c59878aa2280b31f722aaf42b825fcee21de8/python/triton/language/standard.py"
+    }
+  ],
+  "license": "PyTorch LICENSE in torch_linear_sources.json, Triton MIT"
+}
