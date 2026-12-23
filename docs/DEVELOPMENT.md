@@ -160,6 +160,31 @@ JSON 包含完整已生成的层级、Tensor、状态、来源与缺口；CSV �
 
 数学路径与首批资源核算不等于 B/C 全量验收；尚未完成全部工作量/容量/逻辑流量，没有可视化页面、物理 HBM 带宽或预测时延。`validate` 的 `valid` 仍只表示结构校验通过。
 
+## F04-I04 显式输出链计费
+
+先按[复现说明](REPRODUCIBILITY.md)恢复 v3 和 F04-A/B/C 的固定来源。只有显式指定 v4 文件才会启用新条件。以下示例使用新目录，基准为 S=4096、目标 20 Token/s。
+
+```bash
+P=evals/m2/kimi3_runtime_semantics.json
+D=outputs/m2f04/integration/output/replay
+.venv/bin/model2hardware scenario --runtime-profile "$P" --target-tokens-per-second 20 --output "$D/scenario.json"
+.venv/bin/model2hardware build-kimi3 --runtime-profile "$P" --target-tokens-per-second 20 --output "$D/baseline/kimi3_decode.json" --nodes-csv "$D/baseline/kimi3_decode.nodes.csv"
+.venv/bin/model2hardware validate "$D/baseline/kimi3_decode.json" --output "$D/roundtrip.json"
+cmp "$D/baseline/kimi3_decode.json" "$D/roundtrip.json"
+```
+
+当前公式为 `m2-resource-8-decode-output`。基准应为 98470 项指标、349 个未支持算子。可按[接入规格第 9 节](M2_F04_INTEGRATION_SPEC.md)核对 SHA-256。若保留了同场景的 v3 和 I03 文件，可进一步核验累计及本次增量。
+
+```bash
+V3=outputs/m2f03/integration/projection/verified/baseline
+I03=outputs/m2f04/integration/routing/verified/baseline
+.venv/bin/python evals/m2/audit_f04_output.py "$V3" "$I03" "$D/baseline"
+```
+
+当前 v4 直接生成 I04，不能替代历史 I03 输入。此前的配置、门控 Norm 和路由增量脚本分别用于历史 I01、I02、I03 文件。F04-A/B/C 的独立审计继续使用 v3 输入。
+
+I05 四场景复建、三份离线导出、双浏览器检查和交付核对见[离线验收步骤](M2_F04_INTEGRATION_SPEC.md#10-i05-离线交付与人工审阅)。
+
 ## F03-C3 显式 Triton MLA 配置
 
 参考 [来源复现](REPRODUCIBILITY.md#f03-c1) 准备固定证据。从仓库根目录运行以下命令。首次运行后如需更换场景，请换用新的输出目录。

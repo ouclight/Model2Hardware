@@ -226,11 +226,19 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
     mla = json.loads((REPO / "evals/m2/mla_sources.json").read_bytes())
     selector = {"runtimes/vllm/" + mla["commit"] + "/" + r["path"] for r in mla["files"]}
     memory = json.loads((REPO / "evals/m2/mla_memory_sources.json").read_bytes())
+    gated = json.loads((REPO / "evals/m2/gated_norm_sources.json").read_bytes())
+    gated_files = {"runtimes/vllm/" + gated["commit"] + "/" + r["path"] for r in gated["files"]}
+    kernel = json.loads((REPO / "evals/m2/routing_kernel_sources.json").read_bytes())
+    kernel_files = {"runtimes/vllm/" + kernel["commit"] + "/" + r["path"] for r in kernel["files"]}
     memory_files = {"runtimes/vllm/" + memory["commit"] + "/" + r["path"] for r in memory["files"]}
     compiler = {"runtimes/vllm/" + lowering["commit"] + "/" + r["path"] for r in lowering["files"]}
     linear = {
         "runtimes/vllm/" + f01_linear["commit"] + "/" + r["path"] for r in f01_linear["files"]
     }
+    output = json.loads((REPO / "evals/m2/output_sources.json").read_bytes())
+    deps = json.loads((REPO / "evals/m2/output_dependencies.json").read_bytes())
+    output_files = {"runtimes/vllm/" + output["commit"] + "/" + r["path"] for r in output["files"]}
+    output_files.update(r["path"] for r in deps["files"])
     f01_torch = json.loads((REPO / "evals/m2/torch_linear_sources.json").read_bytes())
     torch = {
         "runtimes/pytorch/" + f01_torch["commit"] + "/" + r["path"] for r in f01_torch["files"]
@@ -256,9 +264,12 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
         | compiler
         | selector
         | memory_files
+        | gated_files
+        | kernel_files
+        | output_files
         | torch
     ) == allowed
-    assert len(allowed) == 310
+    assert len(allowed) == 324
     # Text membership alone misses later wildcard rules overriding negations.
     actual = git_ignore_patterns(["sources/" + name for name in allowed])
     assert len(actual) == len(allowed)

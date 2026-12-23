@@ -1,0 +1,149 @@
+{
+  "collected_on": "2026-12-23",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 13101,
+      "git_blob_sha1": "1ca1d71381bc6d83971c3845775e58dd713bda4a",
+      "path": "vllm/model_executor/layers/logits_processor.py",
+      "sha256": "052ed891ef61aa060fc660822995065369cc2ec17bae7352311fe0ce48a141eb",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/logits_processor.py"
+    },
+    {
+      "bytes": 14485,
+      "git_blob_sha1": "7fe9806ddfee7ec96db78e19f05889e849c9ed46",
+      "path": "vllm/v1/worker/gpu/sample/sampler.py",
+      "sha256": "984b334c4d996550481d9bae4d9ccd57b3c208ad3fe1579d9c9f794e0be58b40",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/sample/sampler.py"
+    },
+    {
+      "bytes": 16878,
+      "git_blob_sha1": "fd9b4d5a8dd04cde4fb596b459a6b7b8d10eab11",
+      "path": "vllm/v1/worker/gpu/sample/gumbel.py",
+      "sha256": "820184641a0e4ea48bd837d66724a85f1f6fc2edc3bc1354577e2d635c0a68f1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/sample/gumbel.py"
+    },
+    {
+      "bytes": 5869,
+      "git_blob_sha1": "c85b6744662a7671dfaaaa4a259334f6a84094d2",
+      "path": "vllm/v1/worker/gpu/sample/states.py",
+      "sha256": "59099c6053c45b8299235eb4777a6427920cc5ca38ab3bedcc44fc6da85e83b4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/sample/states.py"
+    },
+    {
+      "bytes": 9985,
+      "git_blob_sha1": "fa49f470b1e3df291fb1816b4e9ee43d7c761d75",
+      "path": "vllm/v1/worker/gpu/model_states/interface.py",
+      "sha256": "357f8a987caf8a79e0738cdc4a5fb4d78a21bf60ea097b8071bb0b4cc0c40323",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/interface.py"
+    },
+    {
+      "bytes": 11842,
+      "git_blob_sha1": "0bedc5e33e7338ba9ba7c527b147059f01da982d",
+      "path": "vllm/v1/sample/ops/topk_topp_sampler.py",
+      "sha256": "8241bd953373dc4961707daa64af5929c14882fe15f912b28604fbceec1c93b2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/sample/ops/topk_topp_sampler.py"
+    },
+    {
+      "bytes": 67293,
+      "git_blob_sha1": "c6e04c3ab4c340b03f5b34c549cd0c0c1ca86479",
+      "path": "vllm/sampling_params.py",
+      "sha256": "e0ce78fead6681c786baaddf0e65598b3bc08cd915dd71d45f35ce2722ba00a3",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/sampling_params.py"
+    },
+    {
+      "bytes": 87104,
+      "git_blob_sha1": "1e9630049c86726841bfb17b94344b0a285319cb",
+      "path": "vllm/models/kimi_k3/nvidia/model.py",
+      "sha256": "80463c1ca0e306716e7d07f6dc6f1a906ea17ee86a2c213fa960d0773e191d72",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/model.py"
+    },
+    {
+      "bytes": 1268,
+      "git_blob_sha1": "cb4b144bea1bec3f4951dcbf45b751b38129e132",
+      "path": "vllm/models/kimi_k3/nvidia/model_state.py",
+      "sha256": "26826ef56ba674bc7923a5e5c24103392c0ea6b6d1c06b16c1b40d9522cde90b",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/model_state.py"
+    },
+    {
+      "bytes": 36954,
+      "git_blob_sha1": "963a54e2ac47c9d0b65efd791b369af630d8d926",
+      "path": "vllm/models/kimi_k3/nvidia/low_latency_gemm.py",
+      "sha256": "78931fb34383537cc89bc6b91f772d1271a4ee3cd9169c18c5e544a00c98f041",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/low_latency_gemm.py"
+    },
+    {
+      "bytes": 115091,
+      "git_blob_sha1": "d885b6a236ba0d15ba99a437ce2cb1064b93c149",
+      "path": "vllm/v1/worker/gpu/model_runner.py",
+      "sha256": "25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_runner.py"
+    },
+    {
+      "bytes": 2220,
+      "git_blob_sha1": "ceb1facb44f9b7bc726b62a7e980781e514506ea",
+      "path": "vllm/v1/worker/gpu/model_states/__init__.py",
+      "sha256": "07815d0b788fc88185772f581bbf892a675259f9288375571f29887622f8d93c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/__init__.py"
+    },
+    {
+      "bytes": 10700,
+      "git_blob_sha1": "a17bc77916a5f75b96cde0f7613e68cc45f98c70",
+      "path": "vllm/v1/worker/gpu/model_states/default.py",
+      "sha256": "bb56dd4064fbef708ae09117c6b39adc168f70f1adc32e777ad1d9907812f1c9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/default.py"
+    },
+    {
+      "bytes": 22315,
+      "git_blob_sha1": "c0205c7c0b0f1ca6620e6e176a4ea0a55d4bc334",
+      "path": "vllm/v1/worker/gpu/model_states/mamba_hybrid.py",
+      "sha256": "b75dc1b01556483171eb7fab50b3293d9b81917652cc19937b6cc7424757fd85",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/model_states/mamba_hybrid.py"
+    },
+    {
+      "bytes": 25923,
+      "git_blob_sha1": "0913d7913fc8d544f3957c58bb8a4b1aaea0a74c",
+      "path": "vllm/model_executor/layers/vocab_parallel_embedding.py",
+      "sha256": "0e3ca8f24d9d274edfb76a2ca66f7ee63bb92309fc8c6a11e31761685306d2b5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/vocab_parallel_embedding.py"
+    },
+    {
+      "bytes": 114569,
+      "git_blob_sha1": "bfc99253896b2895db790201d0ebdc0b11402e41",
+      "path": "vllm/config/model.py",
+      "sha256": "4ee5b5082b30e54e8c66709a0e3ba9857f3426943ec14e5bc1ec31b2f613f473",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/config/model.py"
+    },
+    {
+      "bytes": 16122,
+      "git_blob_sha1": "9789dc1751246b06874f0c3243b97453d3569243",
+      "path": "vllm/model_executor/layers/layernorm.py",
+      "sha256": "45a29c6f8a78c6a76fb6abf4dbe68ff3ab21b73293cd0fe63d612322f098e0c6",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/layernorm.py"
+    },
+    {
+      "bytes": 2639,
+      "git_blob_sha1": "05bfca73bde075ef9dca0ca9033b402be4977710",
+      "path": "vllm/ir/ops/layernorm.py",
+      "sha256": "b7621f663a97caf6908507b6cbe03adf23d0001a441d44af2b24c1ad0fc8bf57",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/ir/ops/layernorm.py"
+    },
+    {
+      "bytes": 43642,
+      "git_blob_sha1": "d0ba8fd135292a10e4cef0836f21ee2dccd5c47e",
+      "path": "vllm/model_executor/layers/quantization/mxfp4.py",
+      "sha256": "5f2f051b3347453bfeccd987846669a705cc4888fc59e732d306bbac695d2b8a",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/quantization/mxfp4.py"
+    }
+  ],
+  "license": "Apache-2.0",
+  "purpose": "f04c_output_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

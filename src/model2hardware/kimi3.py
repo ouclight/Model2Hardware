@@ -19,6 +19,7 @@ from model2hardware.contracts import (
 from model2hardware.conv_access import FORMULA_VERSION as CONV_FORMULA_VERSION
 from model2hardware.conv_conditions import verify_case_sources
 from model2hardware.devices import empty_catalog, recommend
+from model2hardware.gated_norm_access import verify_gated_norm
 from model2hardware.kda_access import kda_access_regions
 from model2hardware.kimi3_ops import (
     Ops,
@@ -34,14 +35,19 @@ from model2hardware.mla_cache import MLACachePlan
 from model2hardware.mla_conditions import verify_mla_layers
 from model2hardware.mla_projection import FORMULA_VERSION as MLA_FORMULA_VERSION
 from model2hardware.mla_projection import apply_mla_projections
+from model2hardware.output_access import FORMULA_VERSION as OUTPUT_FORMULA_VERSION
+from model2hardware.output_access import apply_output
 from model2hardware.resource_analysis import resource_analysis
 from model2hardware.resource_rules import OperatorSpec
+from model2hardware.routing_access import apply_routing
 from model2hardware.runtime_layout import plan_kimi3_runtime
 from model2hardware.runtime_profile import (
     CONV_SCOPE,
     CONV_SPEC,
     INTEGRATION_SPEC,
     KDA_INTEGRATION_SCOPE,
+    MLA_SPEC,
+    SEMANTICS_SPEC,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -368,6 +374,7 @@ def _build_kimi3_decode(
     """Internal builder consuming one verified profile, never rereading its path."""
     scenario = _check_scenario(scenario, sources_root, runtime_profile=runtime_profile)
     is_conv = runtime_profile is not None and runtime_profile.is_conv
+    is_semantics = runtime_profile is not None and runtime_profile.is_semantics
     is_mla = runtime_profile is not None and runtime_profile.is_mla
     if is_conv:
         verify_case_sources(sources_root, manifest_path)
@@ -401,7 +408,12 @@ def _build_kimi3_decode(
             )
         )
     if is_mla:
-        graph.nodes[0].evidence.append(scenario.evidence[-1].model_copy(deep=True))
+        # Each overlay adds its own evidence. Keep inherited conditions on the root.
+        graph.nodes[0].evidence.extend(
+            item.model_copy(deep=True)
+            for item in scenario.evidence
+            if item.reference in (MLA_SPEC, SEMANTICS_SPEC)
+        )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
     token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
     meta = Ops(graph, graph.module(phase, "metadata", "Decode 元数据"), RUNTIME_MODEL)
@@ -447,7 +459,7 @@ def _build_kimi3_decode(
                 graph.op(writer, "copy", "写入原始 prefix", "block_write", [prefix], hidden_shape)
             )
         if attention_kind == "KDA":
-            attention = kda(graph, layer, pre, metadata, config)
+            attention = kda(graph, layer, pre, metadata, config, triton_norm=is_semantics)
         else:
             attention = mla(
                 graph, layer, pre, metadata, scenario.history_tokens, config, triton_mla=is_mla
@@ -471,7 +483,7 @@ def _build_kimi3_decode(
                 config,
             )
         else:
-            ffn = moe(graph, layer, post, config)
+            ffn = moe(graph, layer, post, config, fused_router=is_semantics)
         residual = graph.module(layer, "residual", "FFN 后 prefix 更新")
         prefix = graph.op(
             residual, "add", "Prefix + FFN", "elementwise_add", [post_prefix, ffn], hidden_shape
@@ -536,6 +548,25 @@ def _build_kimi3_decode(
                 ir, config, sources.checkpoint, graph.operation_specs, mla_cache, runtime_plan
             )
         )
+    if runtime_profile is not None and runtime_profile.is_semantics:
+        apply_routing(
+            ir,
+            phase,
+            config,
+            sources.checkpoint,
+            runtime_profile,
+            graph.operation_specs,
+            runtime_plan.access_plans,
+        )
+        apply_output(
+            ir,
+            phase,
+            config,
+            sources.checkpoint,
+            runtime_profile,
+            graph.operation_specs,
+            runtime_plan.access_plans,
+        )
     analysis = resource_analysis(
         ir,
         graph.operation_specs,
@@ -543,6 +574,17 @@ def _build_kimi3_decode(
         resident_extras=runtime_plan.resident_extras,
         resident_scope_notes=scope_notes,
         mla_cache=mla_cache,
+        gated_norm=(
+            verify_gated_norm(
+                sources_root,
+                phase,
+                [i for i, (kind, _) in enumerate(kinds) if kind == "KDA"],
+                sources.checkpoint,
+                runtime_profile,
+            )
+            if runtime_profile is not None and runtime_profile.is_semantics
+            else None
+        ),
         access_regions=(
             kda_access_regions(
                 ir,
@@ -555,7 +597,9 @@ def _build_kimi3_decode(
             else ()
         ),
     )
-    if is_mla:
+    if is_semantics:
+        analysis.formula_version = OUTPUT_FORMULA_VERSION
+    elif is_mla:
         analysis.formula_version = MLA_FORMULA_VERSION
     elif runtime_profile is not None:
         analysis.formula_version = CONV_FORMULA_VERSION if is_conv else KDA_FORMULA_VERSION

@@ -128,4 +128,4 @@
 | Triton 唯一 cache 读取 B | 113273856 | 226520064 |
 | Triton 按组累计加载 B | 679643136 | 1359120384 |
 
-[F03-C 接入规格](M2_F03C_INTEGRATION_SPEC.md) 的 F03-D01～D05 已获用户确认。C1 已接入显式 Triton MLA 条件配置，保留旧计划。插入区统一归属查询拼接和当前 slot 写入，读取区在 cache_read 唯一计费，QK 和 latent_values 复用，避免再收一次 V。有效容量按共享 storage 归属，权重、完整池和工作区分别与 F05、F06、F07 对账。FlashInfer 保留条件对照。C2 已接入有效 KV 及调用边界。C3 已接入吸收投影和共享权重驻留。C04 离线报告的技术核验已完成，基准 HTML 待人工审阅，详见接入规格第 9 节。
+[F03-C 接入规格](M2_F03C_INTEGRATION_SPEC.md) 的 F03-D01～D05 已获用户确认。C1 已接入显式 Triton MLA 条件配置，保留旧计划。插入区统一归属查询拼接和当前 slot 写入，读取区在 cache_read 唯一计费，QK 和 latent_values 复用，避免再收一次 V。有效容量按共享 storage 归属，权重、完整池和工作区分别与 F05、F06、F07 对账。FlashInfer 保留条件对照。C2 已接入有效 KV 及调用边界。C3 已接入吸收投影和共享权重驻留。C04 离线报告的技术核验已完成，2026-12-23 用户确认基准 HTML 人工审阅通过，详见接入规格第 9 节。

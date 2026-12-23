@@ -1,6 +1,22 @@
 # AGENTS.md
 
-- 2026-12-22 F03-C04 三场景数据及双浏览器离线技术核验通过，见 `docs/M2_F03C_INTEGRATION_SPEC.md` 第 9 节。人工审阅仅针对 `outputs/m2f03/integration/acceptance/baseline/report.html`（SHA-256 前缀 f5778497），待 Reviewer 确认。不得继承 F02 签核或自动更新 previews，F03/M2 保持开放。
+- 2026-12-23 F04-I05 四组复建及三份离线报告双浏览器技术核验通过，见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 10 节。仅 `outputs/m2f04/integration/acceptance/baseline/report.html`（SHA-256 前缀 `1190353f`）待人工审阅。不得继承 F03 签核或自动更新 previews。F04、Q04 与 M2 保持开放。
+
+- 2026-12-23 F04-I04 在显式 v4 接入最终 Norm、BF16 LM head、Logits 同址透传和两级 greedy，公式 `m2-resource-8-decode-output`，见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 9 节。正式目录 `outputs/m2f04/integration/output/verified/`。加载转 FP32 不计整行副本，权重读取和元数据未闭合。I05 进度见上条。F04/M2 保持开放。
+
+- 2026-12-23 F04-I03 在显式 v4 接入 92 层融合单组路由，公式 `m2-resource-7-grouped-routing`，见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 8 节。正式目录 `outputs/m2f04/integration/routing/verified/`。偏置只影响选择，沿用原驻留量。INT32 仅限 ID 出口，topk 比较次数未知。I02 为历史对账基线。I04 进度见上条。F04/M2 保持开放。
+
+- 2026-12-23 F04-I02 在显式 v4 接入 69 层 KDA 输出门控 Norm，公式 `m2-resource-6-gated-norm`，见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 7 节。正式目录 `outputs/m2f04/integration/gated_norm/verified/`。原位写回和 rstd 分开，affine 权重读未知。I01 是历史基线。I03 已接入 92 层单组路由，偏置容量已计，不能按下游索引类型重复收费。F04/M2 保持开放。
+
+- 2026-12-23 用户整组采纳 F04-D01～D05。I01 显式 v4 配置与兼容见 `docs/M2_F04_INTEGRATION_SPEC.md` 第 6 节。使用 `evals/m2/kimi3_runtime_semantics.json`，正式产物 `outputs/m2f04/integration/configuration/verified/`。I01 沿用 v3 公式和支持状态，根节点保留 MLA 与 F04 条件。I02 进度见上条，不能重复收取 epsilon 加法，权重加载类型仍未知。F04/M2 未关闭。
+
+- 2026-12-23 F04-C 独立核验普通输出链，见 `docs/M2_F04_SEMANTICS_SPEC.md` 第 6～7 节，正式产物 `outputs/m2f04/output/final/`。普通 BF16 头、显式 FP32 头、采样前复制与加载后转型须区分。Triton CI pin 仅为并列规则条件参考，原始 NaN 行保留未知。接入进度见首条，旧 v3 的 logits_processing 仍 unsupported，不关闭 F04/M2。
+
+- 2026-12-23 F04-B 独立核验 92 层普通模块化单组路由，见 `docs/M2_F04_SEMANTICS_SPEC.md` 第 4～5 节。正式产物 `outputs/m2f04/routing/verified/`。融合 CUDA 正常分母加 1e-20，有限同分优先小索引。PyTorch 回退无该常数，截断并列仍未知。未改产品或选后端。下一步 F04-C 输出语义。用户已确认 F03-C04 指定基准报告人工审阅通过，M2 保持开放。
+
+- 2026-12-23 F04-A 独立核验 69 层 KDA 输出门控 Norm，详见 `docs/M2_F04_SEMANTICS_SPEC.md`，产物 `outputs/m2f04/gated_norm/verified/`。固定调用使用 eps=1e-5，原生和 Triton 写回条件不同。未选 provider，未改产品或旧报告。F04-B 进度见上条，F03-C04 审阅结论见下条。
+
+- 2026-12-22 F03-C04 三场景数据及双浏览器离线技术核验通过，见 `docs/M2_F03C_INTEGRATION_SPEC.md` 第 9 节。人工审阅仅针对 `outputs/m2f03/integration/acceptance/baseline/report.html`（SHA-256 前缀 f5778497），2026-12-23 用户明确确认人工审阅通过。F03 在显式 v3 范围内关闭，不自动更新 previews，M2 保持开放。
 
 - 2026-12-22 F03-C03 已在显式 v3 接入吸收投影，公式 `m2-resource-5-mla-projection`，见 `docs/M2_F03C_INTEGRATION_SPEC.md` 第 8 节。正式产物 `outputs/m2f03/integration/projection/verified/`。24 份 kv_b 共 576 MiB，两个视图不另计，重载和内部重排仍未知。C02 作为历史基线。下一步 C04 离线导出和人工审阅，不自动更新 previews，F03/M2 未关闭。
 
@@ -164,6 +180,9 @@ Python 编写的大语言模型推理—硬件映射与分析工具，分析对�
 - `.aiignore` 是跨工具访问约定，不是系统级安全隔离；使用其他 AI 工具时须映射到其实际支持的忽略/权限机制。`.gitignore` 仅控制版本管理，不能作为敏感信息的唯一保护。
 
 ### 精选审阅报告交付
+
+- 用户于 2026-12-22 指定人工审阅文件的常规交付方式。今后每次提交人工审阅时，将所有明确需要人工审阅的非敏感文件按原字节复制到 `/home/zhangds/zeus3_sim_analysis/model2hardware/`，在 `/home/zhangds/zeus3_sim_analysis` 仓库执行 `git add`、`git commit`、`git push`，并核对远端提交和文件摘要。此授权限于该仓库的审阅交付，不改变本项目主干与 `previews/` 的规则。
+- 先核对目标仓库、远端和分支。文件名带阶段、内容及摘要前缀，保留旧版，内容相同不重复提交。只暂存、提交本次审阅文件，避免夹带其他改动。仅需审阅单文件 HTML 时不附带中间数据、浏览器截图或测试环境。交付后告知用户文件路径、提交和待审状态。同步操作不记入 `AI_WORKLOG.md`，交付不代表人工通过。
 
 - 用户于 2026-12-04 批准用受控 `previews/` 替代 `temp/`，通过 GitHub 将选定 HTML 同步到服务器 A，拉取后即可离线查看，不要求 A 为审阅先安装 Python 或重建分析。
 - 仅白名单中的 `previews/kimi3-decode.html`、`previews/README.md` 和 `previews/SHA256SUMS` 入库。HTML 必须是指定导出报告的原字节副本，不手工修改内嵌数据或隐藏未知状态；README 记录代码版本、来源、场景、哈希和限制，校验文件与报告同次更新。

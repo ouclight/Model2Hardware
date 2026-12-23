@@ -78,3 +78,15 @@ sources/
 ## F03-B MLA 访存资料
 
 `evals/m2/mla_memory_sources.json` 包含 6 个新增固定 Apache-2.0 实现及原 LICENSE，白名单共 310 项。离线核验与恢复见 [复现说明](../docs/REPRODUCIBILITY.md#f03-b)。FlashInfer 0.7.3 仅登记发行包和所读成员哈希，见 `evals/m2/flashinfer_mla_sources.json`，不入库、不安装、不执行。
+
+## F04-A 门控 Norm
+
+仅新增固定 vLLM 仓库中的 `vllm/third_party/flash_linear_attention/ops/kda.py`，保留 Apache-2.0 声明及上游 MIT 许可，复用两份已有 LICENSE。来源白名单共 311 项。见[复现说明](../docs/REPRODUCIBILITY.md#f04-a-输出门控-norm)。
+
+## F04-B 单组路由
+
+新增固定 vLLM 的 `vllm/envs.py`、`csrc/moe/grouped_topk_kernels.cu` 和 `csrc/moe/moeTopKFuncs.cuh`。保留 Apache-2.0 声明、原始版权说明及仓库 LICENSE。逐文件白名单共 314 项。见[复现说明](../docs/REPRODUCIBILITY.md#f04-b-单组专家路由)。
+
+## F04-C 输出链
+
+增加 vLLM 的 logits_processor、sampling_params、model_states/interface、sampler、states、gumbel 与 topk_topp_sampler 共 7 份 Apache-2.0 文件。PyTorch 新增 CI 的 triton.txt，复用固定 PyTorch LICENSE。Triton 保留 MIT LICENSE 和 standard.py。两份新收据见 `evals/m2/output_sources.json` 和 `evals/m2/output_dependencies.json`。逐文件白名单共 324 项，见[恢复步骤](../docs/REPRODUCIBILITY.md#f04-c-输出与-greedy)。

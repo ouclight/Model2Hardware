@@ -1,4 +1,4 @@
-"""Pinned F01/F03 implementation evidence. Never execute upstream code."""
+"""Pinned F01/F03/F04 implementation evidence. Never execute upstream code."""
 
 import argparse
 import hashlib
@@ -63,6 +63,88 @@ def mla_memory_sources(root: Path = Path("sources"), *, fetch: bool = False) -> 
     )
 
 
+def gated_norm_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    fla = "vllm/third_party/flash_linear_attention/"
+    return _verify(
+        root,
+        ("LICENSE", fla + "LICENSE", fla + "ops/kda.py"),
+        Path("evals/m2/gated_norm_sources.json"),
+        "2026-12-23",
+        fetch,
+        stage="f04",
+    )
+
+
+def routing_kernel_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    moe = "vllm/model_executor/layers/fused_moe/"
+    files = (
+        "LICENSE",
+        "vllm/envs.py",
+        "vllm/models/kimi_k3/nvidia/model.py",
+        moe + "layer.py",
+        moe + "runner/moe_runner.py",
+        moe + "router/router_factory.py",
+        moe + "router/base_router.py",
+        moe + "router/grouped_topk_router.py",
+        "vllm/_custom_ops.py",
+        "csrc/moe/grouped_topk_kernels.cu",
+        "csrc/moe/moeTopKFuncs.cuh",
+    )
+    return _verify(
+        root, files, Path("evals/m2/routing_kernel_sources.json"), "2026-12-23", fetch, stage="f04b"
+    )
+
+
+def output_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    files = (
+        "LICENSE",
+        "vllm/model_executor/layers/logits_processor.py",
+        "vllm/v1/worker/gpu/sample/sampler.py",
+        "vllm/v1/worker/gpu/sample/gumbel.py",
+        "vllm/v1/worker/gpu/sample/states.py",
+        "vllm/v1/worker/gpu/model_states/interface.py",
+        "vllm/v1/sample/ops/topk_topp_sampler.py",
+        "vllm/sampling_params.py",
+        "vllm/models/kimi_k3/nvidia/model.py",
+        "vllm/models/kimi_k3/nvidia/model_state.py",
+        "vllm/models/kimi_k3/nvidia/low_latency_gemm.py",
+        "vllm/v1/worker/gpu/model_runner.py",
+        "vllm/v1/worker/gpu/model_states/__init__.py",
+        "vllm/v1/worker/gpu/model_states/default.py",
+        "vllm/v1/worker/gpu/model_states/mamba_hybrid.py",
+        "vllm/model_executor/layers/vocab_parallel_embedding.py",
+        "vllm/config/model.py",
+        "vllm/model_executor/layers/layernorm.py",
+        "vllm/ir/ops/layernorm.py",
+        "vllm/model_executor/layers/quantization/mxfp4.py",
+    )
+    return _verify(
+        root, files, Path("evals/m2/output_sources.json"), "2026-12-23", fetch, stage="f04c"
+    )
+
+
+def output_dependencies(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    """The receipt pins the allowed URLs, paths and sizes before any network access."""
+    receipt = json.loads(
+        _read_verified(
+            Path("evals/m2/output_dependencies.json"),
+            "3d74d7562475532d9b1ac6df18f0c8e76f89c290630ae41b0cccb995fd0d352c",
+            8192,
+        )
+    )
+    for row in receipt["files"]:
+        path = _checked_path(root / row["path"])
+        size = row["bytes"]
+        if fetch and not path.exists():
+            with urlopen(row["url"], timeout=30) as response:
+                data = response.read(size + 1)
+            if len(data) != size or hashlib.sha256(data).hexdigest() != row["sha256"]:
+                raise ValueError("Unexpected output dependency")
+            write_output(path, data.decode())
+        _read_verified(path, row["sha256"], size)
+    return dict(receipt)
+
+
 def _verify(
     root: Path, files: tuple[str, ...], receipt: Path, date: str, fetch: bool, *, stage: str = "f01"
 ) -> dict[str, Any]:
@@ -85,7 +167,10 @@ def _verify(
         blob = b"blob " + str(len(raw)).encode() + b"\0" + raw
         if len(raw) != row["size"] or hashlib.sha1(blob).hexdigest() != row["sha"]:
             raise ValueError("Source does not match pinned blob")
-        if name.endswith((".py", ".cu")) and b"SPDX-License-Identifier: Apache-2.0" not in raw:
+        if (
+            name.endswith((".py", ".cu", ".cuh"))
+            and b"SPDX-License-Identifier: Apache-2.0" not in raw
+        ):
             raise ValueError("Missing source license")
         digest = hashlib.sha256(raw).hexdigest()
         records.append(
@@ -105,7 +190,13 @@ def _verify(
         "purpose": f"{stage}_{receipt.stem}",
         "commit": RUNTIME_COMMIT,
         "tree_sha256": TREE_SHA256,
-        "license": "Apache-2.0; repository LICENSE covers dependency declarations",
+        "license": (
+            "Apache-2.0 with bundled flash-linear-attention MIT notice"
+            if stage == "f04"
+            else "Apache-2.0"
+            if stage in ("f04b", "f04c")
+            else "Apache-2.0; repository LICENSE covers dependency declarations"
+        ),
         "files": records,
     }
     _checked_path(receipt)
@@ -126,10 +217,20 @@ def main() -> None:
     group.add_argument("--lowering", action="store_true")
     group.add_argument("--mla", action="store_true")
     group.add_argument("--mla-memory", action="store_true")
+    group.add_argument("--gated-norm", action="store_true")
+    group.add_argument("--routing-kernel", action="store_true")
+    group.add_argument("--output-chain", action="store_true")
     args = parser.parse_args()
     verify = mla_sources if args.mla else lowering_sources if args.lowering else run
     if args.mla_memory:
         verify = mla_memory_sources
+    if args.gated_norm:
+        verify = gated_norm_sources
+    if args.routing_kernel:
+        verify = routing_kernel_sources
+    if args.output_chain:
+        verify = output_sources
+        output_dependencies(fetch=args.fetch)
     print(json_text(verify(fetch=args.fetch)))
 
 

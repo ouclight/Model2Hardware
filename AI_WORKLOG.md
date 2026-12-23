@@ -4454,3 +4454,246 @@ make preflight 通过，1186 项测试、Ruff、mypy、311 份来源哈希、M0 
 隔离 Playwright 1.56.0。Chromium 在沙箱内启动受限，Firefox 首次交互截图停滞，获准在沙箱外断网运行后通过。incomplete-firefox 不作验收依据，正式截图在 review-chromium 和 review-firefox。核验摘要见 acceptance.json。人工结论仅绑定本次基准文件，不继承 F02 结论，不关闭 F03/M2。
 
 ---
+
+### 2026-12-23 | F04-A KDA 输出门控 RMSNorm 独立核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+从固定 vLLM 来源核验 K3 的 FusedRMSNormGated 调用链。类默认 eps 为 1e-5，native 直接使用，CUDA 显式覆盖 helper 默认 1e-6。逐层核对 69 组 IR、门控顺序、输出类型及权重头部，区分 native eager 复制和 Triton 连续输入原位写回。
+
+#### 改动的文件
+
+新增 docs/M2_F04_SEMANTICS_SPEC.md、gated_norm_analysis.py、scripts/audit_kimi3_gated_norm.py、tests/test_gated_norm_analysis.py 和 evals/m2/gated_norm_sources.json。新增固定 FLA ops/kda.py，保留两份已有许可证。更新来源校验、白名单、测试、M2 规格、复现说明及 AGENTS.md。
+
+#### 当前状态
+
+独立报告位于 outputs/m2f04/gated_norm/verified/。每份 o_norm.weight 的 checkpoint 为 F32 [128]，运行时参数类型与实际分派保留未知。原 v3 的 epsilon 仍为 unsupported，未改变产品、UI、历史报告或 previews。
+
+#### 验收情况
+
+真实 69 层逐项核验，JSON/CSV 重建字节一致。小例覆盖零、近零、非均匀权重与极端门值，负例覆盖默认值和传参、形状、算子与断边。37 项专项测试及全量 make preflight 通过，共 1198 项测试、Ruff、mypy、311 项 M0 文件哈希及 695/695 检查。另核验本批三项来源收据。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+仅可将本次 eps 用于已核验的 KDA 输出门控 Norm。Triton KDA 递推选择不决定 Norm 的 CustomOp 分派。下一步 F04-B 复用 C17 路由条件，核验极值、并列、归一化和取权。F03-C04 人工审阅未登记，F04/M2 未关闭。
+
+---
+
+### 2026-12-23 | F03-C04 人工验收与 F04-B 单组路由核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户确认 F03-C04 人工审阅通过。核对基准报告和审阅副本 SHA-256 均为 f57784970b675254e27eeece4471efb32129a0b1079b788d830d6ddcac601e9c，F03 在固定 v3 范围内关闭。接续 C16/C17，独立核验 92 层普通模块化路由的输入、加偏置选择、原分取权、归一化、比例、并列及非有限值。
+
+#### 改动的文件
+
+新增 routing_semantics.py、scripts/audit_kimi3_routing_semantics.py、tests/test_routing_semantics.py 和 routing_kernel_sources.json。补入固定的 envs.py、grouped_topk_kernels.cu、moeTopKFuncs.cuh，更新来源校验、白名单、测试、F03/F04 与 M2 规格、复现说明和 AGENTS.md。
+
+#### 当前状态
+
+独立报告在 outputs/m2f04/routing/verified/。92 层 Gate 权重与偏置共 184 个头部及路由图通过核对。实际后端和后续索引类型未指定，旧产品 runtime_routing 仍为 unsupported，未改 UI、产品数值或历史报告。
+
+#### 验收情况
+
+make preflight 收集的 1215 项、Ruff、mypy、311 份 M0 哈希和 M0 695/695 均通过。收集后补充四段归并及输入一致性负例，最终专项回归 56 项通过，真实 92 层再次通过。独立来源收据 11 项、JSON/CSV 逐行及重复导出字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+融合 CUDA 的有效同分优先小索引，分母加 1e-20。无有效候选时的均匀权重不能套用于有效候选原分全零。PyTorch 回退分母不加常数，并列子集不作固定承诺。不向 monolithic 等未核验路径推广。下一步 F04-C 最终 Norm、LM head、logits 和 greedy argmax，F04/M2 尚未关闭。
+
+---
+
+### 2026-12-23 | F04-C 最终 Norm 至 greedy 输出链
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+独立核对 F03 v3 单步 Decode 输出的 9 个算子、两个 BF16 权重头部、投影 MAC/FLOP 与 argmax 数学比较次数。追踪选行、最终 Norm、LM head、类型转换、后处理条件和两级采样，补充小例与负例。
+
+#### 改动的文件
+
+新增 output_semantics.py、scripts/audit_kimi3_output.py、tests/test_output_semantics.py、output_sources.json、output_dependencies.json。补充 7 份 vLLM 源码、PyTorch 的 Triton pin、Triton 源码和许可。更新 linear_path_sources.py、来源白名单与测试、复现文档、F04 和 M2 规格、AGENTS.md。
+
+#### 当前状态
+
+正式 JSON/CSV 在 outputs/m2f04/output/final/。LM head 每步 1174405120 MAC、2348810240 FLOP，greedy 语义比较 163839 次。未修改产品公式、图、CLI、UI 或既有报告。
+
+#### 验收情况
+
+make preflight 收集的 1217 项测试通过。收集后新增 F04-C 24 项，含 F04-A/B 和白名单在内的专项回归 80 项通过。Ruff、mypy、311 份离线文件摘要、M0 695/695、20+3 项来源及依赖校验通过。真实基准两次导出字节一致，9 行 CSV 与 JSON 一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+无处理需求的普通 BF16 案例可复用 logits，加载转 FP32 不推导整行副本。块内并列规则只按固定 Triton 参考成立，原始行含 NaN 时不推断全局结果。下一步评审 F04 产品接入规格，覆盖 A/B/C 的条件、版本兼容和唯一计费。暂不关闭 Q04、F04 或 M2。
+
+---
+
+### 2026-12-23 | F04 产品接入规格草案
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+将 F04-A/B/C 静态结论整理为 F04-D01～D05 五项建议。列出配置兼容、门控 Norm、单组路由、输出与离线交付五步的条件、唯一计费叶、未知边界和退出条件。
+
+#### 改动的文件
+
+新增 docs/M2_F04_INTEGRATION_SPEC.md，更新 F04 语义规格、M2 总规格和 AGENTS.md。
+
+#### 当前状态
+
+五项建议待评审。仅更新文档，未启用 v4 或改变旧产品、报告与预览。
+
+#### 验收情况
+
+依据 69 层、92 层与一次输出链的元素和位宽分别复算每步新增逻辑读 4407944 B、写 2077960 B。逐项对照 v3 的 first、baseline、rate、history 四份 CSV，核对预期根读写和驻留小计以及基准 MAC/FLOP。git diff --check 通过。本轮无产品代码变动，未重跑全仓测试。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+v3 已计门控 epsilon 加法和路由偏置驻留量。不得将预计增量视为实际产品数据，不能把未核验的权重读或元数据读计零。采纳决策后先实施 I01 配置与兼容。
+
+---
+
+### 2026-12-23 | F04-I01 显式配置与兼容
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户已整组采纳 F04-D01～D05。接入独立 v4 计划与三个案例，核验 v3 继承关系、七份收据、模型与运行时版本及 Triton 条件参考。根节点同时保留 MLA 与 F04 说明。新增独立脚本逐项核验同场景 v3 和 I01 的 JSON、CSV。
+
+#### 改动的文件
+
+更新 runtime_profile.py、scenarios.py、kimi3.py，新增 semantics_conditions.py、kimi3_runtime_semantics.json、kimi3_semantics_conditions.json、test_f04_configuration.py 和 evals/m2/audit_f04_configuration.py。更新 F04 两份规格、M2 总规格、开发文档和 AGENTS.md。
+
+#### 当前状态
+
+正式产物在 outputs/m2f04/integration/configuration/verified/。沿用 m2-resource-5-mla-projection，四场景各 18392 个节点、511 个未支持算子。仅配置及证据变化。未改 schema、UI、历史报告和预览。
+
+#### 验收情况
+
+make preflight 1271 项测试、Ruff、mypy、311 份来源摘要和 M0 695/695 通过。新增配置测试 30 项。独立核验脚本另行 Ruff 通过。默认、C5、v2、v3 基准 JSON/CSV 均与历史文件逐字节一致。根证据修复后另跑 v3 重建和 F03/F04 配置测试 52 项。v4 基准重复导出及 validate 往返一致。first 场景有 98539 项指标，其余三组各 98563 项。逐项对账通过，缺失根节点 MLA 证据的旧调试样例被拒绝。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+S=0 时 24 个 MLA softmax.max 无比较项，不可强制所有场景指标数相同。I01 对账脚本仅适用于配置阶段。I02 使用新目录接入 69 层门控 Norm，原 epsilon 加法已计，权重加载类型仍未知。F04/M2 保持开放。
+
+---
+
+### 2026-12-23 | F04-I02 KDA 门控 RMSNorm 接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+在显式 v4 中选择已采纳的连续输入 FLA Triton 条件，核验 69 层权重头部、eps、输入、消费者、原位输出及额外副本。每层 9 个叶按融合边界分配读写。新增独立四场景核验，逐项比较父级和 CSV，保留未知权重读取。
+
+#### 改动的文件
+
+新增 gated_norm_conditions.py、gated_norm_access.py、tests/test_gated_norm_access.py 和 evals/m2/audit_f04_gated_norm.py。更新 gated_norm_analysis.py、kimi3_ops.py、kimi3.py、runtime_profile.py、resource_analysis.py、F04 规格、M2 总规格、开发文档与 AGENTS.md。
+
+#### 当前状态
+
+正式产物位于 outputs/m2f04/integration/gated_norm/verified/，公式 m2-resource-6-gated-norm。新增读 3391488 B/步、写 1722240 B/步。每层 epsilon 仍计 96 FLOP，MAC、FLOP 与驻留小计保持不变。未支持节点由 511 减至 442，完整资源值仍未知。
+
+#### 验收情况
+
+make preflight 1291 项测试、Ruff、mypy、311 项离线摘要和 M0 695/695 通过。预检期间加强子树、格式和访问校验后，32 项门控 Norm 专项测试和基准复建再次通过。独立脚本另行 Ruff 通过。四场景每组核验 621 个叶、父级和 CSV，基准另用 v3 作对照。重复生成及往返字节一致，默认、C5、v2、v3 历史基准与 F04-A 静态审计复建均字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+仅连续 x 和已核验视图可用原位条件。实际写回与 rstd 均收费，外层同址 copy_ 不另计。producer 写保留原有未知项。下一步 I03 接入 92 层融合单组路由，已有偏置驻留容量不得重复计算。F04/M2 保持开放，人工离线审阅在 I05。
+
+---
+
+### 2026-12-23 | F04-I03 融合单组路由接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+在显式 v4 中按 CUDA 融合单组条件核验 92 层、184 个权重头部和 828 个叶。检查投影、原分取权、动态索引消费者、别名及计划冲突，全部通过后统一写入。独立脚本以同场景 I02 为对照。
+
+#### 改动的文件
+
+新增 routing_conditions.py、routing_access.py、tests/test_routing_access.py 和 evals/m2/audit_f04_routing.py。更新 routing_semantics.py、kimi3_ops.py、kimi3.py、runtime_profile.py、audit_f04_gated_norm.py、F04 规格、M2 总规格、开发文档与 AGENTS.md。
+
+#### 当前状态
+
+正式产物位于 outputs/m2f04/integration/routing/verified/，公式 m2-resource-7-grouped-routing。每步新增逻辑读 659456 B、写 11776 B。驻留、MAC 和 FLOP 已知小计保持不变。未支持算子从 442 减至 350，完整资源值仍未知。
+
+#### 验收情况
+
+make preflight 1314 项测试、Ruff、mypy、311 项离线摘要及 M0 695/695 通过。预检期间加强共享条件和消费者检查后，42 项路由专项测试通过。四场景独立对账通过，基准场景、重复生成、往返及文档摘要核对通过。默认、C5、v2、v3 基准 JSON/CSV 和 F04-B 静态审计复建字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+偏置仅影响选择，沿用既有驻留量。INT32 只限 ID 出口。透传出口减少 92 条特殊操作占位，topk 比较次数仍未知。下一步 I04 接入最终 Norm、BF16 LM head 和 greedy 输出链。I05 再交付离线报告。F04/M2 保持开放。
+
+---
+
+### 2026-12-23 | F04-I04 最终 Norm、BF16 输出头与两级 greedy 接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+显式 v4 在原图上核验 9 个算子、两个权重头部、投影方向、归约轴、消费者和存储归属。最终 Norm 仅计一次，BF16 logits 同址透传，采样按 160 块交换最大值及 ID，结果为 INT64。独立脚本分别以 I03 和 v3 检查本批及累计增量。
+
+#### 改动的文件
+
+新增 output_conditions.py、output_access.py、evals/m2/audit_f04_output.py。更新 output_semantics.py、kimi3.py、runtime_profile.py、tests/test_output_semantics.py、F04 规格、M2 总规格、开发文档及 AGENTS.md。
+
+#### 当前状态
+
+正式产物在 outputs/m2f04/integration/output/verified/，公式 m2-resource-8-decode-output。每步新增逻辑读 357000 B、写 343944 B，未支持算子由 350 降至 349。各场景与同场景 I03 的 MAC、FLOP 和驻留已知小计相同。完整量仍未知。
+
+#### 验收情况
+
+make preflight 收集的 1327 项测试、Ruff、mypy、M0 695/695 及 311 项离线摘要通过。预检启动后增加 5 个保护用例，输出链专项复验 42 项通过，v4 基准与 F04-C 正式审计再次复建一致。四场景核验了叶和父级增量、累计差额及 CSV。独立场景与内嵌场景一致，重复生成及 validate 往返字节一致。默认、C5、v2、v3 基准 JSON/CSV 未变。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+F04-C 的正式对照在 outputs/m2f04/output/final/。父模块特殊操作保持未知。采样加载转 FP32 不产生整行 FP32 写回。选行、Norm 内部物化、权重读取和采样元数据仍有未知项。下一步 I05 独立复建四场景，离线导出三场景，双浏览器核验后交付基准 HTML 审阅。F04/M2 保持开放。
+
+---
+
+### 2026-12-23 | F04-I05 离线报告交付技术核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+独立复建四场景和重复基准，逐字节对照 I04 的 JSON/CSV。核验三份离线报告的内嵌数据、展示字段和下载摘要。扩展浏览器脚本，在已有 KDA、MLA 检查基础上增加原位写回、路由偏置及并列、输出旁路与块间交换等 11 个详情样例。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f04_delivery.py。更新 evals/m3/browser_interaction.py、F04 接入规格、M2 总规格、开发文档与 AGENTS.md。保留产品代码、UI、公式、契约和 previews。
+
+#### 当前状态
+
+独立输入位于 outputs/m2f04/integration/rebuild/，技术记录和报告位于 outputs/m2f04/integration/acceptance/。仅 baseline/report.html 待人工审阅，SHA-256 为 1190353f6c984665af8d298d942934f38c78fb1aa3e9acbf77ee27bd7fece2f9。
+
+#### 验收情况
+
+四场景核对 I03 增量与 v3 累计值通过，重复基准四文件字节一致。Chromium 和 Firefox 各验证三份离线报告，均无外部请求及控制台错误。基准两端各通过 16 项交互、18 个 KDA、11 个 MLA 和 11 个 F04 详情检查。全量预检 1332 项测试、Ruff、mypy、M0 695/695、311 项来源摘要通过。两份验收脚本另行通过 Ruff 检查和格式检查。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+first 只核验数据。浏览器结果保存在独立收据，不回写导出清单。技术核验不代替视觉签核。人工审阅入口和复跑命令见 F04 接入规格第 10 节。F04、Q04 与 M2 保持开放。
+
+---

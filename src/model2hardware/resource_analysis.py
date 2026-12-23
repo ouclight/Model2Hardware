@@ -11,6 +11,7 @@ from model2hardware.contracts import (
     NodeMetric,
     WorkloadIR,
 )
+from model2hardware.gated_norm_access import GatedNormPlan, compile_gated_norm
 from model2hardware.mla_cache import MLACachePlan, compile_mla_cache
 from model2hardware.resource_rules import Counts, OperatorSpec, operator_counts
 
@@ -112,6 +113,7 @@ def resource_analysis(
     resident_scope_notes: dict[str, str] | None = None,
     access_regions: tuple[VerifiedAccessRegion, ...] = (),
     mla_cache: MLACachePlan | None = None,
+    gated_norm: GatedNormPlan | None = None,
 ) -> AnalysisResult:
     nodes = {node.id: node for node in ir.nodes}
     tensors = {tensor.id: tensor for tensor in ir.tensors}
@@ -135,6 +137,10 @@ def resource_analysis(
         )
         scope_notes.update(cache_notes)
         region_metrics.update(cache_metrics)
+    if gated_norm is not None:
+        region_metrics.update(
+            compile_gated_norm(ir, gated_norm, specs, set(plans) | set(region_metrics))
+        )
     if any(
         sid not in storages
         or storages[sid].category not in {"weight", "persistent_state"}

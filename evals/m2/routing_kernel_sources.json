@@ -1,0 +1,86 @@
+{
+  "collected_on": "2026-12-23",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 127104,
+      "git_blob_sha1": "9837f6a2d1e0d005b1dd336cf5fb873bac1d574e",
+      "path": "vllm/envs.py",
+      "sha256": "c0adcef9664b3777ca9f76888f6dfcf842cdab8e63e47a8f4f8f200800087b47",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/envs.py"
+    },
+    {
+      "bytes": 87104,
+      "git_blob_sha1": "1e9630049c86726841bfb17b94344b0a285319cb",
+      "path": "vllm/models/kimi_k3/nvidia/model.py",
+      "sha256": "80463c1ca0e306716e7d07f6dc6f1a906ea17ee86a2c213fa960d0773e191d72",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/kimi_k3/nvidia/model.py"
+    },
+    {
+      "bytes": 20787,
+      "git_blob_sha1": "cbe6d0ce893875789ad0896e049b9d4f5664aa93",
+      "path": "vllm/model_executor/layers/fused_moe/layer.py",
+      "sha256": "95b94b8696577ee7bf4a05fa6f05d113b1c0eabdb12536119db4fe9e4b1341e0",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/layer.py"
+    },
+    {
+      "bytes": 42330,
+      "git_blob_sha1": "0751a517b90b27b7083db174ef19e2311bbc66ee",
+      "path": "vllm/model_executor/layers/fused_moe/runner/moe_runner.py",
+      "sha256": "d5172e7973de8ac9d57af11c59c6c856748b9303e716236d06465e2a71a5dcd9",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/runner/moe_runner.py"
+    },
+    {
+      "bytes": 11058,
+      "git_blob_sha1": "c4c875d153de88924712d41abcdc500a34032bb7",
+      "path": "vllm/model_executor/layers/fused_moe/router/router_factory.py",
+      "sha256": "8b0eee85ada1a92e89bc346c076d97c08e3b6edb5a66686267929c364c2b17a5",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/router_factory.py"
+    },
+    {
+      "bytes": 11294,
+      "git_blob_sha1": "90f292f6e3ae08ba51e5175d01c57d6376ca7651",
+      "path": "vllm/model_executor/layers/fused_moe/router/base_router.py",
+      "sha256": "0901b0ddab5a681d850ea29918b2417979034421ef24a74e9e7709c139a5dc60",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/base_router.py"
+    },
+    {
+      "bytes": 13957,
+      "git_blob_sha1": "95b369882b2290c8331940e17bd92064a1514d31",
+      "path": "vllm/model_executor/layers/fused_moe/router/grouped_topk_router.py",
+      "sha256": "9986d9045b2c317f6123ead0949a710d01daa8f0282a0999c6a9fd382bba453d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/grouped_topk_router.py"
+    },
+    {
+      "bytes": 107087,
+      "git_blob_sha1": "93f4e0b0a8efd1282397f0a1708aeebdb5e9ae66",
+      "path": "vllm/_custom_ops.py",
+      "sha256": "7fc3b2e3b3cfc1423e1c53208f4b751687b4294d975fecc3dc72a2e32919e0a1",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/_custom_ops.py"
+    },
+    {
+      "bytes": 61901,
+      "git_blob_sha1": "443cdd14dc69ada499336b5399685c02f7877ba6",
+      "path": "csrc/moe/grouped_topk_kernels.cu",
+      "sha256": "c3092771a142605ea3631ef083018e3395ca93d3faa97999082ebf8430126b6d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/grouped_topk_kernels.cu"
+    },
+    {
+      "bytes": 12271,
+      "git_blob_sha1": "6eadae0def8c656193f8431424f32784dc7dfcd1",
+      "path": "csrc/moe/moeTopKFuncs.cuh",
+      "sha256": "b79785b6663ce7d23847675513398138a8ce972b1320701447b09d5ac1be5669",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/moeTopKFuncs.cuh"
+    }
+  ],
+  "license": "Apache-2.0",
+  "purpose": "f04b_routing_kernel_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}
