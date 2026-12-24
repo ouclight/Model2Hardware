@@ -1,5 +1,31 @@
 # AGENTS.md
 
+- 2026-12-24 用户确认 F07-I05 融合基准 116008df 人工审阅通过，完整摘要见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 11.4 节。此前待审记录已由本条更新。仅在显式 v7 范围内关闭 F07，其余五份仅自动核验。Q05 与 M2 仍开放。后续按 F08 核对全算子计数和覆盖。
+
+- 2026-12-24 F07-I05 两案离线技术核验完成，详见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 11 节。仅 `outputs/m2f07/integration/acceptance/fused/baseline/report.html`（SHA-256 前缀 116008df）待人工审阅。不得继承 F06 审阅或扩大到其他五份报告。不自动更新 previews，F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-I04 已接入 Attention，见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 10 节。正式产物 `outputs/m2f07/integration/attention/verified/`，显式 v7 两案使用 m2-resource-17-activation-attention。69 次复制归 recurrence.cast_back。24 个 MLA 的 sigmoid 单独物化案每步比融合案多读写各 589824 B。下一步 I05 两案离线核验，仅融合案 baseline 另行人工审阅，不更新 previews。F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-I03 已实施，见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 9 节。正式产物 `outputs/m2f07/integration/moe/verified/`。仅显式 v7 使用 m2-resource-16-activation-moe。92 层 MoE 共 1104 个收费叶，直接归约写调用方目标，不另计 finalize 复制。下一步 I04 接入 69 层 KDA 和 24 层 MLA，核对门控差额。I05 再验收离线报告，不更新预览，F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-I02 已实施，详见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 8 节。产物在 `outputs/m2f07/integration/boundaries/verified/`。两案均启用 m2-resource-15-activation-boundaries，192 项较 I01 新增读写 17162240 / 5593088 B。下一步 I03 核对 MoE 直接归约和共享合并，勿重复收费。F07、Q05、M2 仍开放，不更新预览。
+
+- 2026-12-24 用户整组采纳 F07-D01～D05，I01 显式 v7 双配置已接入。见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 7 节，产物 `outputs/m2f07/integration/configuration/verified/`。沿用 v6 数值，分投影下两种门控条件互斥。下一步 I02 跨层与首尾，保留旧产物。I04 前不计门控差额。未改 UI，F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-G 见 `docs/M2_F07_ACTIVATION_SPEC.md` 第 11 节。结果在 `outputs/m2f07/chain/verified/`。固定普通单行、无在线覆盖的 MXFP4 条件下，MLA 按分投影核算，门控物化两案互斥。374 条交接、186 个内部样本已核对，采样最大值不得写为全局峰值。下一步建议编写产品接入规格。未改 v6 或 UI，F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-F 见 `docs/M2_F07_ACTIVATION_SPEC.md` 第 10 节。结果在 `outputs/m2f07/remaining/verified/`。29 个剩余算子与 B～E 合计 16,195 个，保留 349 个 unsupported。下一批建议 F07-G 核对跨模块条件、访问归属和存活区间。禁止直接累加各批案例或局部峰值。产品未改，F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-E 见 `docs/M2_F07_ACTIVATION_SPEC.md` 第 9 节。正式结果 `outputs/m2f07/mla/verified/`。24 层 NoPE MLA 的 64 维共享分量不旋转。分投影与合并、门控物化与融合按四个互斥案例列示。Mid_O 单列，保留 F03/F06 计费，未接入产品。新增 RMSNorm 公开来源两份，白名单 345 项。下一批建议核对 Embedding、dense 与剩余边界。F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-D 见 `docs/M2_F07_ACTIVATION_SPEC.md` 第 8 节。结果在 `outputs/m2f07/kda/final/`。69 层 KDA 条件增量读写为 6,107,328 / 12,890,304 B。递推临时输出到 core 有一次复制，连续原位 Norm 后的自拷贝不重复计。保留 v6 逻辑别名，未接入产品。下一批建议核验 MLA 边界。F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-C 见 `docs/M2_F07_ACTIVATION_SPEC.md` 第 7 节。结果在 `outputs/m2f07/moe/final/`。92 层 MoE 在直接写入归约目标时，条件激活边界读写为 49,647,616 / 47,339,520 B。复制对照互斥，单次两块工作区 311,296 B 不乘层数。暂不回填产品，F07、Q05、M2 仍开放。下一批建议核验 KDA 投影、拼接与转换。
+
+- 2026-12-24 F07-B 见 `docs/M2_F07_ACTIVATION_SPEC.md` 第 6 节。独立结果 `outputs/m2f07/attnres/final/`。187 次 AttnRes 调用共覆盖 5,218 个叶，条件激活边界读写为 16,930,816 / 5,347,328 B。保留已有权重和最终 Norm 消费读取，不把首层 native 预加载语句当实际流量，不改 v6。下一批建议核验 MoE 物化与合并。F07、Q05、M2 仍开放。
+
+- 2026-12-24 F07-A 独立盘点见 `docs/M2_F07_ACTIVATION_SPEC.md`。四场景输出在 `outputs/m2f07/inventory/verified/`。18 个同时活跃的逻辑激活 ID 不能换算成设备峰值。单次 MLA 三缓冲区仅作条件样例，pv 写入已计，不回填 v6。下一批建议核验 AttnRes 物化与读写归属。F07、Q05、M2 仍开放。
+
 - 2026-12-24 F06-I05 三场景双浏览器离线技术核验通过，见 `docs/M2_F06_INTEGRATION_SPEC.md` 第 11 节。用户已确认 `outputs/m2f06/integration/acceptance/baseline/report.html` 人工审阅通过，SHA-256 `4c8bf3cb5353489c4427969b8c4b6c5b45d729345a82efdc2fceead22b91dc70`。F06 在显式 v6 范围内关闭。Q03 和 M2 仍开放，不自动刷新 previews。
 
 - 2026-12-24 F06-I04 见 `docs/M2_F06_INTEGRATION_SPEC.md` 第 10 节，正式数据 `outputs/m2f06/integration/consumer/verified/`。显式 v6 公式 `m2-resource-14-addressing-consumer`，24 层 MLA 各计一次有效页号和长度读，基准增加 192 B/步，保留 744 B 索引读。下一步 I05 四场景对账、三场景离线导出及双浏览器核验，基准报告单独人工审阅。不得继承 v5 签核或自动更新 previews。F06/Q03/M2 仍开放。

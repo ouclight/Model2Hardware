@@ -1,0 +1,699 @@
+{
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "base_profile_sha256": "ffacfa590a3ee04e9abc287bc5fb6c1df9c48260c637a61e4d3408d6d20cc074",
+  "base_conditions_sha256": "b4b433369016c0d2d50d90ab11d95a567a3620f9942e80223664059c30b7e451",
+  "activation_access_case": "k3_single_row_split_mla_direct_marlin_v1",
+  "profiles": {
+    "fused": {
+      "profile_id": "kimi3.decode.unsharded.activation_fused.v7",
+      "profile_sha256": "a43ada97908d60c70955ae082df4076f1ff3febb3ca2a75a89aa43f534547c93",
+      "plan": "kimi3.decode.vllm_0_34_0.latent_mla.activation_fused_v7"
+    },
+    "materialized": {
+      "profile_id": "kimi3.decode.unsharded.activation_materialized.v7",
+      "profile_sha256": "749252592954d095993efe80bf056ffdc2184ff5873136c1a831f6a0ccac1d46",
+      "plan": "kimi3.decode.vllm_0_34_0.latent_mla.activation_materialized_v7"
+    }
+  },
+  "conditions": [
+    "单行纯 Decode、直接文本、普通 BF16 eager、MXFP4 无在线覆盖，继承 v6。S=0 仅为边界。",
+    "AttnRes 原位更新，CUDA SiTU、vllm_c RMSNorm，Marlin Standard 直接写归约目标。",
+    "KDA 合并投影、连续 core、原位门控 Norm。NoPE MLA 单行辅助流分投影。门控物化为显式条件，未验证实际编译或并发。",
+    "完整激活访问、临时峰值和物理流量未知。局部存活样例不进入驻留容量。"
+  ],
+  "receipts": {
+    "evals/m0/baselines/kimi3-c7945ea0/manifest.json": "e4bc86eaac34372e0488a4b92b032a6fd779e254b0413dc5ff65028c2fcb9b36",
+    "evals/m2/activation_sources.json": "952fb86d60ac015a7068f18e938f33c0de98a84e88611a53fbffb8ab1701346a",
+    "evals/m2/dispatch_sources.json": "a96521b337cd9896d5fedbc5c0e20b34fc9148db2f5adb61c7b208a3720c43d0",
+    "evals/m2/expert_sources.json": "c75c411681574b9bd05d35ba8ff735977cc5efd80b4616f9a694d679adbb27a1",
+    "evals/m2/expert_layout_sources.json": "2db974542011c2d4d48b12a9651c36db174233b4d73b8cb9b248da0e089aabe0",
+    "evals/m2/mlp_sources.json": "146b57790e648c599dff3ed0422d9b004b092e975c937da8f0e9cc1064666a25",
+    "evals/m2/prepare_finalize_sources.json": "ad67c06df1cea493e7060d7bac122379467f7f0b4e861dca6a638b6ec36f1d0b",
+    "evals/m2/reduction_sources.json": "1bf01ce8eb99ab50c6edb725e622ed43d3ed3c108171403362793b24bdb25576",
+    "evals/m2/remaining_expert_sources.json": "27c0031ab4d1d22f30dd915586b58eb23efc9708f2b3d5a83cf865816d6ce424",
+    "evals/m2/gated_norm_sources.json": "280a0c3fbb19b0bcea213fdc761e876ab7db49beaa75087cf38b4e7662d12b51",
+    "evals/m2/mla_activation_sources.json": "2d9a21a5362c406b031c156bcfede08f1aacd98c0fe708a48ad63969d4bde5a1",
+    "evals/m2/mla_sources.json": "056608beb3258ee5a8d8ddd7d54e949a96e9967709c6383832ed64de269eebee",
+    "evals/m2/mla_memory_sources.json": "b3de16f5387d399a8c75c8d70bc39f6e6926152c5224a5ad0ea8273d7410b194",
+    "evals/m2/output_sources.json": "179974ec87070dc27bf52facacd63213fa1834407edd97a54fed0230d2ea4575",
+    "evals/m2/addressing_sources.json": "35e41f56a9d0ef114e55942a4b1f487be12564292dfa9877f5fd2a0e40de1102",
+    "evals/m2/kda_producer_sources.json": "b5ff229708c860d5faa53b1fdd241589eb987e8316146f0e1ce06bf1aa744045"
+  },
+  "proofs": {
+    "vllm/models/kimi_k3/nvidia/model.py": {
+      "B": [
+        [
+          822,
+          829
+        ],
+        [
+          874,
+          888
+        ],
+        [
+          902,
+          921
+        ],
+        [
+          1241,
+          1265
+        ],
+        [
+          1292,
+          1305
+        ]
+      ],
+      "C": [
+        [
+          291,
+          305
+        ],
+        [
+          319,
+          343
+        ],
+        [
+          452,
+          518
+        ],
+        [
+          550,
+          578
+        ],
+        [
+          615,
+          688
+        ]
+      ],
+      "E": [
+        [
+          745,
+          788
+        ],
+        [
+          1023,
+          1023
+        ],
+        [
+          1050,
+          1057
+        ]
+      ],
+      "F": [
+        [
+          225,
+          305
+        ],
+        [
+          793,
+          817
+        ],
+        [
+          951,
+          957
+        ],
+        [
+          1011,
+          1018
+        ],
+        [
+          1194,
+          1210
+        ],
+        [
+          1324,
+          1324
+        ],
+        [
+          1632,
+          1644
+        ]
+      ]
+    },
+    "vllm/models/kimi_k3/nvidia/ops/attn_res.py": {
+      "B": [
+        [
+          67,
+          94
+        ],
+        [
+          99,
+          135
+        ],
+        [
+          157,
+          166
+        ],
+        [
+          182,
+          244
+        ]
+      ]
+    },
+    "vllm/_custom_ops.py": {
+      "B": [
+        [
+          2949,
+          2975
+        ]
+      ]
+    },
+    "csrc/kimi_k3/attn_res_kernel.cu": {
+      "B": [
+        [
+          39,
+          47
+        ],
+        [
+          327,
+          361
+        ],
+        [
+          378,
+          409
+        ],
+        [
+          456,
+          474
+        ],
+        [
+          499,
+          516
+        ],
+        [
+          761,
+          879
+        ],
+        [
+          968,
+          1027
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/activation.py": {
+      "C": [
+        [
+          184,
+          202
+        ]
+      ],
+      "F": [
+        [
+          184,
+          202
+        ]
+      ]
+    },
+    "vllm/kernels/vllm_c.py": {
+      "C": [
+        [
+          15,
+          44
+        ]
+      ],
+      "F": [
+        [
+          15,
+          44
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/fused_moe/runner/moe_runner.py": {
+      "C": [
+        [
+          396,
+          428
+        ],
+        [
+          773,
+          813
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/fused_moe/experts/marlin_moe.py": {
+      "C": [
+        [
+          90,
+          194
+        ],
+        [
+          286,
+          363
+        ],
+        [
+          599,
+          668
+        ],
+        [
+          690,
+          739
+        ],
+        [
+          849,
+          858
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/fused_moe/activation.py": {
+      "C": [
+        [
+          361,
+          379
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/fused_moe/modular_kernel.py": {
+      "C": [
+        [
+          247,
+          259
+        ],
+        [
+          924,
+          931
+        ],
+        [
+          1207,
+          1281
+        ],
+        [
+          1414,
+          1474
+        ],
+        [
+          1506,
+          1517
+        ],
+        [
+          1596,
+          1663
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/fused_moe/prepare_finalize/no_dp_ep.py": {
+      "C": [
+        [
+          41,
+          104
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/fused_moe/topk_weight_and_reduce.py": {
+      "C": [
+        [
+          43,
+          74
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/fused_moe/utils.py": {
+      "C": [
+        [
+          302,
+          309
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/quantization/utils/marlin_utils.py": {
+      "C": [
+        [
+          30,
+          30
+        ],
+        [
+          399,
+          437
+        ]
+      ]
+    },
+    "vllm/models/kimi_k3/nvidia/kda.py": {
+      "D": [
+        [
+          616,
+          678
+        ],
+        [
+          930,
+          992
+        ],
+        [
+          1110,
+          1129
+        ],
+        [
+          1163,
+          1172
+        ],
+        [
+          1221,
+          1249
+        ],
+        [
+          1310,
+          1317
+        ],
+        [
+          1501,
+          1554
+        ]
+      ]
+    },
+    "vllm/models/kimi_k3/nvidia/kda_metadata.py": {
+      "D": [
+        [
+          330,
+          358
+        ],
+        [
+          445,
+          458
+        ],
+        [
+          627,
+          635
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/mamba/ops/causal_conv1d.py": {
+      "D": [
+        [
+          1167,
+          1196
+        ],
+        [
+          1218,
+          1236
+        ],
+        [
+          1282,
+          1295
+        ]
+      ]
+    },
+    "vllm/models/kimi_k3/nvidia/ops/third_party/kda/fused_recurrent.py": {
+      "D": [
+        [
+          524,
+          580
+        ],
+        [
+          582,
+          671
+        ]
+      ]
+    },
+    "vllm/third_party/flash_linear_attention/ops/kda.py": {
+      "D": [
+        [
+          337,
+          374
+        ],
+        [
+          417,
+          449
+        ],
+        [
+          510,
+          527
+        ]
+      ]
+    },
+    "vllm/models/kimi_k3/nvidia/mla.py": {
+      "E": [
+        [
+          119,
+          127
+        ],
+        [
+          143,
+          169
+        ],
+        [
+          216,
+          243
+        ],
+        [
+          492,
+          498
+        ],
+        [
+          520,
+          596
+        ],
+        [
+          623,
+          639
+        ],
+        [
+          670,
+          678
+        ],
+        [
+          702,
+          751
+        ],
+        [
+          802,
+          811
+        ]
+      ]
+    },
+    "vllm/models/kimi_k3/nvidia/ops/fused_mla_key_concat_kv_cache.py": {
+      "E": [
+        [
+          241,
+          278
+        ],
+        [
+          313,
+          326
+        ]
+      ]
+    },
+    "vllm/models/kimi_k3/nvidia/low_latency_gemm.py": {
+      "E": [
+        [
+          936,
+          938
+        ]
+      ]
+    },
+    "vllm/models/common/ops/__init__.py": {
+      "E": [
+        [
+          5,
+          9
+        ]
+      ]
+    },
+    "vllm/models/common/ops/fused_qk_rmsnorm.py": {
+      "E": [
+        [
+          35,
+          90
+        ],
+        [
+          195,
+          221
+        ]
+      ]
+    },
+    "vllm/v1/attention/backends/mla/triton_mla.py": {
+      "E": [
+        [
+          47,
+          55
+        ],
+        [
+          286,
+          320
+        ],
+        [
+          365,
+          378
+        ]
+      ]
+    },
+    "vllm/v1/attention/ops/triton_decode_attention.py": {
+      "E": [
+        [
+          338,
+          356
+        ],
+        [
+          384,
+          479
+        ],
+        [
+          619,
+          658
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/vocab_parallel_embedding.py": {
+      "F": [
+        [
+          90,
+          91
+        ],
+        [
+          527,
+          530
+        ]
+      ]
+    },
+    "vllm/v1/worker/gpu/model_runner.py": {
+      "F": [
+        [
+          277,
+          284
+        ],
+        [
+          1402,
+          1404
+        ],
+        [
+          1473,
+          1496
+        ],
+        [
+          1572,
+          1591
+        ],
+        [
+          1646,
+          1652
+        ],
+        [
+          1703,
+          1751
+        ],
+        [
+          2048,
+          2086
+        ]
+      ]
+    },
+    "vllm/v1/worker/gpu/model_states/interface.py": {
+      "F": [
+        [
+          247,
+          267
+        ]
+      ]
+    },
+    "vllm/v1/worker/gpu/input_batch.py": {
+      "F": [
+        [
+          29,
+          35
+        ],
+        [
+          426,
+          469
+        ],
+        [
+          488,
+          514
+        ]
+      ]
+    },
+    "vllm/v1/worker/gpu/states.py": {
+      "F": [
+        [
+          49,
+          53
+        ],
+        [
+          68,
+          70
+        ]
+      ]
+    },
+    "vllm/v1/worker/gpu/sample/sampler.py": {
+      "F": [
+        [
+          130,
+          160
+        ],
+        [
+          340,
+          357
+        ]
+      ]
+    },
+    "vllm/v1/worker/gpu/sample/states.py": {
+      "F": [
+        [
+          16,
+          27
+        ]
+      ]
+    },
+    "vllm/v1/worker/gpu/sample/gumbel.py": {
+      "F": [
+        [
+          239,
+          243
+        ],
+        [
+          272,
+          275
+        ],
+        [
+          324,
+          360
+        ],
+        [
+          441,
+          486
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/linear.py": {
+      "G": [
+        [
+          248,
+          248
+        ],
+        [
+          294,
+          297
+        ],
+        [
+          439,
+          439
+        ],
+        [
+          689,
+          689
+        ],
+        [
+          745,
+          745
+        ],
+        [
+          1595,
+          1636
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/quantization/base_config.py": {
+      "G": [
+        [
+          311,
+          362
+        ]
+      ]
+    },
+    "vllm/model_executor/layers/quantization/mxfp4.py": {
+      "G": [
+        [
+          92,
+          106
+        ]
+      ]
+    }
+  }
+}

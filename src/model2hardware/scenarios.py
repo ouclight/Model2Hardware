@@ -4,11 +4,17 @@ import hashlib
 import json
 from pathlib import Path
 
+from model2hardware.activation_conditions import (
+    ACTIVATION_MANIFEST_SHA256,
+    verify_activation_conditions,
+)
 from model2hardware.contracts import Evidence, KnownText, Scenario
 from model2hardware.conv_conditions import CASES, CASES_SHA256, case_definitions
 from model2hardware.hybrid_conditions import HYBRID_MANIFEST_SHA256, verify_hybrid_conditions
 from model2hardware.mla_conditions import MLA_CASES, MLA_CASES_SHA256, verify_mla_conditions
 from model2hardware.runtime_profile import (
+    ACTIVATION_SCOPE,
+    ACTIVATION_SPEC,
     CONV_PLAN,
     CONV_SCOPE,
     CONV_SPEC,
@@ -215,6 +221,23 @@ def _make_kimi3_decode_scenario(
                     reference=HYBRID_SPEC,
                     explanation=HYBRID_SCOPE,
                     assumptions=assumptions,
+                )
+            )
+        activation = runtime_profile.activation
+        if activation is not None:
+            scenario.analysis_plan = activation.plan
+            scenario.formats_and_conditions["activation_access_manifest_sha256"] = KnownText(
+                value=ACTIVATION_MANIFEST_SHA256, reason=None
+            )
+            scenario.evidence.append(
+                Evidence(
+                    status="conditional",
+                    reference=ACTIVATION_SPEC,
+                    explanation=ACTIVATION_SCOPE,
+                    assumptions=[
+                        f"MLA sigmoid = {activation.mode}",
+                        *verify_activation_conditions(sources_root),
+                    ],
                 )
             )
     return scenario

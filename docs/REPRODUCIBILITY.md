@@ -305,3 +305,51 @@ I03 历史版显式 v6 包含寻址生产端小计。按 [接入规格第 9 节]
 ### F06-I05 离线报告
 
 三份报告、重复基准、双浏览器断网核验及四场景汇总见 [接入规格第 11 节](M2_F06_INTEGRATION_SPEC.md#11-i05-离线交付与人工审阅)。报告单文件可独立浏览。第 10.2 节可直接重建当前分析数据，第 11.3 节的双路径汇总还使用 I03 历史输出。
+
+### F07-A 激活与工作区
+
+复用 F06-I04 四场景及重复基准，按 [F07-A 第 4 节](M2_F07_ACTIVATION_SPEC.md) 生成逐算子清单并独立复核。无需新增来源。
+
+### F07-B AttnRes 跨层激活
+
+沿用 F07-A 核验清单及四份原始输入，按 [F07-B 第 6.3 节](M2_F07_ACTIVATION_SPEC.md) 生成调用账目并反向核对逐叶归属。
+
+### F07-C MoE 激活与归约
+
+按 [F07-C 第 7.4 节](M2_F07_ACTIVATION_SPEC.md) 生成条件账目，并用 F07-A 清单和 F07-B 调用记录交叉核验。无需新增来源或 GPU。
+
+### F07-D KDA 投影与递推复制
+
+按 [F07-D 第 8.5 节](M2_F07_ACTIVATION_SPEC.md) 生成 69 层 KDA 条件账目。复用固定 v6、F07-A 和 F07-B，无需新增来源或 GPU。
+
+### F07-E MLA 激活与分片工作区
+
+按 [F07-E 第 9.4 节](M2_F07_ACTIVATION_SPEC.md) 校验固定归一化源码并生成四场景账目，复用 F07-A 与 F07-B 交叉核验。
+
+### F07-F 剩余边界与算子归属
+
+按 [F07-F 第 10.4 节](M2_F07_ACTIVATION_SPEC.md) 生成剩余 29 个算子的条件账目。保留 F07-A～E 的四场景结果，从仓库根目录执行 `.venv/bin/python evals/m2/audit_f07_remaining.py outputs/m2f07` 核对跨批分区与固定源码，无需新增来源或 GPU。
+
+### F07-G 跨模块交接与存活
+
+按 [F07-G 第 11.4 节](M2_F07_ACTIVATION_SPEC.md) 复用 F06-I04 和 F07-A～F 的固定原始导出。入口 `scripts/audit_kimi3_activation_chain.py` 校验六份输入的组合摘要，独立复核用 `evals/m2/audit_f07_chain.py`。两种门控条件各自汇总，不相加。
+
+### F07-I01 激活访问配置
+
+按 [接入规格第 7 节](M2_F07_INTEGRATION_SPEC.md) 分别选用 `evals/m2/kimi3_runtime_activation_fused.json` 和 `evals/m2/kimi3_runtime_activation_materialized.json`。I01 仅增加条件，逐字段与 F06-I04 对照。产品不读取审计产物。两份 profile 的原始字节与共用条件清单均固定，避免重新格式化。
+
+### F07-I02 跨层与首尾
+
+按 [接入规格第 8 节](M2_F07_INTEGRATION_SPEC.md) 分别生成两份 v7 配置的场景、JSON 和 CSV。独立脚本 `evals/m2/audit_f07_boundaries.py` 可直接对比 I01，也可以用 `--from-v6` 从 F06-I04 重建预期。历史产物只读，复跑时使用新目录。
+
+### F07-I03 MoE 激活
+
+当前 v7 复现见 [接入规格第 9 节](M2_F07_INTEGRATION_SPEC.md)。用 `evals/m2/audit_f07_moe_integration.py` 对比 I02，或用 `--from-v6` 直接从 F06-I04 重建跨层、首尾与 MoE 增量。第 8 节脚本仅适用于历史 I02 产物。
+
+### F07-I04 Attention 激活
+
+当前显式 v7 见 [接入规格第 10 节](M2_F07_INTEGRATION_SPEC.md)。用 `evals/m2/audit_f07_attention_integration.py` 对比 I03，或用 `--from-v6` 从 F06-I04 重建累计增量。另用 `evals/m2/audit_f07_product_chain.py` 对照 F07-G 清单和两案差异。第 9 节比对脚本用于历史 I03。
+
+### F07-I05 离线报告
+
+按 [接入规格第 11 节](M2_F07_INTEGRATION_SPEC.md) 对两案分别导出、验证离线浏览和下载。汇总脚本 `evals/m2/audit_f07_delivery.py` 核对两个历史起点、六份报告、重复基准与浏览器回执。人工审阅只绑定融合基准的完整摘要。

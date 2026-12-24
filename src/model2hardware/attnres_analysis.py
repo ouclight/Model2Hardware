@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from model2hardware.activation_analysis import KDA, LAYERS, audit_activations
+from model2hardware.attnres_flow import call_schedule
 from model2hardware.attnres_sources import RECEIPT, run
 from model2hardware.checkpoint import Checkpoint
 from model2hardware.contracts import Artifact
@@ -153,44 +154,6 @@ PROOFS = (
         "output dtype not inferred",
     ),
 )
-
-
-def call_schedule(layers: int, block_size: int) -> list[dict[str, Any]]:
-    """Stock PP=1 forward, no auxiliary capture or specialized Decode."""
-    if any(type(v) is not int or v <= 0 for v in (layers, block_size)):
-        raise ValueError("invalid AttnRes schedule")
-    calls = []
-    for i in range(layers):
-        reset = i % block_size == 0
-        previous = (i + block_size - 1) // block_size
-        calls.extend(
-            [
-                {
-                    "layer_index": i,
-                    "site": "pre_attention",
-                    "num_blocks": previous,
-                    "block_write_idx": i // block_size if reset else -1,
-                    "delta_from": None if i == 0 else f"layer.{i - 1:03d}.mlp",
-                },
-                {
-                    "layer_index": i,
-                    "site": "pre_ffn",
-                    "num_blocks": previous + int(reset),
-                    "block_write_idx": -1,
-                    "delta_from": None if reset else f"layer.{i:03d}.attention",
-                },
-            ]
-        )
-    calls.append(
-        {
-            "layer_index": None,
-            "site": "final_attnres",
-            "num_blocks": (layers + block_size - 1) // block_size,
-            "block_write_idx": -1,
-            "delta_from": f"layer.{layers - 1:03d}.mlp",
-        }
-    )
-    return calls
 
 
 def weight_contract(checkpoint: Checkpoint, name: str, shape: tuple[int, ...]) -> dict[str, Any]:

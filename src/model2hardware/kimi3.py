@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from model2hardware.addressing_consumer import FORMULA_VERSION as CONSUMER_FORMULA_VERSION
+from model2hardware.attention_boundaries import FORMULA_VERSION as ACTIVATION_FORMULA_VERSION
 from model2hardware.base_weights import BaseWeights
 from model2hardware.contracts import (
     Artifact,
@@ -44,6 +45,7 @@ from model2hardware.resource_rules import OperatorSpec
 from model2hardware.routing_access import apply_routing
 from model2hardware.runtime_layout import plan_kimi3_runtime
 from model2hardware.runtime_profile import (
+    ACTIVATION_SPEC,
     CONV_SCOPE,
     CONV_SPEC,
     HYBRID_SPEC,
@@ -417,7 +419,8 @@ def _build_kimi3_decode(
         graph.nodes[0].evidence.extend(
             item.model_copy(deep=True)
             for item in scenario.evidence
-            if item.reference in (MLA_SPEC, SEMANTICS_SPEC, WEIGHTS_SPEC, HYBRID_SPEC)
+            if item.reference
+            in (MLA_SPEC, SEMANTICS_SPEC, WEIGHTS_SPEC, HYBRID_SPEC, ACTIVATION_SPEC)
         )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
     token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
@@ -607,7 +610,9 @@ def _build_kimi3_decode(
             else ()
         ),
     )
-    if runtime_profile is not None and runtime_profile.is_hybrid:
+    if runtime_profile is not None and runtime_profile.activation is not None:
+        analysis.formula_version = ACTIVATION_FORMULA_VERSION
+    elif runtime_profile is not None and runtime_profile.is_hybrid:
         analysis.formula_version = CONSUMER_FORMULA_VERSION
     elif runtime_profile is not None and runtime_profile.is_weights:
         analysis.formula_version = READ_FORMULA_VERSION

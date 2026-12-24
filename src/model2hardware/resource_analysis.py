@@ -3,8 +3,15 @@
 from dataclasses import dataclass
 
 from model2hardware.access_regions import VerifiedAccessRegion, compile_regions
+from model2hardware.activation_boundaries import apply_event, plan_boundaries
 from model2hardware.addressing_consumer import apply_consumers
 from model2hardware.addressing_producer import compile_producer
+from model2hardware.attention_boundaries import (
+    apply_attention,
+    check_retained,
+    plan_attention,
+    retained_credits,
+)
 from model2hardware.base_weights import SCOPE as BASE_SCOPE
 from model2hardware.base_weights import BaseWeights, apply_base_weights
 from model2hardware.contracts import (
@@ -20,6 +27,8 @@ from model2hardware.expert_weights import apply_expert_weights
 from model2hardware.gated_norm_access import GatedNormPlan, compile_gated_norm
 from model2hardware.hybrid_capacity import apply_hybrid_capacity
 from model2hardware.mla_cache import MLACachePlan, compile_mla_cache
+from model2hardware.moe_boundaries import plan_moe
+from model2hardware.moe_boundaries import verify_prior as verify_moe_prior
 from model2hardware.resource_rules import Counts, OperatorSpec, operator_counts
 from model2hardware.weight_reads import WeightRead, add_expert_reads, check_coverage, resolve
 
@@ -221,6 +230,34 @@ def resource_analysis(
         if any(access.tensor_id not in attached[key] for access in (*plan.reads, *plan.writes)):
             raise ValueError("access plan references an unrelated tensor")
 
+    moe_members: dict[str, str] = {}
+    attention_events = {}
+    retained = {}
+    activation_events = {}
+    mode = None
+    if base_weights is not None and base_weights.profile.activation is not None:
+        mode = base_weights.profile.activation.mode
+        activation_events = plan_boundaries(
+            ir, base_weights.phase, base_weights.profile, base_weights.config
+        )
+
+        moe_events, moe_members = plan_moe(
+            ir, base_weights.phase, base_weights.profile, base_weights.config
+        )
+        if activation_events.keys() & moe_events.keys():
+            raise ValueError("overlapping activation owners")
+        activation_events.update(moe_events)
+        attention_events = plan_attention(
+            ir, base_weights.phase, base_weights.profile, base_weights.config
+        )
+        assert mla_cache is not None
+        retained = retained_credits(mla_cache.roots, mla_cache.history, mode)
+        if (
+            retained.keys() & attention_events.keys()
+            or activation_events.keys() & attention_events.keys()
+        ):
+            raise ValueError("overlapping attention owners")
+
     persistent = {
         key for key, item in storages.items() if item.category in {"weight", "persistent_state"}
     }
@@ -283,6 +320,14 @@ def resource_analysis(
                     plan,
                     key in region_metrics,
                 )
+            if key in moe_members:
+                verify_moe_prior(moe_members.pop(key), values)
+            if key in retained:
+                check_retained(key, values, retained.pop(key))
+            if key in attention_events:
+                apply_attention(key, values, attention_events.pop(key))
+            if key in activation_events:
+                apply_event(values, activation_events.pop(key))
         else:
             for name, unit in (
                 ("macs", "MAC"),
@@ -300,6 +345,12 @@ def resource_analysis(
                     if children[key]
                     else metric(None, unit, "F-C-UNKNOWN", "空模块尚无可核算后代。")
                 )
+            if mode and (node.parent_id is None or node.kind == "phase"):
+                for direction in ("logical_read", "logical_write"):
+                    values[direction].evidence.assumptions.append(
+                        f"F07-I04 单步逻辑字节，MLA sigmoid = {mode}。"
+                        "已计 KDA 复制和 MLA 分投影，内部访问、临时峰值和物理流量仍未知。"
+                    )
             values["special_operations"] = metric(
                 None,
                 "count",
@@ -349,6 +400,8 @@ def resource_analysis(
                         }
                     )
                 )
+    if activation_events or moe_members or attention_events or retained:
+        raise ValueError("unclaimed activation events")
     if weight_reads:
         raise ValueError("unclaimed weight reads")
     return AnalysisResult(formula_version=FORMULA_VERSION, completeness="partial", metrics=rows)

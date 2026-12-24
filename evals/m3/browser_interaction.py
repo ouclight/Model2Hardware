@@ -263,7 +263,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 item["screenshot"] = filename
             result["review_details"].append(item)
     version = (artifact["analysis"] or {}).get("formula_version")
-    hybrid = version == "m2-resource-14-addressing-consumer"
+    activation = version == "m2-resource-17-activation-attention"
+    hybrid = activation or version == "m2-resource-14-addressing-consumer"
     weights = hybrid or version == "m2-resource-11-weight-reads"
     output = weights or version == "m2-resource-8-decode-output"
     mla = output or version == "m2-resource-5-mla-projection"
@@ -358,7 +359,11 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     ("node", router + "topk", ["64 B", "较小 ID", "INT32"]),
                     ("node", router + "gather", ["原 sigmoid 分数"]),
                     ("node", router + "runtime_routing", ["64 B", "FP32"]),
-                    ("node", final + "output.final_norm.square", ["14336 B", "行选择"]),
+                    (
+                        "node",
+                        final + "output.final_norm.square",
+                        ["28672 B", "选行源读"] if activation else ["14336 B", "行选择"],
+                    ),
                     (
                         "node",
                         final + "lm_head.projection",
@@ -390,7 +395,11 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         "language_model.model.layers.0.self_attention_res_norm.weight.storage",
                         ["14336 B"],
                     ),
-                    ("node", ffn + "shared.gate_proj", ["88080384 B", "incomplete"]),
+                    (
+                        "node",
+                        ffn + "shared.gate_proj",
+                        ["88094720 B" if activation else "88080384 B", "incomplete"],
+                    ),
                     ("storage", expert + "w13_weight.storage", ["9865003008 B"]),
                     ("storage", expert + "w13_weight_scale.storage", ["616562688 B"]),
                     ("node", expert + "gate_gather", ["16/896", "93585408 B", "5505024 B", "未知"]),
@@ -427,12 +436,60 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     ),
                 ]
             )
+        activation_start = len(samples)
+        if activation:
+            mode = artifact["scenario"]["formats_and_conditions"]["mla_sigmoid_case"]["value"]
+            assert mode in ("fused", "materialized")
+            separate = mode == "materialized"
+            result["f07_boundary_checks"] = []
+            samples.extend(
+                [
+                    (
+                        "node",
+                        phase,
+                        ["F07-I04", f"MLA sigmoid = {mode}", "临时峰值和物理流量仍未知"],
+                    ),
+                    ("node", phase + ".layer.012.pre_ffn.cast_back", ["AttnRes", "无额外复制"]),
+                    ("node", phase + ".final_attnres.cast_back", ["143360 B", "28672 B"]),
+                    (
+                        "node",
+                        phase + ".output.final_norm.square",
+                        ["runtime.hidden_selection", "索引未计"],
+                    ),
+                    ("node", expert + "combine", ["114688 B", "7168 B", "无 finalize 复制"]),
+                    ("node", ffn + "merge", ["28672 B", "后续消费归 AttnRes"]),
+                    ("node", attention + ".q_proj", ["98752 B", "单次读取输入"]),
+                    ("node", recurrence + ".beta_sigmoid", ["192 B", "raw_beta"]),
+                    (
+                        "node",
+                        recurrence + ".cast_back",
+                        ["runtime.copy_to_core", "24576 B", "49152 B", "incomplete"],
+                    ),
+                    ("node", prefix + ".q_a_proj", ["4224 B", "与 gate 分开读取输入"]),
+                    ("node", prefix + ".g_proj", ["24576 B", "独立 gate 投影"]),
+                    (
+                        "node",
+                        prefix + ".output_sigmoid",
+                        ["24576 B", "单独物化 sigmoid", "incomplete"]
+                        if separate
+                        else ["未注册物化/访问计划", "unknown"],
+                    ),
+                    (
+                        "node",
+                        prefix + ".gate_mul",
+                        ["49152 B", "读取物化 sigmoid" if separate else "融合 sigmoid"],
+                    ),
+                    ("node", phase + ".layer.092.attention.o_proj", ["14336 B", "门控后输出投影"]),
+                ]
+            )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
                 family = "f05" if number >= weight_start else "f04"
             if number >= hybrid_start:
                 family = "f06"
+            if number >= activation_start:
+                family = "f07"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")
