@@ -136,8 +136,46 @@ HYBRID_CASES = {
 HYBRID_SETTINGS = {**WEIGHTS_SETTINGS, **HYBRID_CASES}
 
 
+ACTIVATION_SPEC = "docs/M2_F07_INTEGRATION_SPEC.md"
+ACTIVATION_ACCESS_CASE = "k3_single_row_split_mla_direct_marlin_v1"
+ACTIVATION_SCOPE = "F07-I04 已计跨层、首尾、MoE 和 Attention 条件激活访问。完整访问与临时峰值未知。"
+
+
+@dataclass(frozen=True)
+class ActivationProfile:
+    mode: str
+    digest: str
+
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.activation_{self.mode}.v7"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.activation_{self.mode}_v7"
+
+
+ACTIVATION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        ActivationProfile(
+            "fused", "a43ada97908d60c70955ae082df4076f1ff3febb3ca2a75a89aa43f534547c93"
+        ),
+        ActivationProfile(
+            "materialized", "749252592954d095993efe80bf056ffdc2184ff5873136c1a831f6a0ccac1d46"
+        ),
+    )
+}
+
+
 def _validate_settings(profile_id: str, settings: Any) -> None:
-    if profile_id == HYBRID_PROFILE_ID:
+    if profile_id in ACTIVATION_PROFILES:
+        expected = {
+            **HYBRID_SETTINGS,
+            "activation_access_case": ACTIVATION_ACCESS_CASE,
+            "mla_sigmoid_case": ACTIVATION_PROFILES[profile_id].mode,
+        }
+    elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:
         expected = WEIGHTS_SETTINGS
@@ -184,10 +222,18 @@ class RuntimeBaseline:
 
     @property
     def is_hybrid(self) -> bool:
-        return self.profile_id == HYBRID_PROFILE_ID
+        return self.profile_id == HYBRID_PROFILE_ID or self.activation is not None
+
+    @property
+    def activation(self) -> ActivationProfile | None:
+        if not isinstance(self.profile_id, str):
+            raise ValueError("invalid profile ID")
+        return ACTIVATION_PROFILES.get(self.profile_id)
 
     def validate(self) -> None:
-        if self.is_hybrid and self.sha256 != HYBRID_PROFILE_SHA256:
+        if self.activation is not None and self.sha256 != self.activation.digest:
+            raise ValueError("unexpected v7 profile digest")
+        if self.profile_id == HYBRID_PROFILE_ID and self.sha256 != HYBRID_PROFILE_SHA256:
             raise ValueError("unexpected v6 profile digest")
         if self.profile_id == WEIGHTS_PROFILE_ID and self.sha256 != WEIGHTS_PROFILE_SHA256:
             raise ValueError("unexpected v5 profile digest")

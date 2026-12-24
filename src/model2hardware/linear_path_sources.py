@@ -250,6 +250,14 @@ def addressing_sources(root: Path = Path("sources"), *, fetch: bool = False) -> 
     )
 
 
+def mla_activation_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    ops = "vllm/models/common/ops/"
+    files = ("LICENSE", ops + "__init__.py", ops + "fused_qk_rmsnorm.py")
+    return _verify(
+        root, files, Path("evals/m2/mla_activation_sources.json"), "2026-12-24", fetch, stage="f07"
+    )
+
+
 def _verify(
     root: Path, files: tuple[str, ...], receipt: Path, date: str, fetch: bool, *, stage: str = "f01"
 ) -> dict[str, Any]:
@@ -304,7 +312,7 @@ def _verify(
             "Apache-2.0 with bundled flash-linear-attention MIT notice"
             if stage == "f04"
             else "Apache-2.0"
-            if stage in ("f04b", "f04c", "f05", "f05_native", "f06")
+            if stage in ("f04b", "f04c", "f05", "f05_native", "f06", "f07")
             else "Apache-2.0; repository LICENSE covers dependency declarations"
         ),
         "files": records,
@@ -326,6 +334,7 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--lowering", action="store_true")
     group.add_argument("--mla", action="store_true")
+    group.add_argument("--mla-activation", action="store_true")
     group.add_argument("--mla-memory", action="store_true")
     group.add_argument("--gated-norm", action="store_true")
     group.add_argument("--routing-kernel", action="store_true")
@@ -346,6 +355,8 @@ def main() -> None:
         verify = expert_layout_sources
         marlin_native_sources(fetch=args.fetch)
         expert_padding_sources(fetch=args.fetch)
+    if args.mla_activation:
+        verify = mla_activation_sources
     if args.mla_memory:
         verify = mla_memory_sources
     if args.gated_norm:

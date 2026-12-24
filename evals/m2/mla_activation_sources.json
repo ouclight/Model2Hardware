@@ -1,0 +1,30 @@
+{
+  "collected_on": "2026-12-24",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 307,
+      "git_blob_sha1": "0260b1fa1bae6b4563be479574fc69efd0dbb250",
+      "path": "vllm/models/common/ops/__init__.py",
+      "sha256": "ef08012b22fe2f2af6fa4f99fdf3059173221efde602e3f9e693008aa951fd53",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/common/ops/__init__.py"
+    },
+    {
+      "bytes": 7536,
+      "git_blob_sha1": "fec8719a899c8ae50925a5f39bb5d63e6cf6c97c",
+      "path": "vllm/models/common/ops/fused_qk_rmsnorm.py",
+      "sha256": "7506eec7bd133d93774ff3d8e49d106ffebf99d6e83fb113302f43874fe94e8c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/common/ops/fused_qk_rmsnorm.py"
+    }
+  ],
+  "license": "Apache-2.0",
+  "purpose": "f07_mla_activation_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

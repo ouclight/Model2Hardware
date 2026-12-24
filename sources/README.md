@@ -106,3 +106,7 @@ sources/
 ### F06-C 寻址元数据
 
 新增固定 vLLM 的 `v1/worker/gpu/input_batch.py`、`v1/worker/gpu/states.py`、`v1/worker/utils.py` 和 `v1/attention/backends/utils.py`。原文件保留 Apache-2.0 标识。复用 11 份实现与 LICENSE，见 `evals/m2/addressing_sources.json`。Git 白名单 343 项，M0 包不变。
+
+### F07-E MLA 融合归一化
+
+新增同一 vLLM 提交下 `vllm/models/common/ops/__init__.py` 和 `fused_qk_rmsnorm.py`，保留 Apache-2.0 标识并复用原 LICENSE。清单为 `evals/m2/mla_activation_sources.json`，按固定源码树核对 Git blob、文件大小与 SHA-256。白名单共 345 项，M0 原包不变。离线核验使用 `.venv/bin/python -m model2hardware.linear_path_sources --mla-activation`，缺失时显式追加 `--fetch`。
