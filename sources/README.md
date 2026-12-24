@@ -98,3 +98,11 @@ sources/
 ### F05-B 其余文本权重
 
 补充固定 vLLM 的 `vllm/model_executor/layers/fused_moe/router/gate_linear.py`，复用 Apache-2.0 LICENSE。Git 白名单现有 331 项。核对与恢复见[复现说明](../docs/REPRODUCIBILITY.md#f05-b-其余文本权重)。
+
+### F06-B 混合缓存池
+
+`evals/m2/hybrid_pool_sources.json` 包含固定 vLLM 提交的 20 份 Python 实现和原 Apache-2.0 LICENSE。其中 8 份是新增的 KDA 基类、缓存分组与池管理源码。Git 白名单共 339 项。固定快照和原始来源包不变。离线核验使用 `.venv/bin/python -m model2hardware.linear_path_sources --hybrid-pool`。
+
+### F06-C 寻址元数据
+
+新增固定 vLLM 的 `v1/worker/gpu/input_batch.py`、`v1/worker/gpu/states.py`、`v1/worker/utils.py` 和 `v1/attention/backends/utils.py`。原文件保留 Apache-2.0 标识。复用 11 份实现与 LICENSE，见 `evals/m2/addressing_sources.json`。Git 白名单 343 项，M0 包不变。

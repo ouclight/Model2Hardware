@@ -4967,3 +4967,273 @@ F05 在已审阅的显式 v5 范围内关闭。M2 保持开放。
 签核不延伸至其他报告。F06 继续核验缓存与状态池，完整访存和峰值仍未知。
 
 ---
+
+### 2026-12-23 | F06-A 活动状态与 MLA 页尾独立核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+使用显式 v5 的四个 Decode 场景，逐层检查 KDA 卷积历史、递推状态与 MLA KV 的类型、形状、输入输出别名和写回。复算有效载荷与根驻留已知小计，分别列出五个未选择的页长样例。
+
+#### 改动的文件
+
+新增 cache_state.py、scripts/audit_kimi3_cache_state.py、tests/test_cache_state.py、evals/m2/audit_f06_active.py 和 docs/M2_F06_CACHE_STATE_SPEC.md。更新 M2 清单和协作指引。
+
+#### 当前状态
+
+正式结果在 outputs/m2f06/active/verified/。基准 162 个状态存储的有效数据为 562646016 B，已含在 v5 驻留小计。未修改产品计费、配置、UI、历史报告或预览。
+
+#### 验收情况
+
+新增 25 项测试。make check 共 1489 项通过，Ruff 与 mypy 通过。四场景独立复算和速度不变性核验通过，重复基准 JSON 与 CSV 字节一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+逻辑页尾空位仅属于条件样例，不得累加到已计有效状态。下一步核验混合缓存组、共享池和 null block，状态复制与元数据寻址后续分开核对。池规模和页长均未指定，不补默认值。F06/Q03/M2 保持开放。
+
+---
+
+### 2026-12-23 | F06-B 混合缓存分组、页对齐与共享池核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+按固定 vLLM 实现核对 KDA 基类、平台对齐、等页分组、共享池块步长、请求占用和池内 null block。独立列出有效载荷、页内填充、未用层位置和末页空位。
+
+#### 改动的文件
+
+新增 hybrid_pool.py、audit_kimi3_hybrid_pool.py、audit_f06_pool.py、test_hybrid_pool.py、hybrid_pool_sources.json 和 8 份固定源码。更新来源校验及白名单、F06 规格、M2 清单、复现说明和协作指引。
+
+#### 当前状态
+
+产物位于 outputs/m2f06/pool/verified/。限定条件下，69 层 KDA 分三组，24 层 MLA 一组。基准请求占四块共 637009920 B，另有一个共享池保留块 159252480 B。完整分配未知。未修改产品数据、配置、界面或预览。
+
+#### 验收情况
+
+新增 24 项测试。make preflight 共 1513 项通过，Ruff、mypy、M0 695/695、原始来源 311 项和补充收据 21 项核验通过。四场景按 F06-A 逐组独立复算、重复导出及速度不变性通过。临时副本改写五项字段均被拒绝。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+管理块长 5760 只在指定对齐条件下成立，不是部署默认值。保留块属于总池，已占请求块包含有效数据。下一步 F06-C 分开核验状态复制与寻址，先对账已有索引计费。F06/Q03/M2 未关闭。
+
+---
+
+### 2026-12-23 | F06-C 状态复制与寻址元数据独立核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+在 F06-B 条件样例下追踪设备位置与长度、批次块表、槽位映射和 KDA/MLA 消费端。区分原位状态更新、条件零迁移和完整未知量，逐层对账既有索引计费。
+
+#### 改动的文件
+
+新增 addressing.py、audit_kimi3_addressing.py、audit_f06_addressing.py、test_addressing.py、addressing_sources.json 及 4 份固定源码。更新来源校验、白名单、复现说明、F06 规格、M2 清单及协作指引。
+
+#### 当前状态
+
+产物位于 outputs/m2f06/addressing/verified/。基准有效行字段读写 1036 / 60 B，扣除已有 744 B 索引读后，未计部分为 292 / 60 B。history 场景为 392 / 64 B。未改变产品指标、配置、UI 或已签核报告。
+
+#### 验收情况
+
+新增 28 项测试。make preflight 共 1541 项通过，Ruff、mypy、M0 695/695、原始 311 项与补充 16 项来源核验通过。四场景各核对 224 条访问，重复导出及速度不变性通过。独立脚本拒绝六种临时副本错误。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+限显式单行纯 Decode、无共享尾块、无 FULL 图暂存等条件。S=0 不证明实际首段为 Decode。保留完整复制和元数据流量未知，不能将审计小计直接加入产品。下一步评审 F06 接入条件、计费归属和兼容策略，F06/Q03/M2 仍开放。
+
+---
+
+### 2026-12-23 | F06-D 缓存与寻址接入规格草案
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+整理显式 v6 条件、请求块余量、池级保留、寻址归属和分批验收建议。
+
+#### 改动的文件
+
+新增 docs/M2_F06_INTEGRATION_SPEC.md，更新 F06 独立核验文档、M2 清单及协作指引。
+
+#### 当前状态
+
+D01～D05 待确认。仅更新文档，未改变产品或既有报告。
+
+#### 验收情况
+
+用标准库读取四场景 v5 根 CSV 及 F06-A～C JSON，复算并逐行核对第 5 节预期值。检查 S=5758～5761 的容量恒等式和跨页增量。未重跑全量测试。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+建议只计三项请求块内余量，池级保留单列，已有 744 B 索引读不得重计。待确认后先实施 I01 配置与兼容。F06/Q03/M2 仍开放。
+
+---
+
+### 2026-12-23 | F06-I01 显式 v6 配置与兼容
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F06-D01～D05。接入显式 v6 配置、混合池与寻址来源校验、场景及根节点证据。沿用 v5 的资源公式和计费。
+
+#### 改动的文件
+
+新增 kimi3_runtime_hybrid.json、kimi3_hybrid_conditions.json、hybrid_conditions.py、test_f06_configuration.py 和 audit_f06_configuration.py。更新 runtime_profile.py、weight_conditions.py、scenarios.py、kimi3.py、F06 两份规格、M2 清单、复现说明与协作指引。
+
+#### 当前状态
+
+正式结果在 outputs/m2f06/integration/configuration/verified/。基准根驻留小计 1560528226432 B，读写小计 137575447024 / 464532232 B/步。完整值仍未知。未更改产品 CLI、schema、UI 或预览。
+
+#### 验收情况
+
+新增 33 项测试。make preflight 共 1574 项通过，Ruff、mypy 和 M0 695/695 通过。两份来源收据独立离线校验通过。四场景全字段和逐行对账、重复基准、validate 往返及默认、C5、v2～v5 六组旧 JSON/CSV 字节核验通过。独立脚本拒绝临时副本中错误的槽数和 CSV 指标名。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+下一步 I02 仅新增 Decode 阶段直属三项余量。保留 162 份有效状态，池级 null 块不摊入请求。寻址增量留 I03～I04，I05 单独验收，不继承 v5 签核。F06/Q03/M2 继续开放。
+
+---
+
+### 2026-12-23 | F06-I02 请求块余量
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+显式 v6 在复核 162 份状态和 324 个引用后，将 KDA 页内填充、组内空位、MLA 尾页余量归属 Decode 阶段。按存储 ID 并集汇总，池内 null 块仅在阶段说明中给出。
+
+#### 改动的文件
+
+新增 hybrid_layout.py、hybrid_capacity.py 和 audit_f06_capacity.py。更新 cache_state.py、hybrid_pool.py、mla_cache.py、kimi3.py、resource_analysis.py、runtime_profile.py、test_cache_state.py、audit_f06_configuration.py、F06 两份规格、M2 清单、复现说明及协作指引。
+
+#### 当前状态
+
+正式结果在 outputs/m2f06/integration/capacity/verified/。公式 m2-resource-12-hybrid-capacity。基准新增 74363904 B，根驻留小计 1560602590336 B。完整值未知。没有改动读写、算术、CLI、schema、UI 和预览。
+
+#### 验收情况
+
+新增 21 项测试。make preflight 共 1595 项通过，Ruff、mypy、M0 695/695 通过。四组与 I01 及 v5 的独立 JSON/CSV 对账、S=5758～5761 边界容量、重复基准、validate 往返、旧六组 JSON/CSV 字节兼容均通过。F06-A～C 基准 JSON/CSV 字节复现。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+I03 只补寻址生产端有效行读写，保留 unsupported 和未知字段。I04 再补 MLA 页号和长度，原 744 B 索引读不能重计。I05 另行审阅。F06/Q03/M2 仍开放。
+
+---
+
+### 2026-12-24 | F06-I03 有效行寻址生产端
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+在显式 v6 的 metadata.addressing 叶接入位置与长度、块表收集、槽位生成共 14 项动态字段。核对输入输出、93 条控制依赖及已有访问归属，沿原有父级汇总。
+
+#### 改动的文件
+
+新增 addressing_producer.py、test_addressing_producer.py 和 audit_f06_producer.py。更新 addressing.py、runtime_profile.py、resource_analysis.py、kimi3.py、audit_f06_capacity.py、F06 两份规格、M2 清单、复现说明与协作指引。
+
+#### 当前状态
+
+正式结果在 outputs/m2f06/integration/producer/verified/。公式 m2-resource-13-addressing-producer。基准每步新增读写 100 / 60 B，根读写小计 137575447124 / 464532292 B。生产叶保留 unsupported，读写均为 incomplete，完整值未知。算术和驻留数值不变，未改变 CLI、schema、UI 或预览。
+
+#### 验收情况
+
+新增 29 项测试。make preflight 共 1624 项通过，Ruff、mypy、M0 695/695 通过。八场景与 I02 和重建 v5 两路 JSON/CSV 对账、重复基准、validate 往返、六套旧配置基准及 F06-C 基准字节核验通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+I04 仅在 24 层 MLA cache_read 补页号和长度，基准再增读 192 B，history 再增读 288 B。保留原 744 B 索引读和本批生产端，不叠加审计表。I05 单独审阅。F06/Q03/M2 仍开放。
+
+---
+
+### 2026-12-24 | F06-I04 MLA 寻址消费端
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+显式 v6 校验 I03 生产端和 210 项消费字段。为 24 个 MLA cache_read 各补唯一页号序列与一次序列长度读，保留原有效 KV 和 744 B 既有索引读。
+
+#### 改动的文件
+
+新增 addressing_consumer.py 和 audit_f06_consumer.py。更新 addressing.py、resource_analysis.py、kimi3.py、scenarios.py、runtime_profile.py、test_addressing.py、test_f06_configuration.py、audit_f06_producer.py、F06 两份规格、M2 清单、复现说明与协作指引。
+
+#### 当前状态
+
+正式结果在 outputs/m2f06/integration/consumer/verified/。公式 m2-resource-14-addressing-consumer。基准新增读 192 B/步，根读写小计 137575447316 / 464532292 B/步，驻留小计 1560602590336 B。完整值仍未知。未改 CLI、schema、UI 或预览。
+
+#### 验收情况
+
+新增 24 项测试。make preflight 共 1648 项通过，Ruff、mypy、M0 695/695 通过。八场景 I03 和 v5 两路独立对账、重复基准、validate 往返、六套旧配置和 F06-C 基准字节核验均通过。每组 74 个节点的逻辑读小计变化，算术、驻留和写入数值不变。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+下一步 I05 对账并导出 baseline、rate、history 离线报告，双浏览器核验后基准 HTML 单独人工审阅。不得沿用 v5 签核或自动更新 previews。F06/Q03/M2 仍开放。
+
+---
+
+### 2026-12-24 | F06-I05 离线交付技术验收
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核对 I04 数据和三份离线报告，扩展双浏览器交互检查以覆盖共享池保留、三项请求块余量、寻址生产及 MLA 首尾层读取。设置独立的 F06 人工审阅入口。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f06_delivery.py，更新 evals/m3/browser_interaction.py、F06 接入规格、M2 清单、复现说明与协作指引。未改产品 UI、CLI、schema、分析数值或预览。
+
+#### 当前状态
+
+交付目录 outputs/m2f06/integration/acceptance/。baseline/report.html 的 SHA-256 为 4c8bf3cb5353489c4427969b8c4b6c5b45d729345a82efdc2fceead22b91dc70，仅此文件待人工审阅。
+
+#### 验收情况
+
+八场景两路对账一致。四场景汇总、三份报告各 617 块及重复导出通过。Chromium 和 Firefox 各通过三场景离线检查、基准 16 项交互和 58 项详情，下载字节一致，F05 报告回归通过。临时副本的三种异常均被拒绝。make preflight 1648 项通过，Ruff、mypy、M0 695/695 和 311 份来源摘要核验通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+自动验收只覆盖技术结果。等待用户确认本次基准报告，不沿用 v5 签核。F06、Q03、M2 保持开放，完整池、完整流量和临时峰值仍未知。
+
+---
+
+### 2026-12-24 | F06-I05 基准报告人工审阅通过
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+登记用户对 F06-I05 基准 HTML 的人工审阅结论。
+
+#### 改动的文件
+
+更新 F06 接入规格第 11 节、M2 收尾清单与协作指引。
+
+#### 当前状态
+
+F06 在显式 v6 范围内关闭。Q03、M2 仍开放。
+
+#### 验收情况
+
+用户确认通过。基准报告、审阅副本和验收清单的 SHA-256 均为 `4c8bf3cb5353489c4427969b8c4b6c5b45d729345a82efdc2fceead22b91dc70`。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+签核限本次 baseline，不扩展到其他报告或未核验字段。后续按 F07 推进，不自动替换预览。
+
+---

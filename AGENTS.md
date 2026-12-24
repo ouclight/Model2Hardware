@@ -1,5 +1,21 @@
 # AGENTS.md
 
+- 2026-12-24 F06-I05 三场景双浏览器离线技术核验通过，见 `docs/M2_F06_INTEGRATION_SPEC.md` 第 11 节。用户已确认 `outputs/m2f06/integration/acceptance/baseline/report.html` 人工审阅通过，SHA-256 `4c8bf3cb5353489c4427969b8c4b6c5b45d729345a82efdc2fceead22b91dc70`。F06 在显式 v6 范围内关闭。Q03 和 M2 仍开放，不自动刷新 previews。
+
+- 2026-12-24 F06-I04 见 `docs/M2_F06_INTEGRATION_SPEC.md` 第 10 节，正式数据 `outputs/m2f06/integration/consumer/verified/`。显式 v6 公式 `m2-resource-14-addressing-consumer`，24 层 MLA 各计一次有效页号和长度读，基准增加 192 B/步，保留 744 B 索引读。下一步 I05 四场景对账、三场景离线导出及双浏览器核验，基准报告单独人工审阅。不得继承 v5 签核或自动更新 previews。F06/Q03/M2 仍开放。
+
+- 2026-12-24 F06-I03 见 `docs/M2_F06_INTEGRATION_SPEC.md` 第 9 节，产物 `outputs/m2f06/integration/producer/verified/`。显式 v6 使用 `m2-resource-13-addressing-producer`。生产叶保留 unsupported，基准已计 100 / 60 B，I04 仅补 24 个 MLA cache_read 的页号和长度，保留 744 B 原索引，不叠加 F06-C 全表。I05 单独验收，F06/Q03/M2 仍开放。
+
+- 2026-12-23 F06-I02 见 `docs/M2_F06_INTEGRATION_SPEC.md` 第 8 节，正式结果 `outputs/m2f06/integration/capacity/verified/`。显式 v6 使用 `m2-resource-12-hybrid-capacity`。仅 Decode 阶段直属三项余量，根按并集计一次，池内 null 块仅在阶段说明。下一步 I03 只补寻址生产端，I04 再补 MLA 消费端，保留已计 744 B。I01 为历史基准，I05 单独审阅，不刷新 previews，F06/Q03/M2 仍开放。
+
+- 2026-12-23 用户整组采纳 F06-D01～D05。I01 见 `docs/M2_F06_INTEGRATION_SPEC.md` 第 7 节，产物 `outputs/m2f06/integration/configuration/verified/`。显式 v6 使用 `evals/m2/kimi3_runtime_hybrid.json`，沿用 v5 公式和数值。下一步 I02 只计阶段直属的三项请求块余量，不摊入共享池保留块。I03～I04 再补寻址，保留已计 744 B。I05 单独审阅，不更新 previews。F06/Q03/M2 仍开放。
+
+- 2026-12-23 F06-C 见 `docs/M2_F06_CACHE_STATE_SPEC.md` 第 7～8 节，产物 `outputs/m2f06/addressing/verified/`。限定纯 Decode 等条件，基准有效行字段读写 1036 / 60 B，扣除 v5 已计 744 B 读后为 292 / 60 B。不得直接叠加，完整元数据和复制量未知，S=0 不证明实际首段为 Decode。新增 `evals/m2/addressing_sources.json`，白名单 343 项。下一步评审 F06 接入条件和归属。F06/Q03/M2 未关闭。
+
+- 2026-12-23 F06-B 见 `docs/M2_F06_CACHE_STATE_SPEC.md` 第 5～6 节，独立产物 `outputs/m2f06/pool/verified/`。限普通等页的条件样例，基准请求占 4 块，设备池统一保留 1 个 null block，每块 159252480 B。管理块长 5760 只在限定条件下推导，禁止用作 v5 默认参数或实际内核页长。完整池未知。新增来源收据 `evals/m2/hybrid_pool_sources.json`，Git 白名单 339 项。下一步 F06-C 对账状态复制与寻址，不重复计入已有索引。F06/Q03/M2 未关闭。
+
+- 2026-12-23 F06-A 独立核验见 `docs/M2_F06_CACHE_STATE_SPEC.md`，产物 `outputs/m2f06/active/verified/`。基准有效状态 562646016 B 已包含在 v5 驻留小计。五种 MLA 页长均未选择，页尾不得加进产品。下一步核验 hybrid 分组、池和 null block，再核对状态复制与寻址。未新增配置，F06/Q03/M2 仍开放。
+
 - 2026-12-23 F05-I05 四场景数据和三份报告双浏览器离线核验通过，见 `docs/M2_F05_INTEGRATION_SPEC.md` 第 11 节。人工审阅仅针对 `outputs/m2f05/integration/acceptance/baseline/report.html`，SHA-256 `d028e6851b5cd083007d5d0e9e03f43ca9db8d3338e5ec3a291153a35e4f4d88`。用户已确认人工审阅通过，F05 在显式 v5 范围内关闭。未更新 previews，F06 与 M2 仍开放。
 
 - 2026-12-23 F05-I04 显式 v5 使用 `m2-resource-11-weight-reads`，见 `docs/M2_F05_INTEGRATION_SPEC.md` 第 10 节及 `outputs/m2f05/integration/weight_reads/verified/`。每步必要权重读 136990262400 B，保留 347 个已计叶，新增 2273 个叶，净增 136341837056 B。驻留与写入数值不变，完整读写仍未知。下一步 I05 对 baseline、rate、history 做离线验收，仅新基准 HTML 交人工审阅。不更新 previews，F05/M2 仍开放。

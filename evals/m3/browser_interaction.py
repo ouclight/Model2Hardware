@@ -263,7 +263,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 item["screenshot"] = filename
             result["review_details"].append(item)
     version = (artifact["analysis"] or {}).get("formula_version")
-    weights = version == "m2-resource-11-weight-reads"
+    hybrid = version == "m2-resource-14-addressing-consumer"
+    weights = hybrid or version == "m2-resource-11-weight-reads"
     output = weights or version == "m2-resource-8-decode-output"
     mla = output or version == "m2-resource-5-mla-projection"
     conv = mla or version == "m2-resource-3-kda-conv"
@@ -399,10 +400,39 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     ("node", final + "lm_head.projection", ["2348824576 B", "14336 B"]),
                 ]
             )
+        hybrid_start = len(samples)
+        if hybrid:
+            result["f06_boundary_checks"] = []
+            phase = root + ".decode"
+            samples.extend(
+                [
+                    ("node", phase, ["null 块", "不计入请求", "整池块数和容量未知"]),
+                    ("storage", phase + ".hybrid.kda_padding", ["8478720 B", "页内填充"]),
+                    ("storage", phase + ".hybrid.unused_layers", ["19906560 B", "组内空位"]),
+                    ("storage", phase + ".hybrid.mla_tail", ["MLA 尾页"]),
+                    (
+                        "node",
+                        phase + ".metadata.addressing",
+                        ["有效行", "持久表更新", "incomplete", "unsupported"],
+                    ),
+                    (
+                        "node",
+                        phase + ".layer.003.attention.cache_read",
+                        ["input_block_tables", "seq_lens", "incomplete", "unsupported"],
+                    ),
+                    (
+                        "node",
+                        phase + ".layer.092.attention.cache_read",
+                        ["input_block_tables", "seq_lens", "incomplete", "unsupported"],
+                    ),
+                ]
+            )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
                 family = "f05" if number >= weight_start else "f04"
+            if number >= hybrid_start:
+                family = "f06"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")
@@ -421,6 +451,11 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     assert shown_metric["status"] == metric["status"]
             else:
                 assert shown["storage"]["capacity"]["status"] in {"known", "incomplete"}
+                if family == "f06":
+                    source = next(s for s in artifact["ir"]["storages"] if s["id"] == key)
+                    value = source["capacity"]["value"]
+                    assert shown["storage"]["capacity"]["value"] == str(value)
+                    assert f"{value} B" in text
             item = {"kind": kind, "id": key, "checked_text": expected}
             if screenshot_dir:
                 filename = f"{browser_name}-{family}-{number:02}.png"

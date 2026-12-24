@@ -22,6 +22,14 @@ SEMANTICS_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla_semantics.v4"
 SEMANTICS_PROFILE = Path("evals/m2/kimi3_runtime_semantics.json")
 SEMANTICS_PROFILE_SHA256 = "59ff8ffd21677c40dbb0aacb483c61ff9c5e8a93ff1af8bac50bef97fe34e473"
 SEMANTICS_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_mla_semantics_v4"
+HYBRID_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla_semantics_weights_hybrid.v6"
+HYBRID_PROFILE = Path("evals/m2/kimi3_runtime_hybrid.json")
+HYBRID_PROFILE_SHA256 = "ffacfa590a3ee04e9abc287bc5fb6c1df9c48260c637a61e4d3408d6d20cc074"
+HYBRID_PLAN = "kimi3.decode.vllm_0_34_0.latent_mla.kda_conv_mla_semantics_weights_hybrid_v6"
+HYBRID_SPEC = "docs/M2_F06_INTEGRATION_SPEC.md"
+HYBRID_SCOPE = (
+    "F06-I04 已计请求块余量、有效行生产读写及 MLA 页号和长度读取。整池容量和完整流量未知。"
+)
 WEIGHTS_PROFILE_ID = "kimi3.decode.unsharded.kda_conv_mla_semantics_weights.v5"
 WEIGHTS_PROFILE = Path("evals/m2/kimi3_runtime_weights.json")
 WEIGHTS_PROFILE_SHA256 = "37091518a7be956bb925aeb111bfdf0cf9b93fe296d60d51c7bf45482a5223e1"
@@ -120,8 +128,18 @@ WEIGHTS_CASES = {
 WEIGHTS_SETTINGS = {**SEMANTICS_SETTINGS, **WEIGHTS_CASES}
 
 
+HYBRID_CASES = {
+    "hybrid_pool_case": "k3_equal_pages_single_rank_v1",
+    "request_block_overhead": "kda_padding_unused_layers_mla_tail",
+    "addressing_case": "v1_gpu_single_row_pure_decode_v1",
+}
+HYBRID_SETTINGS = {**WEIGHTS_SETTINGS, **HYBRID_CASES}
+
+
 def _validate_settings(profile_id: str, settings: Any) -> None:
-    if profile_id == WEIGHTS_PROFILE_ID:
+    if profile_id == HYBRID_PROFILE_ID:
+        expected = HYBRID_SETTINGS
+    elif profile_id == WEIGHTS_PROFILE_ID:
         expected = WEIGHTS_SETTINGS
     elif profile_id == SEMANTICS_PROFILE_ID:
         expected = SEMANTICS_SETTINGS
@@ -162,10 +180,16 @@ class RuntimeBaseline:
 
     @property
     def is_weights(self) -> bool:
-        return self.profile_id == WEIGHTS_PROFILE_ID
+        return self.profile_id == WEIGHTS_PROFILE_ID or self.is_hybrid
+
+    @property
+    def is_hybrid(self) -> bool:
+        return self.profile_id == HYBRID_PROFILE_ID
 
     def validate(self) -> None:
-        if self.is_weights and self.sha256 != WEIGHTS_PROFILE_SHA256:
+        if self.is_hybrid and self.sha256 != HYBRID_PROFILE_SHA256:
+            raise ValueError("unexpected v6 profile digest")
+        if self.profile_id == WEIGHTS_PROFILE_ID and self.sha256 != WEIGHTS_PROFILE_SHA256:
             raise ValueError("unexpected v5 profile digest")
         if self.profile_id == SEMANTICS_PROFILE_ID and self.sha256 != SEMANTICS_PROFILE_SHA256:
             raise ValueError("unexpected v4 profile digest")

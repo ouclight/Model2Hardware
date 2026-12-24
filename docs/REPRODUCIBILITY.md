@@ -277,3 +277,31 @@ v3 产品构建需要完整的 F02 来源、C14 的 dispatch_sources.json 对应
 ### F05-B 其余文本权重
 
 在 F05-A 的来源基础上运行 `.venv/bin/python -m model2hardware.linear_path_sources --ordinary-layout`。该命令离线核对 `evals/m2/ordinary_layout_sources.json` 中的 GateLinear 和复用的 LICENSE。仅缺失时追加 `--fetch` 恢复固定提交的文件。随后按 [F05-B](M2_F05_WEIGHT_LAYOUT_SPEC.md#5-f05-b-其余文本基础参数) 重建参数明细。
+
+### F06-B 混合缓存池
+
+恢复显式 v5 所需资料及 F06-A 四场景后，执行 `.venv/bin/python -m model2hardware.linear_path_sources --hybrid-pool`。核对固定 Git 树、8 份新增源码、12 份已有源码和仓库 LICENSE，清单为 `evals/m2/hybrid_pool_sources.json`。若缺失收据内源码，可显式追加 `--fetch` 恢复，已存在且内容冲突的文件不会被覆盖。分组与共享池独立复算见 [F06 规格第 6 节](M2_F06_CACHE_STATE_SPEC.md#6-f06-b-核验结果)。
+
+### F06-C 有效行寻址与状态复制
+
+在 F06-B 的资料基础上运行 `.venv/bin/python -m model2hardware.linear_path_sources --addressing`，离线检查固定 Git 树与 `evals/m2/addressing_sources.json` 中的 16 个条目。显式追加 `--fetch` 仅恢复清单内缺失的源码。复现四场景及增量复算见 [F06 规格第 8 节](M2_F06_CACHE_STATE_SPEC.md#8-f06-c-静态证据与结果)。
+
+### F06-I01 显式 v6 配置
+
+恢复 v5 及 F06-B、C 的公开资料后，通过 `--runtime-profile evals/m2/kimi3_runtime_hybrid.json` 选择 v6。产品从固定来源和条件构建。四场景比对另需 v5 的独立参考产物，详见 [F06 接入规格第 7 节](M2_F06_INTEGRATION_SPEC.md#7-i01-配置与兼容层)。
+
+### F06-I02 请求块余量
+
+I02 历史版显式 v6 已计请求块余量。使用 [接入规格第 8 节](M2_F06_INTEGRATION_SPEC.md#8-i02-请求块余量) 的八场景命令，`--from-v5` 可在无 I01 历史输出时独立核验。第 7 节命令只对应 I01 历史版本。
+
+### F06-I03 有效行寻址生产端
+
+I03 历史版显式 v6 包含寻址生产端小计。按 [接入规格第 9 节](M2_F06_INTEGRATION_SPEC.md#9-i03-有效行寻址生产端) 从 v5 和 v6 生成八组对照。已有 I02 产物时可用 `.venv/bin/python evals/m2/audit_f06_producer.py outputs/m2f06/integration/capacity/verified outputs/m2f06/integration/producer/verified` 直接比对。
+
+### F06-I04 MLA 寻址消费端
+
+当前显式 v6 已计 24 层 MLA 的页号和长度读取。见 [接入规格第 10 节](M2_F06_INTEGRATION_SPEC.md#10-i04-mla-寻址消费端)。用 `evals/m2/audit_f06_consumer.py --from-v5` 可在没有 I03 旧输出时核验。
+
+### F06-I05 离线报告
+
+三份报告、重复基准、双浏览器断网核验及四场景汇总见 [接入规格第 11 节](M2_F06_INTEGRATION_SPEC.md#11-i05-离线交付与人工审阅)。报告单文件可独立浏览。第 10.2 节可直接重建当前分析数据，第 11.3 节的双路径汇总还使用 I03 历史输出。

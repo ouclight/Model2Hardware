@@ -1,4 +1,4 @@
-"""Pinned F01/F03/F04/F05 implementation evidence. Never execute upstream code."""
+"""Pinned F01/F03/F04/F05/F06 implementation evidence. Never execute upstream code."""
 
 import argparse
 import hashlib
@@ -195,6 +195,61 @@ def output_dependencies(root: Path = Path("sources"), *, fetch: bool = False) ->
     return dict(receipt)
 
 
+def hybrid_pool_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    """F06-B: platform alignment, KDA/MLA specs, grouping and device pool."""
+    files = (
+        "LICENSE",
+        "vllm/model_executor/layers/mamba/gdn/base.py",
+        "vllm/model_executor/layers/mamba/abstract.py",
+        "vllm/v1/core/block_pool.py",
+        "vllm/v1/core/kv_cache_config_builder.py",
+        "vllm/v1/core/kv_cache_planning.py",
+        "vllm/v1/kv_cache_layout.py",
+        "vllm/v1/core/kv_cache_coordinator.py",
+        "vllm/v1/core/single_type_kv_cache_manager.py",
+        "vllm/config/vllm.py",
+        "vllm/config/model.py",
+        "vllm/model_executor/models/config.py",
+        "vllm/platforms/interface.py",
+        "vllm/models/kimi_k3/nvidia/model.py",
+        "vllm/models/kimi_k3/nvidia/kda.py",
+        "vllm/model_executor/layers/mamba/mamba_utils.py",
+        "vllm/model_executor/layers/attention/mla_attention.py",
+        "vllm/v1/kv_cache_interface.py",
+        "vllm/v1/core/kv_cache_utils.py",
+        "vllm/v1/attention/backends/mla/triton_mla.py",
+        "vllm/v1/attention/backend.py",
+    )
+    return _verify(
+        root, files, Path("evals/m2/hybrid_pool_sources.json"), "2026-12-23", fetch, stage="f06"
+    )
+
+
+def addressing_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    """F06-C: active-row metadata producers and KDA/MLA consumers."""
+    files = (
+        "LICENSE",
+        "vllm/v1/worker/gpu/input_batch.py",
+        "vllm/v1/worker/utils.py",
+        "vllm/v1/attention/backends/utils.py",
+        "vllm/v1/worker/gpu/states.py",
+        "vllm/v1/worker/gpu/attn_utils.py",
+        "vllm/v1/worker/gpu/model_runner.py",
+        "vllm/v1/worker/gpu/block_table.py",
+        "vllm/v1/worker/gpu/model_states/mamba_hybrid.py",
+        "vllm/v1/worker/gpu/model_states/__init__.py",
+        "vllm/v1/worker/gpu/buffer_utils.py",
+        "vllm/v1/attention/backends/gdn_attn.py",
+        "vllm/v1/attention/ops/triton_decode_attention.py",
+        "vllm/model_executor/layers/mamba/ops/causal_conv1d.py",
+        "vllm/models/kimi_k3/nvidia/ops/third_party/kda/fused_recurrent.py",
+        "csrc/fused_kimi_k3_mla_key_concat_kv_cache_kernel.cu",
+    )
+    return _verify(
+        root, files, Path("evals/m2/addressing_sources.json"), "2026-12-23", fetch, stage="f06"
+    )
+
+
 def _verify(
     root: Path, files: tuple[str, ...], receipt: Path, date: str, fetch: bool, *, stage: str = "f01"
 ) -> dict[str, Any]:
@@ -249,7 +304,7 @@ def _verify(
             "Apache-2.0 with bundled flash-linear-attention MIT notice"
             if stage == "f04"
             else "Apache-2.0"
-            if stage in ("f04b", "f04c", "f05", "f05_native")
+            if stage in ("f04b", "f04c", "f05", "f05_native", "f06")
             else "Apache-2.0; repository LICENSE covers dependency declarations"
         ),
         "files": records,
@@ -277,8 +332,14 @@ def main() -> None:
     group.add_argument("--output-chain", action="store_true")
     group.add_argument("--expert-layout", action="store_true")
     group.add_argument("--ordinary-layout", action="store_true")
+    group.add_argument("--hybrid-pool", action="store_true")
+    group.add_argument("--addressing", action="store_true")
     args = parser.parse_args()
     verify = mla_sources if args.mla else lowering_sources if args.lowering else run
+    if args.addressing:
+        verify = addressing_sources
+    if args.hybrid_pool:
+        verify = hybrid_pool_sources
     if args.ordinary_layout:
         verify = ordinary_layout_sources
     if args.expert_layout:

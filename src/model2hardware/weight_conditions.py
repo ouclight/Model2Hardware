@@ -33,13 +33,18 @@ def verify_weight_conditions(root: Path) -> dict[str, Any]:
     if not isinstance(case, dict) or any(case.get(k) != v for k, v in expected.items()):
         raise ValueError("F05 case identity mismatch")
     _read_verified(SEMANTICS_PROFILE, SEMANTICS_PROFILE_SHA256, 16384)
+    verify_runtime_receipts(root, case["receipts"])
+    return case
+
+
+def verify_runtime_receipts(root: Path, receipts: dict[str, str]) -> None:
+    """Read only paths from a previously hash-verified condition manifest."""
     base = root / "runtimes" / "vllm" / RUNTIME_COMMIT
-    for name, digest in case["receipts"].items():
+    for name, digest in receipts.items():
         receipt = unique_json(_read_verified(Path(name), digest, 128 * 1024))
         if receipt.get("commit") != RUNTIME_COMMIT:
-            raise ValueError("F05 source revision mismatch")
+            raise ValueError("runtime source revision mismatch")
         for record in receipt["files"]:
             raw = _read_verified(base / record["path"], record["sha256"], record["bytes"])
             if len(raw) != record["bytes"]:
-                raise ValueError("F05 source size mismatch")
-    return case
+                raise ValueError("runtime source size mismatch")

@@ -233,8 +233,13 @@ def compile_mla_cache(
         raise ValueError("incomplete or duplicate MLA boundary coverage")
     for root in plan.roots:
         sid = root + ".latent_kv.storage"
-        notes[sid] = SCOPE
-        capacity = amount(STATE, f"更新后 {plan.history + 1} × 576 × 2 B。" + SCOPE, active, SCOPE)
+        scope = (
+            "MLA 层仅计更新后有效 KV 一份，尾页余量归 Decode 阶段，完整池和分配开销未知。"
+            if plan.profile.is_hybrid
+            else SCOPE
+        )
+        notes[sid] = scope
+        capacity = amount(STATE, f"更新后 {plan.history + 1} × 576 × 2 B。" + scope, active, scope)
         storages[sid].capacity = capacity
         for suffix in ("latent_kv.before", "latent_kv_write.out"):
             tensor = tensors[root + "." + suffix]
