@@ -5610,3 +5610,36 @@ F07 在显式 v7 范围内关闭，Q05 与 M2 仍开放。
 
 实际临时峰值与完整流量仍未知。后续 F08 核对全算子计数与覆盖。
 ---
+### 2026-12-24 | Fix 摘要卡截断与画布上方说明下移
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户查看 F07 v7 报告后反馈两点：(1) 摘要卡“总量未知 · 小计 …”被省略号截断；(2) 画布上方说明文字占用过多空间。修改 `_report_ui.py`：`.summary-value` 取消 nowrap/ellipsis 改为换行（长文本 13px），`#filter-notice`/图例/`#edge-notice` 移到 `#canvas` 之后，画布高度 62vh → 68vh（clamp 380–860px）。新增测试断言。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 摘要卡换行与 `.long` 样式；说明/图例移到画布下方；画布高度提升。
+- `tests/test_report_ui.py` — 新增 `test_summary_cards_wrap_and_notices_sit_below_graph`。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；重新导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui3/report.html`（24,485,088 B，SHA-256 `0cb2db9a…`）。原人工审阅报告 `116008df…` 未被覆盖。
+
+#### 验收情况
+
+- `make check`：1834 passed；Ruff / mypy 通过。
+- Chrome 实测（1440×1000）：长摘要卡 `scrollWidth==clientWidth`、无省略号；画布 680px（原 620px）；`#filter-notice` 位于画布下方（top 1152 > canvas bottom 1140）；控制台错误 0。
+- 数据未变：`analysis.json` / `nodes.csv` 与输入一致。
+- 未做人工图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 画布高度仍是固定 clamp，若再嫌小可调 `#canvas` 的 68vh。
+- 说明文字下移后仍在画布与完整依赖列表之间。
+- 导出必须指向不存在的目录，预先 mkdir 会报 `io_error`。
+
+---

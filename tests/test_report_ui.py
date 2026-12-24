@@ -129,6 +129,17 @@ def test_nested_pagination_renders_before_fragment_is_connected():
     assert '"text":"nested evidence"' in result.stdout
 
 
+def test_summary_cards_wrap_and_notices_sit_below_graph():
+    block = CSS.split(".summary-value {")[1].split("}")[0]
+    assert "text-overflow: ellipsis" not in block
+    assert "white-space: normal" in block
+    assert ".summary-value.long" in CSS
+    canvas = HTML_BODY.index('id="canvas"')
+    assert canvas < HTML_BODY.index('id="filter-notice"')
+    assert canvas < HTML_BODY.index('id="edge-notice"')
+    assert canvas < HTML_BODY.index('class="legend"')
+
+
 @pytest.mark.parametrize(
     "label,expected",
     [

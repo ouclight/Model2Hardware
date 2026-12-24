@@ -119,15 +119,16 @@ a { color: var(--accent-ink); }
 .summary-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); padding: 8px 10px; min-width: 0; }
 .summary-value { display: block; font-size: 16px; font-weight: 600;
-  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; }
+  font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere;
+  line-height: 1.25; }
+.summary-value.long { font-size: 13px; }
 .summary-label { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 #workspace { grid-template-columns: 240px minmax(0, 1fr) 380px; gap: 12px; padding: 12px; }
 .panel { background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: var(--shadow); }
 #navigation, #detail-panel { max-height: calc(100vh - 190px); }
 #workspace.detail-closed { grid-template-columns: 240px minmax(0, 1fr); }
-#canvas { height: clamp(360px, 62vh, 760px); background: #fbfdff;
+#canvas { height: clamp(380px, 68vh, 860px); background: #fbfdff;
   border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .zoom-pill { display: inline-flex; align-items: center; gap: 2px; padding: 3px;
   border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); }
@@ -314,12 +315,12 @@ HTML_BODY = """
 <option value="control">控制</option></select></label>
 <label>层 <select id="layer-filter"><option value="all">全部层</option></select></label>
 <button id="overview-toggle" disabled>概览</button></div>
+<div id="canvas" tabindex="0" aria-label="图画布，可滚动或拖动平移"><svg id="graph" role="group"
+  aria-label="当前子图"></svg></div>
 <p id="filter-notice" class="muted"></p>
 <p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
 入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。拖动空白处平移，Ctrl+滚轮缩放。</p>
 <p id="edge-notice" class="muted"></p>
-<div id="canvas" tabindex="0" aria-label="图画布，可滚动或拖动平移"><svg id="graph" role="group"
-  aria-label="当前子图"></svg></div>
 <details id="edge-list"><summary>完整依赖列表（包含未绘制边）</summary><div
   id="edges"></div></details>
 </main>
@@ -573,8 +574,8 @@ UI_SCRIPT = r"""
       ["根写入", metricBrief((metric("logical_write") || {}).metric)]
     ].forEach(function (pair) {
       var card = element("div", undefined, "summary-card");
-      card.appendChild(element("span", pair[1] === undefined || pair[1] === null ? "—" :
-        String(pair[1]), "summary-value"));
+      var text = pair[1] === undefined || pair[1] === null ? "—" : String(pair[1]);
+      card.appendChild(element("span", text, "summary-value" + (text.length > 14 ? " long" : "")));
       card.appendChild(element("span", pair[0], "summary-label"));
       container.appendChild(card);
     });
