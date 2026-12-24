@@ -797,6 +797,19 @@ UI_SCRIPT = r"""
   function cardMetric(value) {
     var name = el("metric-select").value;
     var metrics = value.metrics.filter(function (metric) { return metric.name === name; });
+    if (!metrics.length) return "—";
+    return metrics.map(function (row) {
+      var item = row.metric;
+      if (item.status === "known") return item.value + " " + item.unit;
+      if (item.status === "incomplete" && item.known_subtotal !== null) {
+        return "小计 " + item.known_subtotal + " " + item.unit;
+      }
+      return {unknown: "未知", unsupported: "尚不支持"}[item.status] || "未知";
+    }).join(" | ");
+  }
+  function cardMetricFull(value) {
+    var name = el("metric-select").value;
+    var metrics = value.metrics.filter(function (metric) { return metric.name === name; });
     return metrics.length ? metrics.map(function (row) {
       return prettyKnown(row.precision) + ": " + metricText(row.metric);
     }).join(" | ") : "尚未提供该指标";
@@ -1005,14 +1018,12 @@ UI_SCRIPT = r"""
         "node-stripe family-" + family}));
       group.appendChild(svg("circle", {cx: p.x + 238, cy: p.y + 12, r: 4, "class":
         "node-status " + nav.support}));
-      group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" + metric));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 19, "class": "node-title",
+      group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" +
+        cardMetricFull(value)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 22, "class": "node-title",
         "clip-path": "url(#" + clipId + ")"}, compact(nav.label, 20)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 36, "class": "node-meta",
-        "clip-path": "url(#" + clipId + ")"},
-        compact((value.node.operator || nav.kind) + " · " + nav.support, 24)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 52, "class": "node-metric",
-        "clip-path": "url(#" + clipId + ")"}, compact(metric, 24)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 43, "class": "node-metric",
+        "clip-path": "url(#" + clipId + ")"}, compact(metric, 26)));
       group.addEventListener("click", function () { run(function () { return inspect("node",
         key); }); });
       group.addEventListener("dblclick", function () { if (nav.children.length) run(function () {

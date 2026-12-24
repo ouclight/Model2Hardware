@@ -5643,3 +5643,34 @@ F07 在显式 v7 范围内关闭，Q05 与 M2 仍开放。
 - 导出必须指向不存在的目录，预先 mkdir 会报 `io_error`。
 
 ---
+### 2026-12-24 | Simplify 节点卡片（去掉 meta 与冗长指标文本）
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求去掉画布节点卡片里的 “module · represented”“未知：逻辑核算…” 等内容信息。修改 `_report_ui.py`：删除卡片 `node-meta` 行（kind · support）；`cardMetric` 改为只显示数值/“小计 …”/“未知”/“尚不支持”，不再拼 `prettyKnown(precision)` 与原因；新增 `cardMetricFull` 仅用于 SVG `<title>` 提示，完整精度与未知原因仍可在悬停和详情中看到。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 删除卡片 meta 行；`cardMetric` 精简、新增 `cardMetricFull`；标题/指标两行重新排布。
+- `tests/test_report_ui.py` — 新增 `test_node_cards_show_only_label_and_concise_metric`。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui4/report.html`（24,485,508 B）。数据未变。
+
+#### 验收情况
+
+- `make check`：1835 passed；Ruff / mypy 通过。
+- Chrome 实测（Decode 100 卡片）：`node-meta` 0 个；卡片可见文本只剩标题与指标（如 `2352375911 FLOPs`、`小计 0 FLOPs`）；`<title>` 仍含完整精度与未知原因；控制台错误 0。
+- 未做人工图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 未知原因没有消失，只是从卡片移到 `<title>` 与详情，保持“未知必须显式”的边界。
+- 概览卡片仍保留原有说明文字，未改。
+
+---
