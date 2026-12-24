@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from browser_smoke import check_arrows, digest
+from browser_smoke import check_arrows, descend_to, digest
 from playwright.sync_api import sync_playwright
 
 
@@ -36,12 +36,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         return json.loads(page.locator("#detail").inner_text())
 
     def descend(key):
-        inspect("node", key)
-        page.locator("#descend").click()
-        page.wait_for_function(
-            "key => document.getElementById('scope').textContent.endsWith(' · ' + key)",
-            arg=key,
-        )
+        descend_to(page, nodes, key)
         ready(key)
 
     def search(query, category, orphan=False):
@@ -63,16 +58,16 @@ def exercise(page, artifact, screenshot_dir, browser_name):
     if artifact["purpose"] == "synthetic_contract_test":
         assert "合成测试，不是 KIMI 模型结果" in status
     assert page.locator("#graph g[data-node-id]").count() == 1
-    # Native keyboard selection and explicit descend, not only scripting internal state.
+    # Native keyboard selection, then graph double-click to descend (no dedicated button).
     page.locator("#graph g[data-node-id]").first.focus()
     page.keyboard.press("Enter")
     phase = next(n["id"] for n in nodes if n["kind"] == "phase")
     ready(phase)
-    page.locator("#descend").click()
-    ready(phase)
+    page.locator(f'#graph g[data-node-id="{phase}"]').first.dblclick()
     page.wait_for_function(
         "key => document.getElementById('scope').textContent.endsWith(' · ' + key)", arg=phase
     )
+    ready(phase)
     result["phase_arrows"] = check_arrows(page)
     assert page.locator("#graph g[data-node-id]").count() <= 200
     # Metric filters must not change the parent record.

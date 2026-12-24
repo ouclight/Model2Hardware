@@ -5770,3 +5770,35 @@ F07 在显式 v7 范围内关闭，Q05 与 M2 仍开放。
 - 若再缩小列距（如 < 16），需同步减小障碍 padding，否则通道过窄。
 
 ---
+### 2026-12-24 | Remove 详情页“进入所选节点子级”与重复指标摘要
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求去掉详情页的“进入所选节点子级”按钮，并询问是否还需在详情页保留“总量未知”摘要。评估：计算特征（macs/flops/special_operations）与访存特征（resident_capacity/logical_read/logical_write）已用 `showMetrics` 显示完整状态徽章、数值、原因、公式与证据，顶部摘要卡只是重复，故一并删除（保留标题 + id/kind/support）。进入子级改由图形双击/树完成。
+
+- `_report_ui.py`：删除 `#descend` 按钮及其 disabled/监听引用；`nodeSummary` 去掉 metric-grid/metric-card，删除对应 CSS。
+- `evals/m3/browser_smoke.py`：新增 `descend_to(page, nodes, key)`，用面包屑回根后沿祖先链双击进入（含分页查找）；替换两处 `#descend`。
+- `evals/m3/browser_interaction.py`：`descend` 改用 `descend_to`；键盘测试改为双击进入。
+- `tests/test_report_ui.py`：新增 `test_detail_panel_has_no_descend_button_or_duplicate_metric_grid`。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui8/report.html`（24,482,585 B，SHA-256 `e5144e38…`）。数据未变。
+
+#### 验收情况
+
+- Chrome（1440×1000）：`#descend` 不存在；`.metric-grid`/`.metric-card` 0；详情仍含“计算特征”“访存特征”“总量未知；已知小计”“公式”；双击 Decode 节点可进入；无控制台错误。
+- `descend_to` 实测：可经面包屑回根并逐级双击进入 `.layer.000.attention.convolution` 与 `.layer.003.attention`。
+- `pytest tests/test_report_ui.py tests/test_report_bundle.py tests/test_presentation.py`：74 passed；Ruff（含 evals/m3）通过。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 进入子级现在只有图形双击与左侧树；叶子节点双击无动作（无子级）。
+- 自动化脚本用 `descend_to`（browser_smoke.py），它先点面包屑回根，再按祖先链双击并处理分页。
+- 顶部摘要不再显示指标；未知/小计仍在计算特征与访存特征中，未丢失“未知必须显式”的约束。
+
+---

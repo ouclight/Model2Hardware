@@ -129,6 +129,14 @@ def test_nested_pagination_renders_before_fragment_is_connected():
     assert '"text":"nested evidence"' in result.stdout
 
 
+def test_detail_panel_has_no_descend_button_or_duplicate_metric_grid():
+    assert 'id="descend"' not in HTML_BODY
+    assert 'el("descend")' not in SCRIPT
+    assert "metric-grid" not in SCRIPT
+    assert 'block(parent, "计算特征")' in SCRIPT
+    assert 'block(parent, "访存特征")' in SCRIPT
+
+
 def test_node_cards_show_only_label():
     assert '" · " + nav.support' not in SCRIPT
     assert "cardMetricFull(value)" in SCRIPT

@@ -192,13 +192,6 @@ svg text.bundle-label { font-size: 11px; fill: var(--accent-ink); paint-order: s
 .detail-summary { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface-2); padding: 10px 12px; margin-bottom: 10px; }
 .detail-summary h2 { margin: 0 0 2px; font-size: 15px; }
-.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 6px; margin-top: 8px; }
-.metric-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
-  background: var(--surface); padding: 6px 8px; min-width: 0; }
-.metric-card .value { display: block; font-weight: 600; font-variant-numeric: tabular-nums;
-  white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
-.metric-card .label { display: block; color: var(--muted); font-size: 11px; }
 .detail-section { border-top-color: var(--line); }
 .detail-section > summary { font-weight: 600; font-size: 14px; padding: 4px 0; }
 .detail-section[open] > summary { margin-bottom: 4px; }
@@ -330,7 +323,7 @@ HTML_BODY = """
 <div class="toolbar"><h2 id="detail-title">详情</h2><button
   id="toggle-details" disabled>全部展开</button><button
   id="close-details">关闭详情</button></div>
-<button id="descend" disabled>进入所选节点子级</button><div id="detail-content"></div>
+<div id="detail-content"></div>
 </aside></div>
 <details id="advanced" class="panel"><summary>原始记录检查与导出说明</summary>
 <p>数值保持原始精度。未知不是零，known_subtotal 不是总量；预算不是预测时延。
@@ -542,20 +535,9 @@ UI_SCRIPT = r"""
     }, "尚未提供该节点静态映射；不表示已执行或无运行时开销");
   }
   function nodeSummary(value) {
-    var node = value.node, grid = element("div", undefined, "metric-grid");
-    ["flops", "resident_capacity", "logical_read", "logical_write"].forEach(function (name) {
-      var row = value.metrics.filter(function (item) { return item.name === name; })[0];
-      if (!row) return;
-      var card = element("div", undefined, "metric-card");
-      card.appendChild(element("span", metricBrief(row.metric), "value"));
-      card.title = metricText(row.metric);
-      card.appendChild(element("span", metricNames[name], "label"));
-      grid.appendChild(card);
-    });
-    var box = element("div", undefined, "detail-summary");
+    var node = value.node, box = element("div", undefined, "detail-summary");
     box.appendChild(element("h2", node.label));
     box.appendChild(element("p", node.id + " · " + node.kind + " · " + node.support, "muted"));
-    box.appendChild(grid);
     return box;
   }
   async function renderSummaryCards() {
@@ -668,7 +650,6 @@ UI_SCRIPT = r"""
     el("record-kind").value = kind; el("record-id").value = id;
     say("detail", JSON.stringify(value, null, 2));
     say("detail-title", kind + " · " + (kind === "node" ? value.node.label : id));
-    el("descend").disabled = !selected || !value.navigation.children.length;
     var content = el("detail-content"); clear(content);
     el("toggle-details").textContent = "全部展开";
     content.setAttribute("aria-busy", "true"); content.removeAttribute("data-record-id");
@@ -802,7 +783,7 @@ UI_SCRIPT = r"""
     }).join(" | ") : "尚未提供该指标";
   }
   async function edgeDetails(edge) {
-    ++detailGeneration; selected = null; selection = null; el("descend").disabled = true;
+    ++detailGeneration; selected = null; selection = null;
     say("detail-title", "合并依赖 · " + edge.kind); clear(el("detail-content")); openDetails(true);
     var parent = el("detail-content");
     fields(parent, [["显示起点", edge.before || "入口 / 页外"], ["显示终点", edge.after ||
@@ -936,7 +917,7 @@ UI_SCRIPT = r"""
       " 条模块边；点击聚合边查看明细；完整列表共 " + currentView.edges.length + " 条。");
   }
   async function bundleDetails(bundle) {
-    ++detailGeneration; selected = null; selection = null; el("descend").disabled = true;
+    ++detailGeneration; selected = null; selection = null;
     say("detail-title", "聚合边 · " + bundle.beforeType + " → " + bundle.afterType);
     clear(el("detail-content")); openDetails(true);
     var parent = el("detail-content");
@@ -1149,7 +1130,7 @@ UI_SCRIPT = r"""
     }, "无匹配项");
   }
   async function reportInfo() {
-    ++detailGeneration; selected = null; selection = null; el("descend").disabled = true;
+    ++detailGeneration; selected = null; selection = null;
     say("detail-title", "报告、来源与导出清单"); clear(el("detail-content")); openDetails(true);
     var parent = el("detail-content");
     fields(parent, [["输入 SHA-256", bootstrap.input_sha256], ["契约",
@@ -1318,8 +1299,6 @@ UI_SCRIPT = r"""
         return navigate(current, page - 1); }); });
     el("next").addEventListener("click", function () { run(function () { return navigate(current,
       page + 1); }); });
-    el("descend").addEventListener("click", function () { run(function () {
-        return navigate(selected, 0); }); });
     el("inspect").addEventListener("click", function () { run(function () {
         return inspect(el("record-kind").value, el("record-id").value); }); });
     el("status-filter").addEventListener("change", function () { run(drawGraph); });
