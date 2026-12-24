@@ -129,10 +129,10 @@ def test_nested_pagination_renders_before_fragment_is_connected():
     assert '"text":"nested evidence"' in result.stdout
 
 
-def test_node_cards_show_only_label_and_concise_metric():
+def test_node_cards_show_only_label():
     assert '" · " + nav.support' not in SCRIPT
     assert "cardMetricFull(value)" in SCRIPT
-    assert '小计 " + item.known_subtotal' in SCRIPT
+    assert "compact(metric, 26)" not in SCRIPT
 
 
 def test_summary_cards_wrap_and_notices_sit_below_graph():

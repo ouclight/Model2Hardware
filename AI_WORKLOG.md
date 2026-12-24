@@ -5674,3 +5674,34 @@ F07 在显式 v7 范围内关闭，Q05 与 M2 仍开放。
 - 概览卡片仍保留原有说明文字，未改。
 
 ---
+### 2026-12-24 | Remove 节点卡片指标行
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求去掉节点卡片的指标行。删除卡片 `node-metric` 文本与 `cardMetric` 函数；卡片只保留标题，标题垂直居中（y+35）；`<title>` 悬停仍显示完整精度/指标/未知原因（`cardMetricFull`）。概览卡片与详情未改。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 删除 `cardMetric`、卡片指标行；标题居中；保留 `cardMetricFull` 供 tooltip。
+- `tests/test_report_ui.py` — 测试改为 `test_node_cards_show_only_label`。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui5/report.html`（24,484,719 B，SHA-256 `078d12d9…`）。数据未变。
+
+#### 验收情况
+
+- Chrome 实测（Decode 100 卡片）：`node-title` 100、`node-meta` 0、`node-metric` 0；卡片可见文本只剩标题；`<title>` 仍含完整指标与原因；控制台错误 0。
+- `node --check` 通过；`pytest tests/test_report_ui.py tests/test_report_bundle.py` 54 passed。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- “卡片指标”下拉现在只影响悬停提示；如需可改名为“提示指标”。
+- 卡片几何仍为 250×60，边路由依赖该尺寸，未改动。
+
+---

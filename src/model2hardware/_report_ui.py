@@ -794,19 +794,6 @@ UI_SCRIPT = r"""
     if (nav.kind !== "layer_group") return true;
     return layerType(nav.label) === filter;
   }
-  function cardMetric(value) {
-    var name = el("metric-select").value;
-    var metrics = value.metrics.filter(function (metric) { return metric.name === name; });
-    if (!metrics.length) return "—";
-    return metrics.map(function (row) {
-      var item = row.metric;
-      if (item.status === "known") return item.value + " " + item.unit;
-      if (item.status === "incomplete" && item.known_subtotal !== null) {
-        return "小计 " + item.known_subtotal + " " + item.unit;
-      }
-      return {unknown: "未知", unsupported: "尚不支持"}[item.status] || "未知";
-    }).join(" | ");
-  }
   function cardMetricFull(value) {
     var name = el("metric-select").value;
     var metrics = value.metrics.filter(function (metric) { return metric.name === name; });
@@ -1005,7 +992,7 @@ UI_SCRIPT = r"""
     }
     kept.forEach(function (pair) {
       var key = pair[0], value = pair[1], nav = value.navigation, p = visible.positions[key],
-        metric = cardMetric(value), family = nodeFamily(value);
+        family = nodeFamily(value);
       var group = svg("g", {tabindex: 0, role: "button", "aria-label": nav.label, "data-node-id":
         key});
       var clipId = "node-clip-" + key.replace(/[^A-Za-z0-9_-]/g, "_");
@@ -1020,10 +1007,8 @@ UI_SCRIPT = r"""
         "node-status " + nav.support}));
       group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" +
         cardMetricFull(value)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 22, "class": "node-title",
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 35, "class": "node-title",
         "clip-path": "url(#" + clipId + ")"}, compact(nav.label, 20)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 43, "class": "node-metric",
-        "clip-path": "url(#" + clipId + ")"}, compact(metric, 26)));
       group.addEventListener("click", function () { run(function () { return inspect("node",
         key); }); });
       group.addEventListener("dblclick", function () { if (nav.children.length) run(function () {
