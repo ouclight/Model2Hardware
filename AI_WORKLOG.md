@@ -5922,3 +5922,29 @@ F08 在显式 v8 范围内关闭，M2 保持开放。
 
 保留历史自动回执和 previews。F09 仍需核对未支持算子、未决精度、资源缺口与验收边界。
 ---
+
+### 2026-12-24 | F09-A 集成核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+重建显式 v8 两案与九组兼容场景。按 storage 反向追踪归属和祖先，复核每个节点的驻留小计与状态。关联 F01 条件表、92 个合并出口及 F02～F08 历史证据，按模块统计未决字段。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f09_integration.py、audit_f09_evidence.py、tests/test_f09_integration.py 与 docs/M2_F09_INTEGRATION_REVIEW.md。更新 M2 清单与 AGENTS.md。产品、UI、历史报告和预览未改。
+
+#### 当前状态
+
+F09-A 核验记录待审。M2 保持 partial / not_verified。
+
+#### 验收情况
+
+16 组 v8 和 9 组兼容场景逐字节匹配，双基准重复与往返一致。全部 18392 个节点逐案核对驻留。outputs/m2f09/integration/evidence-final.json 重跑一致，摘要前缀 ed3cb307。预检 2024 项测试通过，元数据 695/695，311 份来源哈希通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+优先核对 24 个 MLA cache_read 与 metadata.addressing 的控制、索引及掩码语义。已有部分费用，不可重复叠加。92 个 merge.out 的物化与存储字段、其余精度、访问和临时峰值仍未闭合。
+---

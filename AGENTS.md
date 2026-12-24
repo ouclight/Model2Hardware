@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-24 F09-A 集成审阅记录见 `docs/M2_F09_INTEGRATION_REVIEW.md`。原始数据 `outputs/m2f09/integration/`。16 组 v8、9 组兼容、全部节点驻留去重和 F01～F08 留存证据已对账。25 个未支持叶、92 个 MoE 合并出口的存储字段及完整访问/临时峰值仍待处理。保持 partial、not_verified，不扩大 F08 签核范围。
+
 - 2026-12-24 用户确认 F08-I05 融合基准人工审阅通过，SHA-256 `1d4c82223aa9e183111383791d291334dc2a0f82ca427a7afc23a7ef8a004548`。以 `docs/M2_F08_INTEGRATION_SPEC.md` 第 11.4 节为准。F08 在显式 v8 范围内关闭，原回执保持不变。M2 仍开放，下一步 F09 集成核验。
 
 - 2026-12-24 F08-I05 离线数据与双浏览器技术核验通过，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 11 节。仅 `outputs/m2f08/integration/acceptance/fused/baseline/report.html` 待人工审阅，SHA-256 `1d4c82223aa9e183111383791d291334dc2a0f82ca427a7afc23a7ef8a004548`。F07 签核不继承，未更新 previews。F08/M2 未关闭，F09 仍需对照 25 个未支持叶及精度、访存和峰值缺口。
