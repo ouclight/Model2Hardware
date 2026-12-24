@@ -1,6 +1,7 @@
 """F04-I03: conditional fused grouped_topk boundary for the fixed Kimi3 v4 profile."""
 
 from collections import defaultdict
+from dataclasses import replace
 from typing import Any
 
 from model2hardware.checkpoint import Checkpoint
@@ -8,7 +9,7 @@ from model2hardware.contracts import Evidence, KnownText, WorkloadIR
 from model2hardware.resource_analysis import Access, AccessPlan
 from model2hardware.resource_rules import OperatorSpec
 from model2hardware.routing_conditions import FUSED_CHAIN, check_layers, routing_case
-from model2hardware.runtime_profile import SEMANTICS_SPEC, RuntimeBaseline
+from model2hardware.runtime_profile import SEMANTICS_SPEC, CountsProfile, RuntimeBaseline
 from model2hardware.semantics_conditions import SEMANTICS_MANIFEST_SHA256
 from model2hardware.source_ids import RUNTIME_COMMIT
 
@@ -96,8 +97,23 @@ def apply_routing(
         ):
             raise ValueError("unexpected routing weight view")
 
+    count_selection = isinstance(profile.activation, CountsProfile)
+    if count_selection:
+        expected = {f"{phase}.layer.{i:03d}.ffn.router.topk" for i in range(1, 93)}
+        if {n.id for n in ir.nodes if n.operator == "topk_indices"} != expected:
+            raise ValueError("unexpected grouped Top-K coverage")
+        for key in expected:
+            corrected = key.removesuffix("topk") + "corrected.out"
+            if (
+                specs[key] != OperatorSpec((corrected,), key + ".out")
+                or tensors[corrected].compute_dtype.value not in (None, "FP32")
+                or tensors[key + ".out"].compute_dtype.value not in (None, "INT32")
+            ):
+                raise ValueError("unexpected fused Top-K precision or operands: " + key)
     for row in rows:
         p = row["router"] + "."
+        if count_selection:
+            specs[p + "topk"] = replace(specs[p + "topk"], fused_topk=True)
         reads = {
             "sigmoid": (Access(p + "projection.out", 896 * 4),),
             "corrected": (Access(p + "correction_bias", 896 * 4),),

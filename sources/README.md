@@ -110,3 +110,7 @@ sources/
 ### F07-E MLA 融合归一化
 
 新增同一 vLLM 提交下 `vllm/models/common/ops/__init__.py` 和 `fused_qk_rmsnorm.py`，保留 Apache-2.0 标识并复用原 LICENSE。清单为 `evals/m2/mla_activation_sources.json`，按固定源码树核对 Git blob、文件大小与 SHA-256。白名单共 345 项，M0 原包不变。离线核验使用 `.venv/bin/python -m model2hardware.linear_path_sources --mla-activation`，缺失时显式追加 `--fetch`。
+
+### F08-B 专家原生计算
+
+[收据](../evals/m2/expert_compute_sources.json) 复用固定 vLLM 仓库 LICENSE，新增 CMakeLists.txt、MoE Marlin 的 ops.cu、kernel.h、marlin_template.h 和量化 Marlin 的 generate_kernels.py、dequant.h、marlin_dtypes.cuh、marlin_mma.h。保留原 Apache-2.0 许可与文件中的 Marlin 和 Neural Magic 声明。缺少独立 SPDX 的文件随仓库许可核对，按原始 Git blob 保留字节。共 353 项白名单，M0 包保持不变。离线核验使用 `.venv/bin/python -m model2hardware.linear_path_sources --expert-compute`，缺失时显式追加 `--fetch`。

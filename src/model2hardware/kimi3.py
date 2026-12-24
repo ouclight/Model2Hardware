@@ -48,18 +48,21 @@ from model2hardware.runtime_profile import (
     ACTIVATION_SPEC,
     CONV_SCOPE,
     CONV_SPEC,
+    COUNTS_SPEC,
     HYBRID_SPEC,
     INTEGRATION_SPEC,
     KDA_INTEGRATION_SCOPE,
     MLA_SPEC,
     SEMANTICS_SPEC,
     WEIGHTS_SPEC,
+    CountsProfile,
     RuntimeBaseline,
     load_runtime_baseline,
 )
 from model2hardware.runtime_state import FORMULA_VERSION as KDA_FORMULA_VERSION
 from model2hardware.runtime_state import apply_kda_state_capacity
 from model2hardware.scenarios import _make_kimi3_decode_scenario
+from model2hardware.selection_counts import FORMULA_VERSION as COUNTS_FORMULA_VERSION
 from model2hardware.snapshots import (
     DEFAULT_MANIFEST,
     RUNTIME_MODEL,
@@ -420,7 +423,7 @@ def _build_kimi3_decode(
             item.model_copy(deep=True)
             for item in scenario.evidence
             if item.reference
-            in (MLA_SPEC, SEMANTICS_SPEC, WEIGHTS_SPEC, HYBRID_SPEC, ACTIVATION_SPEC)
+            in (MLA_SPEC, SEMANTICS_SPEC, WEIGHTS_SPEC, HYBRID_SPEC, ACTIVATION_SPEC, COUNTS_SPEC)
         )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
     token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
@@ -610,7 +613,9 @@ def _build_kimi3_decode(
             else ()
         ),
     )
-    if runtime_profile is not None and runtime_profile.activation is not None:
+    if runtime_profile is not None and isinstance(runtime_profile.activation, CountsProfile):
+        analysis.formula_version = COUNTS_FORMULA_VERSION
+    elif runtime_profile is not None and runtime_profile.activation is not None:
         analysis.formula_version = ACTIVATION_FORMULA_VERSION
     elif runtime_profile is not None and runtime_profile.is_hybrid:
         analysis.formula_version = CONSUMER_FORMULA_VERSION

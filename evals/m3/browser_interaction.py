@@ -263,7 +263,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 item["screenshot"] = filename
             result["review_details"].append(item)
     version = (artifact["analysis"] or {}).get("formula_version")
-    activation = version == "m2-resource-17-activation-attention"
+    counts = version == "m2-resource-20-decode-counts"
+    activation = counts or version == "m2-resource-17-activation-attention"
     hybrid = activation or version == "m2-resource-14-addressing-consumer"
     weights = hybrid or version == "m2-resource-11-weight-reads"
     output = weights or version == "m2-resource-8-decode-output"
@@ -482,6 +483,79 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     ("node", phase + ".layer.092.attention.o_proj", ["14336 B", "门控后输出投影"]),
                 ]
             )
+        counts_start = len(samples)
+        if counts:
+            result["f08_boundary_checks"] = []
+            samples.extend(
+                [
+                    ("node", root, ["F08-I04", "总量未知；已知小计"]),
+                    (
+                        "node",
+                        router + "topk",
+                        ["5584 count", "F-C-COMPARE-2", "128 个填充位置", "64 B", "较小索引"],
+                    ),
+                    (
+                        "node",
+                        phase + ".layer.092.ffn.router.topk",
+                        ["5584 count", "0 MAC", "0 FLOPs"],
+                    ),
+                    (
+                        "node",
+                        prefix + ".query_format",
+                        ["identity", "BF16 同型透传", "0 MAC", "0 FLOPs", "0 B"],
+                    ),
+                    (
+                        "node",
+                        prefix + ".cache_format",
+                        ["identity", "BF16 同型透传", "无独立转换", "0 B"],
+                    ),
+                    (
+                        "node",
+                        prefix + ".cache_read",
+                        ["unsupported", "V 复用", "scale 加载", "incomplete"],
+                    ),
+                    (
+                        "node",
+                        phase + ".metadata.addressing",
+                        ["unsupported", "93 条控制边", "224 条有效字段记录", "不重复计入"],
+                    ),
+                ]
+            )
+            for role in ("gate", "up", "down"):
+                part = "w2" if role == "down" else "w13 的独立分区"
+                samples.extend(
+                    [
+                        (
+                            "node",
+                            expert + role + "_format",
+                            [
+                                "mxfp4_group_decode",
+                                part,
+                                "176160768 FLOPs",
+                                "176160768 count",
+                                "F-C-MXFP4-1",
+                                "0 MAC",
+                                "unknown",
+                            ],
+                        ),
+                        (
+                            "tensor",
+                            expert + role + "_format.out",
+                            ["BF16", "格式解码不涉及累加", part],
+                        ),
+                        (
+                            "tensor",
+                            expert + role + "_proj.out",
+                            [
+                                "MMA 输入 BF16",
+                                "累加 FP32",
+                                "乘法归 weighted"
+                                if role == "down"
+                                else "gate/up 合并写入 BF16 缓冲",
+                            ],
+                        ),
+                    ]
+                )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -490,6 +564,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 family = "f06"
             if number >= activation_start:
                 family = "f07"
+            if number >= counts_start:
+                family = "f08"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")
@@ -506,6 +582,24 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         if value is not None:
                             assert f"{value} B" in text, (key, name)
                     assert shown_metric["status"] == metric["status"]
+                if family == "f08":
+                    actual = {r["name"]: r["metric"] for r in shown["metrics"]}
+                    for name in ("macs", "flops", "special_operations"):
+                        original = metrics.get((key, name))
+                        if original is None:
+                            assert name not in actual
+                            continue
+                        value = original["value"]
+                        assert actual[name]["value"] == (None if value is None else str(value))
+                        assert actual[name]["status"] == original["status"]
+                        assert actual[name]["formula_ref"] == original["formula_ref"]
+            elif kind == "tensor":
+                assert shown["compute_dtype"]["value"] == "BF16"
+                assert shown["accumulation_dtype"]["value"] == (
+                    "FP32" if key.endswith("_proj.out") else None
+                )
+                assert shown["storage_dtype"]["value"] is None
+                assert shown["stored_shape"]["value"] is None
             else:
                 assert shown["storage"]["capacity"]["status"] in {"known", "incomplete"}
                 if family == "f06":

@@ -197,6 +197,32 @@ I05 四场景复建、三份离线导出、双浏览器检查和交付核对见[
 
 按 [F05-C 复现步骤](M2_F05_WEIGHT_LAYOUT_SPEC.md#6-f05-c-权重生命周期与每步必要读取) 运行。使用 F05-A/B、F03-A 和 F04 的固定来源，无需新下载。CSV 每份基础参数一行，JSON 另含逐层重排、条件副本与逐节点汇总。查某个模块时直接按节点 ID 读取 `nodes`，不要累加其子节点容量。
 
+## F08-I04 Top-K 与整图覆盖
+
+从仓库根目录执行。先按 [来源复现说明](REPRODUCIBILITY.md#f08-i01-显式计数配置) 准备 v7 和专家原生计算来源。以下选择 MLA 门控融合案。改用单独物化案时将 mode 设为 materialized，并使用新目录。
+
+```bash
+set -e
+mode=fused
+D=outputs/m2f08/quickstart/i04/$mode
+args=(--runtime-profile "evals/m2/kimi3_runtime_counts_$mode.json"
+      --history-tokens 4096 --target-tokens-per-second 20)
+.venv/bin/python -m model2hardware scenario "${args[@]}" --output "$D/scenario.json"
+.venv/bin/python -m model2hardware build-kimi3 "${args[@]}" \
+  --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+```
+
+检查场景的 analysis_plan 和 counts_manifest_sha256。I04 的 formula_version 为 `m2-resource-20-decode-counts`。S=4096 的根 FLOPs 已知小计为 278447371371，保留 25 个未支持叶。每个 MLA 的 query_format 和 cache_format 为 identity，cache_read 的读取小计为 4719752 B。每个 gate_format、up_format、down_format 应有 176160768 次组缩放及同量逻辑解码请求。每个 router.topk 的 special_operations 为 5584，MAC 与 FLOPs 均为 0。两案对账及台账导出见 [F08 规格第 10 节](M2_F08_INTEGRATION_SPEC.md#10-i04-top-k-与整图覆盖)。
+
+### F08-I05 离线报告
+
+沿用上面的 D，在同一终端执行以下命令。浏览时只需复制 report.html，核验时保留四份导出文件。双浏览器复现与人工审阅要点见 [第 11 节](M2_F08_INTEGRATION_SPEC.md#11-i05-离线验收)。
+
+```bash
+.venv/bin/python scripts/export_m3.py "$D/kimi3_decode.json" --output-dir "$D/offline"
+.venv/bin/python evals/m3/audit_delivery.py "$D/offline" --output "$D/delivery.json"
+```
+
 ## F05-I04 显式权重读取
 
 按[来源复现说明](REPRODUCIBILITY.md#f05-b-其余文本权重)准备 F05-A/B 及 v4 来源。v5 现使用 `m2-resource-11-weight-reads`，包含普通基础参数和 92 层路由专家 packed 与 scale 的驻留容量。按单步必要片段计逻辑读取，896 个专家常驻，每层只读 16 个选中专家的权重及 scale。F05-A～C 审计入口仍要求原 v4 数据。以下命令从仓库根目录执行。

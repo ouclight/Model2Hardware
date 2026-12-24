@@ -101,6 +101,11 @@ def details(root, mode, browser):
 
 
 def audit(root, inputs, mode):
+    return verify_bundles(root, inputs, mode, check_case, details, require)
+
+
+def verify_bundles(root, inputs, mode, check_case, details, require):
+    """Common offline bundle checks with version-specific data and detail assertions."""
     results = {}
     for case, (history, rate) in {**CASES, "first": (0, 20)}.items():
         result = check_case(root, inputs, mode, case, history, rate)
