@@ -10,6 +10,7 @@ from model2hardware.activation_conditions import (
 )
 from model2hardware.contracts import Evidence, KnownText, Scenario
 from model2hardware.conv_conditions import CASES, CASES_SHA256, case_definitions
+from model2hardware.counts_conditions import COUNTS_MANIFEST_SHA256, verify_counts_conditions
 from model2hardware.hybrid_conditions import HYBRID_MANIFEST_SHA256, verify_hybrid_conditions
 from model2hardware.mla_conditions import MLA_CASES, MLA_CASES_SHA256, verify_mla_conditions
 from model2hardware.runtime_profile import (
@@ -18,6 +19,8 @@ from model2hardware.runtime_profile import (
     CONV_PLAN,
     CONV_SCOPE,
     CONV_SPEC,
+    COUNTS_SCOPE,
+    COUNTS_SPEC,
     HYBRID_PLAN,
     HYBRID_SCOPE,
     HYBRID_SPEC,
@@ -33,6 +36,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_PLAN,
     WEIGHTS_SCOPE,
     WEIGHTS_SPEC,
+    CountsProfile,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -240,6 +244,18 @@ def _make_kimi3_decode_scenario(
                     ],
                 )
             )
+            if isinstance(activation, CountsProfile):
+                scenario.formats_and_conditions["counts_manifest_sha256"] = KnownText(
+                    value=COUNTS_MANIFEST_SHA256, reason=None
+                )
+                scenario.evidence.append(
+                    Evidence(
+                        status="conditional",
+                        reference=COUNTS_SPEC,
+                        explanation=COUNTS_SCOPE,
+                        assumptions=verify_counts_conditions(sources_root, activation),
+                    )
+                )
     return scenario
 
 

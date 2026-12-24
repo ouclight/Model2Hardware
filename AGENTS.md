@@ -1,5 +1,29 @@
 # AGENTS.md
 
+- 2026-12-24 用户确认 F08-I05 融合基准人工审阅通过，SHA-256 `1d4c82223aa9e183111383791d291334dc2a0f82ca427a7afc23a7ef8a004548`。以 `docs/M2_F08_INTEGRATION_SPEC.md` 第 11.4 节为准。F08 在显式 v8 范围内关闭，原回执保持不变。M2 仍开放，下一步 F09 集成核验。
+
+- 2026-12-24 F08-I05 离线数据与双浏览器技术核验通过，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 11 节。仅 `outputs/m2f08/integration/acceptance/fused/baseline/report.html` 待人工审阅，SHA-256 `1d4c82223aa9e183111383791d291334dc2a0f82ca427a7afc23a7ef8a004548`。F07 签核不继承，未更新 previews。F08/M2 未关闭，F09 仍需对照 25 个未支持叶及精度、访存和峰值缺口。
+
+- 2026-12-24 F08-I04 显式 v8 两案使用 `m2-resource-20-decode-counts`。92 个 Top-K 各计 5584 次条件顺序比较，仅列 special_operations。整图 16195 个算子剩余 25 个未支持叶，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 10 节。正式产物 `outputs/m2f08/integration/decode_counts/verified/`。I05 复用本批公式和原始数据，另建离线验收目录，不更新 previews。F07 签核不继承，F08/M2 未关闭。
+
+- 2026-12-24 F08-I03 已在显式 v8 两案将 48 个 MLA 格式叶接为同型透传，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 9 节。公式 `m2-resource-19-mla-format`，产物 `outputs/m2f08/integration/mla_format/verified/`。24 个 cache_read 与 1 个 metadata.addressing 保持 unsupported，消费端索引不重计。I04 从此基准接入 92 个 Top-K 条件比较和整图覆盖台账。I05 再审图，F08/M2 未关闭。
+
+- 2026-12-24 F08-I02 已在显式 v8 两案接入 276 个专家格式叶和投影条件精度，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 8 节。公式 `m2-resource-18-expert-format`，产物 `outputs/m2f08/integration/expert_format/verified/`。每步增加 48620371968 FLOPs 与同量解码请求，gather 和驻留字节不叠加。剩余 73 个未支持叶。I03 从本批基准处理 48 个 MLA 同型格式与寻址说明，保留原始校验顺序。Top-K 比较留 I04，I05 再审图，F08/M2 未关闭。
+
+- 2026-12-24 用户已整组采纳 F08-D01～D05，I01 配置与兼容层已实施，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 7 节。显式 v8 两案仍用第 17 版公式，正式产物在 `outputs/m2f08/integration/configuration/verified/`。16 组数据与 9 组旧版兼容通过。下一步 I02 单独接入 276 个专家格式叶及投影条件精度，保留 I01 基准。Top-K 计数留 I04，I05 再图审，F08/M2 仍开放。
+
+- 2026-12-24 F08-F 已完成产品接入规格草案，见 `docs/M2_F08_INTEGRATION_SPEC.md`。F08-D01～D05 待评审，v8 和 I01 尚未实施。拟接入 324 个格式叶，24 个 cache_read 与 1 个 addressing 仍需保留。组缩放 FLOPs、解码请求与 Top-K 条件比较均为待审口径。v7 和 F08-A～E 原样保留，不关闭 F08/M2。
+
+- 2026-12-24 F08-E 已核对 50 个小图计数样例、45 组规则和两案共八个场景，详见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 8 节，正式结果在 `outputs/m2f08/counts/verified/`。896 选 16 的固定 CUDA 条件下，每层 5584 次二元顺序比较等价操作，含填充，不含相等与控制判断。产品 92 个 Top-K 比较仍未知，349 个未支持叶只验证了未知传播。下一步 F08-F 先评审接入和缺口，F08/M2 仍开放。
+
+- 2026-12-24 F08-D 已核对显式 v7 每案 93 条控制边、14 条生产和 210 条消费记录，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 7 节。产物在 `outputs/m2f08/addressing/verified/`。基准元数据已知读写合计 1036 / 60 B，含 F08-C 页号和长度。勿重复计费。持久更新、暂存、填充和描述符单列，实际传输未知。产品 349 个未支持叶不变，下一步 F08-E 独立公式样例，F08/M2 开放。
+
+- 2026-12-24 F08-C 已完成 v7 两案四场景 MLA 格式与缓存读取独立审计，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 6 节。产物在 `outputs/m2f08/mla/verified/`。普通 NoPE BF16 条件下 48 个格式叶无额外浮点转换，24 个 cache_read 已计有效 KV、页号及长度，读仍 incomplete。实际 scale 读取及地址计算未知。未修改产品，下一步 F08-D 复核 metadata.addressing，F08/M2 保持开放。
+
+- 2026-12-24 F08-B 已完成显式 v7 两案四场景专家格式独立审计，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 5 节。产物在 `outputs/m2f08/experts/verified/`。276 对逻辑投影在所列 Marlin 条件下使用 BF16 操作数、FP32 MMA 累加、BF16 输出。选中权重和 scale 已在 gather 计入，勿叠加解码标量等价数或加载期重排。新增收据 `evals/m2/expert_compute_sources.json`，白名单 353 项。产品未更新，下一步 F08-C 核对 MLA 格式和 cache_read，F08/M2 仍开放。
+
+- 2026-12-24 F08-A 已完成 v7 两案四场景独立审计，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md`。正式产物在 `outputs/m2f08/inventory/verified/`。349 个未支持叶之外另有 92 个 Top-K 比较次数未知。测试索引仅登记计数样例。下一步建议 F08-B 核验 276 对专家格式与投影节点。保持未知值、旧产物和产品契约不变，F08/M2 未关闭。
+
 - 2026-12-24 用户确认 F07-I05 融合基准 116008df 人工审阅通过，完整摘要见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 11.4 节。此前待审记录已由本条更新。仅在显式 v7 范围内关闭 F07，其余五份仅自动核验。Q05 与 M2 仍开放。后续按 F08 核对全算子计数和覆盖。
 
 - 2026-12-24 F07-I05 两案离线技术核验完成，详见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 11 节。仅 `outputs/m2f07/integration/acceptance/fused/baseline/report.html`（SHA-256 前缀 116008df）待人工审阅。不得继承 F06 审阅或扩大到其他五份报告。不自动更新 previews，F07、Q05、M2 仍开放。

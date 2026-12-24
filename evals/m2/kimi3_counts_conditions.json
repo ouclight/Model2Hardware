@@ -1,0 +1,32 @@
+{
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "base_conditions_sha256": "024564c7701c3fa293504a583dbc0f5400993a0d8eea14f55d1933e42777708a",
+  "operator_count_case": "k3_decode_counts_v1",
+  "profiles": {
+    "fused": {
+      "profile_id": "kimi3.decode.unsharded.counts_fused.v8",
+      "profile_sha256": "af596ebafbdeacec496583ff0c0c746b38c0e1e070317778e45582bd3a1811a2",
+      "plan": "kimi3.decode.vllm_0_34_0.latent_mla.counts_fused_v8",
+      "base_profile_id": "kimi3.decode.unsharded.activation_fused.v7",
+      "base_profile_sha256": "a43ada97908d60c70955ae082df4076f1ff3febb3ca2a75a89aa43f534547c93",
+      "base_plan": "kimi3.decode.vllm_0_34_0.latent_mla.activation_fused_v7"
+    },
+    "materialized": {
+      "profile_id": "kimi3.decode.unsharded.counts_materialized.v8",
+      "profile_sha256": "b11b758eef5886c77cd0241d36947147d3e971305787267d77ead22fc88825cb",
+      "plan": "kimi3.decode.vllm_0_34_0.latent_mla.counts_materialized_v8",
+      "base_profile_id": "kimi3.decode.unsharded.activation_materialized.v7",
+      "base_profile_sha256": "749252592954d095993efe80bf056ffdc2184ff5873136c1a831f6a0ccac1d46",
+      "base_plan": "kimi3.decode.vllm_0_34_0.latent_mla.activation_materialized_v7"
+    }
+  },
+  "receipts": {
+    "evals/m2/expert_compute_sources.json": "dc6d82d820d8e608024d1bb8bb867c3c2f44c188ca4b779b53f05bdced9918f4"
+  },
+  "conditions": [
+    "沿用对应 v7 的 MLA 门控、专家、路由、状态和访问条件。",
+    "限定单行 Decode、Marlin W4A16、BF16 激活、无输入端路由加权、无 hook、无原子累加、FP32 归约。",
+    "仅限固定 CUDA 单组 896 选 16 与普通 NoPE BF16 Triton MLA，不推断编译结果或物理指令次数。"
+  ]
+}

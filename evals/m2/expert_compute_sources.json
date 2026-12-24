@@ -1,0 +1,72 @@
+{
+  "collected_on": "2026-12-24",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 80567,
+      "git_blob_sha1": "3565da1bdf6a34412a15971fa74b40109ecd0dfc",
+      "path": "CMakeLists.txt",
+      "sha256": "37e3ab27da3276fd4f595910336558bc7374c4e12d9680fc9fb6b94144ac87c4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/CMakeLists.txt"
+    },
+    {
+      "bytes": 2491,
+      "git_blob_sha1": "baf1a364e465e818a078ddc40082a05eee765702",
+      "path": "csrc/moe/marlin_moe_wna16/kernel.h",
+      "sha256": "3505d9a16c041939cea22a44f24aef39b1f8ea7361b01b191c0e2aee66d5dcbd",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/kernel.h"
+    },
+    {
+      "bytes": 67192,
+      "git_blob_sha1": "47ed8e755add57bf6d40e3c12ddefa7dbdc44181",
+      "path": "csrc/moe/marlin_moe_wna16/marlin_template.h",
+      "sha256": "859b4dc5d242c0a7b1799680eca44c13a5fbfc319738d29c429b357d7b6d7d54",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/marlin_template.h"
+    },
+    {
+      "bytes": 25674,
+      "git_blob_sha1": "6b6d5c02c738ac6e256662f4db7fce04554d1034",
+      "path": "csrc/moe/marlin_moe_wna16/ops.cu",
+      "sha256": "1b4728cb3c00ecc1c47fe592ba31a835d6e3bd0dd1f203c7ca241464567ca49c",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/ops.cu"
+    },
+    {
+      "bytes": 19164,
+      "git_blob_sha1": "825a5710379697e8bd18271593f237b58238fd7a",
+      "path": "csrc/quantization/marlin/dequant.h",
+      "sha256": "30dc6e04fe0650774797b589f17dd858efaa66677a0050be1e9859b012248030",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/dequant.h"
+    },
+    {
+      "bytes": 8840,
+      "git_blob_sha1": "b60129cde8fa1e654a5139d3ce26774eb1afb4e0",
+      "path": "csrc/quantization/marlin/generate_kernels.py",
+      "sha256": "736a73280b2515f249c14e4c2c2329e71bf99b4d89291b1a9e1f82d4d25ceaeb",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/generate_kernels.py"
+    },
+    {
+      "bytes": 2895,
+      "git_blob_sha1": "9f12bae8429711cc05da105822e2efffb3c55b0b",
+      "path": "csrc/quantization/marlin/marlin_dtypes.cuh",
+      "sha256": "c9ac32f4d9a14b7f61e56ac1bc26379407705d47ae61da648c7c315a882c8102",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_dtypes.cuh"
+    },
+    {
+      "bytes": 6701,
+      "git_blob_sha1": "e2d2ff86c278fc53f30ce40e2df4491657d70bf1",
+      "path": "csrc/quantization/marlin/marlin_mma.h",
+      "sha256": "96916fa81144a9d343416f398fb6fc10c58dfda21d43411ff223911a20b2f52d",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_mma.h"
+    }
+  ],
+  "license": "Apache-2.0",
+  "purpose": "f08_native_expert_compute_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

@@ -258,6 +258,29 @@ def mla_activation_sources(root: Path = Path("sources"), *, fetch: bool = False)
     )
 
 
+EXPERT_COMPUTE = (
+    "CMakeLists.txt",
+    "csrc/moe/marlin_moe_wna16/kernel.h",
+    "csrc/moe/marlin_moe_wna16/marlin_template.h",
+    "csrc/moe/marlin_moe_wna16/ops.cu",
+    "csrc/quantization/marlin/dequant.h",
+    "csrc/quantization/marlin/generate_kernels.py",
+    "csrc/quantization/marlin/marlin_dtypes.cuh",
+    "csrc/quantization/marlin/marlin_mma.h",
+)
+
+
+def expert_compute_sources(root: Path = Path("sources"), *, fetch: bool = False) -> dict[str, Any]:
+    return _verify(
+        root,
+        ("LICENSE", *EXPERT_COMPUTE),
+        Path("evals/m2/expert_compute_sources.json"),
+        "2026-12-24",
+        fetch,
+        stage="f08_native",
+    )
+
+
 def _verify(
     root: Path, files: tuple[str, ...], receipt: Path, date: str, fetch: bool, *, stage: str = "f01"
 ) -> dict[str, Any]:
@@ -288,6 +311,15 @@ def _verify(
                 and files == ("LICENSE", *MARLIN_NATIVE)
                 and name in MARLIN_NATIVE
             )
+            and not (
+                stage == "f08_native"
+                and files == ("LICENSE", *EXPERT_COMPUTE)
+                and name
+                in (
+                    "csrc/moe/marlin_moe_wna16/ops.cu",
+                    "csrc/quantization/marlin/marlin_dtypes.cuh",
+                )
+            )
         ):
             raise ValueError("Missing source license")
         digest = hashlib.sha256(raw).hexdigest()
@@ -312,7 +344,7 @@ def _verify(
             "Apache-2.0 with bundled flash-linear-attention MIT notice"
             if stage == "f04"
             else "Apache-2.0"
-            if stage in ("f04b", "f04c", "f05", "f05_native", "f06", "f07")
+            if stage in ("f04b", "f04c", "f05", "f05_native", "f06", "f07", "f08_native")
             else "Apache-2.0; repository LICENSE covers dependency declarations"
         ),
         "files": records,
@@ -334,6 +366,7 @@ def main() -> None:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--lowering", action="store_true")
     group.add_argument("--mla", action="store_true")
+    group.add_argument("--expert-compute", action="store_true")
     group.add_argument("--mla-activation", action="store_true")
     group.add_argument("--mla-memory", action="store_true")
     group.add_argument("--gated-norm", action="store_true")
@@ -355,6 +388,8 @@ def main() -> None:
         verify = expert_layout_sources
         marlin_native_sources(fetch=args.fetch)
         expert_padding_sources(fetch=args.fetch)
+    if args.expert_compute:
+        verify = expert_compute_sources
     if args.mla_activation:
         verify = mla_activation_sources
     if args.mla_memory:

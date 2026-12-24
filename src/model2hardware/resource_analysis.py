@@ -22,14 +22,17 @@ from model2hardware.contracts import (
     NodeMetric,
     WorkloadIR,
 )
+from model2hardware.expert_format import apply_formats
 from model2hardware.expert_weights import SCOPE as EXPERT_SCOPE
 from model2hardware.expert_weights import apply_expert_weights
 from model2hardware.gated_norm_access import GatedNormPlan, compile_gated_norm
 from model2hardware.hybrid_capacity import apply_hybrid_capacity
 from model2hardware.mla_cache import MLACachePlan, compile_mla_cache
+from model2hardware.mla_identity import apply_mla_identities
 from model2hardware.moe_boundaries import plan_moe
 from model2hardware.moe_boundaries import verify_prior as verify_moe_prior
 from model2hardware.resource_rules import Counts, OperatorSpec, operator_counts
+from model2hardware.runtime_profile import CountsProfile
 from model2hardware.weight_reads import WeightRead, add_expert_reads, check_coverage, resolve
 
 FORMULA_VERSION = "m2-resource-1"
@@ -258,6 +261,32 @@ def resource_analysis(
         ):
             raise ValueError("overlapping attention owners")
 
+        if isinstance(base_weights.profile.activation, CountsProfile):
+            apply_formats(
+                base_weights.phase,
+                nodes,
+                tensors,
+                specs,
+                weight_reads,
+                attached,
+                set(plans)
+                | set(region_metrics)
+                | set(weight_reads)
+                | set(extras)
+                | set(activation_events)
+                | set(attention_events),
+            )
+
+            apply_mla_identities(
+                base_weights.phase,
+                mla_cache,
+                base_weights.config["mla_use_nope"],
+                nodes,
+                tensors,
+                specs,
+                region_metrics,
+            )
+
     persistent = {
         key for key, item in storages.items() if item.category in {"weight", "persistent_state"}
     }
@@ -295,7 +324,7 @@ def resource_analysis(
                 values[name] = metric(value, unit, counts.rule, counts.note)
             if counts.special != 0:
                 values["special_operations"] = metric(
-                    counts.special, "count", counts.rule, counts.note
+                    counts.special, "count", counts.special_rule or counts.rule, counts.note
                 )
             plan = plans.get(key)
             for name, accesses in (

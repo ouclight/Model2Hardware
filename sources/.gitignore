@@ -385,3 +385,13 @@
 # F07-E fixed MLA fused Q/KV RMSNorm dispatch and implementation
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/common/ops/__init__.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/common/ops/fused_qk_rmsnorm.py
+
+# F08-B MoE Marlin native compute
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/CMakeLists.txt
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/kernel.h
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/marlin_template.h
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/ops.cu
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/dequant.h
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/generate_kernels.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_dtypes.cuh
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_mma.h
