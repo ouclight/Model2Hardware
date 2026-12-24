@@ -5739,3 +5739,34 @@ F07 在显式 v7 范围内关闭，Q05 与 M2 仍开放。
 - 旧 HTML 的哈希不再匹配新模板，属预期。
 
 ---
+### 2026-12-24 | Narrow 卡片列间距
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求缩小两张卡片之间的横向间距。`presentation._layout` 列距 280 → 268（卡片 250，间距 30 → 18）；`_report_assets.py` 障碍框与 lane 同步：`{x: p.x - 8, w: 266, h: 60}` → `{x: p.x - 4, w: 258, h: 52}`，lane `p.x - 12 / p.x + 262` → `p.x - 9 / p.x + 259`。
+
+#### 改动的文件
+
+- `src/model2hardware/presentation.py` — 列距 280 → 268。
+- `src/model2hardware/_report_assets.py` — 障碍与 lane 偏移同步收窄。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui7/report.html`（24,484,787 B，SHA-256 `293e05b0…`）。数据未变。
+
+#### 验收情况
+
+- Chrome（1440×1000，Decode）：列间隙 18px（原 30px）、行间隙 56px；600 条边、30,180 采样点 0 次落入卡片；控制台错误 0。
+- `pytest tests/test_report_ui.py tests/test_report_bundle.py tests/test_presentation.py`：73 passed。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 列距、障碍框、lane 偏移三者必须一起改，否则 lane 会落进障碍区导致回退到外侧绕行。
+- 若再缩小列距（如 < 16），需同步减小障碍 padding，否则通道过窄。
+
+---

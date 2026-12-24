@@ -153,7 +153,7 @@ _CORE = r"""
       var startX = a.x + 125, startY = a.y + 44, endX = b.x + 125, endY = b.y;
       var obstacles = Object.keys(positions).map(function (key) {
         var p = positions[key];
-        return {x: p.x - 8, y: p.y - 8, w: 266, h: 60};
+        return {x: p.x - 4, y: p.y - 4, w: 258, h: 52};
       });
       var maxX = Math.max.apply(null, Object.keys(positions).map(function (key) {
         return positions[key].x + 290;
@@ -176,7 +176,7 @@ _CORE = r"""
         var lanes = [];
         Object.keys(positions).forEach(function (key) {
           var p = positions[key];
-          lanes.push(p.x - 12); lanes.push(p.x + 262);
+          lanes.push(p.x - 9); lanes.push(p.x + 259);
         });
         lanes.push(20); lanes.push(maxX - 20);
         var midX = (startX + endX) / 2;
