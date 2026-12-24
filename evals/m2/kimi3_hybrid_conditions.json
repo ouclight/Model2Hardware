@@ -1,0 +1,21 @@
+{
+  "profile_id": "kimi3.decode.unsharded.kda_conv_mla_semantics_weights_hybrid.v6",
+  "profile_sha256": "ffacfa590a3ee04e9abc287bc5fb6c1df9c48260c637a61e4d3408d6d20cc074",
+  "base_profile_sha256": "37091518a7be956bb925aeb111bfdf0cf9b93fe296d60d51c7bf45482a5223e1",
+  "base_conditions_sha256": "8ac9e3e17fbe91e06c7655278a8bf151ed17ac0f5e4dbbfad26403afcac30c9f",
+  "model_commit": "c7945ea0e737dcaddd22c68ddb7639b1407c081c",
+  "runtime_commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "hybrid_pool_case": "k3_equal_pages_single_rank_v1",
+  "request_block_overhead": "kda_padding_unused_layers_mla_tail",
+  "addressing_case": "v1_gpu_single_row_pure_decode_v1",
+  "conditions": [
+    "普通单设备等页混合分组，无额外步长填充、缓存、滑窗、共享命中、前瞻或外部迁移。KDA none，MLA 管理块无内核拆分。",
+    "平台调整前块长为 16 至 128 的 16 正倍数，状态对齐为 1 或 16 B。部署页长、预算和整池规模未知。",
+    "基础状态仅计有效载荷。请求块余量限定 KDA 页内填充、组内空位与 MLA 尾页。池级 null 块不摊入请求。",
+    "V1 GPU runner 单有效行纯 Decode，无 FULL 图暂存。S=0 仅为条件边界，不证明实际首段进入 Decode。完整复制与元数据流量未知。"
+  ],
+  "receipts": {
+    "evals/m2/hybrid_pool_sources.json": "b97bc74c2e2f0614e1897c452dc5e65f95adb9719abf8432d2acaf24570633c7",
+    "evals/m2/addressing_sources.json": "35e41f56a9d0ef114e55942a4b1f487be12564292dfa9877f5fd2a0e40de1102"
+  }
+}

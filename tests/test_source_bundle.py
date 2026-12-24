@@ -240,7 +240,14 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
     output_files = {"runtimes/vllm/" + output["commit"] + "/" + r["path"] for r in output["files"]}
     output_files.update(r["path"] for r in deps["files"])
     layout_files = set()
-    for name in ("expert_layout", "marlin_native", "expert_padding", "ordinary_layout"):
+    for name in (
+        "expert_layout",
+        "marlin_native",
+        "expert_padding",
+        "ordinary_layout",
+        "hybrid_pool",
+        "addressing",
+    ):
         record = json.loads((REPO / f"evals/m2/{name}_sources.json").read_bytes())
         layout_files.update(
             "runtimes/vllm/" + record["commit"] + "/" + r["path"] for r in record["files"]
@@ -276,7 +283,7 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
         | layout_files
         | torch
     ) == allowed
-    assert len(allowed) == 331
+    assert len(allowed) == 343
     # Text membership alone misses later wildcard rules overriding negations.
     actual = git_ignore_patterns(["sources/" + name for name in allowed])
     assert len(actual) == len(allowed)

@@ -6,11 +6,15 @@ from pathlib import Path
 
 from model2hardware.contracts import Evidence, KnownText, Scenario
 from model2hardware.conv_conditions import CASES, CASES_SHA256, case_definitions
+from model2hardware.hybrid_conditions import HYBRID_MANIFEST_SHA256, verify_hybrid_conditions
 from model2hardware.mla_conditions import MLA_CASES, MLA_CASES_SHA256, verify_mla_conditions
 from model2hardware.runtime_profile import (
     CONV_PLAN,
     CONV_SCOPE,
     CONV_SPEC,
+    HYBRID_PLAN,
+    HYBRID_SCOPE,
+    HYBRID_SPEC,
     INTEGRATION_SPEC,
     KDA_ANALYSIS_PLAN,
     KDA_INTEGRATION_SCOPE,
@@ -153,7 +157,11 @@ def _make_kimi3_decode_scenario(
                 Evidence(
                     status="conditional",
                     reference=MLA_SPEC,
-                    explanation=MLA_SCOPE,
+                    explanation=(
+                        "F03-C3 有效 KV、Triton MLA 调用边界、共享 kv_b 与吸收投影。寻址见 F06。"
+                        if runtime_profile.is_hybrid
+                        else MLA_SCOPE
+                    ),
                     assumptions=[
                         f"{MLA_CASES} SHA-256={MLA_CASES_SHA256}",
                         *cases["conditions"],
@@ -193,6 +201,20 @@ def _make_kimi3_decode_scenario(
                         f"{WEIGHTS_MANIFEST} SHA-256={WEIGHTS_MANIFEST_SHA256}",
                         *weights["conditions"],
                     ],
+                )
+            )
+        if runtime_profile.is_hybrid:
+            assumptions = verify_hybrid_conditions(sources_root)
+            scenario.analysis_plan = HYBRID_PLAN
+            scenario.formats_and_conditions["hybrid_manifest_sha256"] = KnownText(
+                value=HYBRID_MANIFEST_SHA256, reason=None
+            )
+            scenario.evidence.append(
+                Evidence(
+                    status="conditional",
+                    reference=HYBRID_SPEC,
+                    explanation=HYBRID_SCOPE,
+                    assumptions=assumptions,
                 )
             )
     return scenario

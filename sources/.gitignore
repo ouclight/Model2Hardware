@@ -365,3 +365,19 @@
 
 # F05-B fixed GateLinear constructor
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/fused_moe/router/gate_linear.py
+
+# F06-B fixed hybrid cache planning and pool sources
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/mamba/gdn/base.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/model_executor/layers/mamba/abstract.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/core/block_pool.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/core/kv_cache_config_builder.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/core/kv_cache_planning.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/kv_cache_layout.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/core/kv_cache_coordinator.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/core/single_type_kv_cache_manager.py
+
+# F06-C fixed active metadata producers and address helpers
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/input_batch.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/attention/backends/utils.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/worker/gpu/states.py

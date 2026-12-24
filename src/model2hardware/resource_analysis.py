@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 
 from model2hardware.access_regions import VerifiedAccessRegion, compile_regions
+from model2hardware.addressing_consumer import apply_consumers
+from model2hardware.addressing_producer import compile_producer
 from model2hardware.base_weights import SCOPE as BASE_SCOPE
 from model2hardware.base_weights import BaseWeights, apply_base_weights
 from model2hardware.contracts import (
@@ -16,6 +18,7 @@ from model2hardware.contracts import (
 from model2hardware.expert_weights import SCOPE as EXPERT_SCOPE
 from model2hardware.expert_weights import apply_expert_weights
 from model2hardware.gated_norm_access import GatedNormPlan, compile_gated_norm
+from model2hardware.hybrid_capacity import apply_hybrid_capacity
 from model2hardware.mla_cache import MLACachePlan, compile_mla_cache
 from model2hardware.resource_rules import Counts, OperatorSpec, operator_counts
 from model2hardware.weight_reads import WeightRead, add_expert_reads, check_coverage, resolve
@@ -151,15 +154,36 @@ def resource_analysis(
     weight_reads: dict[str, WeightRead] = {}
     base_ids: set[str] = set()
     expert_ids: set[str] = set()
+    phase_note = ""
     if base_weights is not None:
         if gated_norm is None or gated_norm.profile != base_weights.profile:
             raise ValueError("missing inherited v5 regions")
         extras = {key: set(ids) for key, ids in extras.items()}
         base_ids = apply_base_weights(ir, base_weights, extras, reads=weight_reads)
         expert_ids = apply_expert_weights(ir, base_weights, extras)
+        if base_weights.profile.is_hybrid:
+            phase_note = apply_hybrid_capacity(ir, base_weights, mla_cache, extras, scope_notes)
         storages = {storage.id: storage for storage in ir.storages}
         add_expert_reads(weight_reads, base_weights.phase, storages, extras)
         check_coverage(weight_reads, storages)
+        if base_weights.profile.is_hybrid:
+            assert mla_cache is not None  # checked by apply_hybrid_capacity
+            region_metrics.update(
+                compile_producer(
+                    base_weights.phase,
+                    mla_cache,
+                    nodes,
+                    tensors,
+                    set(plans) | set(region_metrics) | set(weight_reads),
+                )
+            )
+            apply_consumers(
+                base_weights.phase,
+                mla_cache,
+                nodes,
+                region_metrics,
+                tensors[base_weights.phase + ".metadata.addressing.out"].consumers,
+            )
     if any(
         sid not in storages
         or storages[sid].category not in {"weight", "persistent_state"}
@@ -294,6 +318,8 @@ def resource_analysis(
         if not expert_ids.isdisjoint(used[key]):
             capacities.append(metric(None, "B", "F-C-RESIDENT-1", EXPERT_SCOPE))
             notes.append(EXPERT_SCOPE)
+        if phase_note and node.kind == "phase":
+            notes.append(phase_note)
         scope = CAPACITY_SCOPE + (" " + " ".join(notes) if notes else "")
         values["resident_capacity"] = sum_metrics(capacities, "B", "F-C-RESIDENT-1", scope)
         calculated[key] = values
