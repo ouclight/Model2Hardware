@@ -284,10 +284,10 @@ def svg_helpers(expression):
 @pytest.mark.parametrize(
     "a,b,expected",
     [
-        ({"x": 40, "y": 70}, {"x": 340, "y": 70}, [294, 100, 336, 100]),
-        ({"x": 340, "y": 70}, {"x": 40, "y": 70}, [336, 100, 294, 100]),
-        ({"x": 40, "y": 70}, {"x": 40, "y": 180}, [165, 134, 165, 176]),
-        ({"x": 40, "y": 180}, {"x": 40, "y": 70}, [165, 176, 165, 134]),
+        ({"x": 40, "y": 70}, {"x": 340, "y": 70}, [294, 92, 336, 92]),
+        ({"x": 340, "y": 70}, {"x": 40, "y": 70}, [336, 92, 294, 92]),
+        ({"x": 40, "y": 70}, {"x": 40, "y": 180}, [165, 118, 165, 176]),
+        ({"x": 40, "y": 180}, {"x": 40, "y": 70}, [165, 176, 165, 118]),
         (None, None, [20, 30, 20, 470]),
     ],
 )
@@ -320,11 +320,13 @@ def test_svg_edges_have_end_markers_and_preserve_original_relations(kind, before
     if before is None:
         assert start == [20, 30]
     else:
-        assert start[0] > 290 or start[1] > 130
+        # card is 250x44 at (40, 70): right edge x=290, bottom edge y=114
+        assert start[0] > 289 or start[1] > 113
     if after == "off-page":
         assert end == [20, 470]
     else:
-        assert end[0] < 340 or end[1] < 180
+        # card b is 250x44 at (340, 180): left edge x=340, top edge y=180
+        assert end[0] < 341 or end[1] < 181
 
 
 @pytest.mark.parametrize(

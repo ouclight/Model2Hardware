@@ -133,6 +133,8 @@ def test_node_cards_show_only_label():
     assert '" · " + nav.support' not in SCRIPT
     assert "cardMetricFull(value)" in SCRIPT
     assert "compact(metric, 26)" not in SCRIPT
+    assert "compact(nav.label, 30)" in SCRIPT
+    assert "width: 250, height: 44" in SCRIPT
 
 
 def test_summary_cards_wrap_and_notices_sit_below_graph():

@@ -197,7 +197,7 @@ svg text.bundle-label { font-size: 11px; fill: var(--accent-ink); paint-order: s
 .metric-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); padding: 6px 8px; min-width: 0; }
 .metric-card .value { display: block; font-weight: 600; font-variant-numeric: tabular-nums;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
 .metric-card .label { display: block; color: var(--muted); font-size: 11px; }
 .detail-section { border-top-color: var(--line); }
 .detail-section > summary { font-weight: 600; font-size: 14px; padding: 4px 0; }
@@ -997,18 +997,18 @@ UI_SCRIPT = r"""
         key});
       var clipId = "node-clip-" + key.replace(/[^A-Za-z0-9_-]/g, "_");
       var clip = svg("clipPath", {id: clipId});
-      clip.appendChild(svg("rect", {x: p.x + 8, y: p.y + 2, width: 234, height: 56}));
+      clip.appendChild(svg("rect", {x: p.x + 8, y: p.y + 2, width: 234, height: 40}));
       group.appendChild(clip);
-      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 60, rx: 8, "class":
+      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 44, rx: 8, "class":
         "node-card " + nav.support + " family-" + family}));
-      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 4, height: 60, rx: 3, "class":
+      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 4, height: 44, rx: 3, "class":
         "node-stripe family-" + family}));
       group.appendChild(svg("circle", {cx: p.x + 238, cy: p.y + 12, r: 4, "class":
         "node-status " + nav.support}));
       group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" +
         cardMetricFull(value)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 35, "class": "node-title",
-        "clip-path": "url(#" + clipId + ")"}, compact(nav.label, 20)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 27, "class": "node-title",
+        "clip-path": "url(#" + clipId + ")"}, compact(nav.label, 30)));
       group.addEventListener("click", function () { run(function () { return inspect("node",
         key); }); });
       group.addEventListener("dblclick", function () { if (nav.children.length) run(function () {

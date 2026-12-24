@@ -86,11 +86,11 @@ _CORE = r"""
     return node;
   }
   function edgeCoordinates(a, b, height) {
-    var start = a ? {x: a.x + 125, y: a.y + 30} : {x: 20, y: 30};
-    var end = b ? {x: b.x + 125, y: b.y + 30} : {x: 20, y: height - 30};
+    var start = a ? {x: a.x + 125, y: a.y + 22} : {x: 20, y: 30};
+    var end = b ? {x: b.x + 125, y: b.y + 22} : {x: 20, y: height - 30};
     var dx = end.x - start.x, dy = end.y - start.y;
     var length = Math.hypot(dx, dy);
-    var clip = Math.min(dx === 0 ? Infinity : 125 / Math.abs(dx), dy === 0 ? Infinity : 30 /
+    var clip = Math.min(dx === 0 ? Infinity : 125 / Math.abs(dx), dy === 0 ? Infinity : 22 /
       Math.abs(dy));
     var offset = length === 0 ? 0 : clip + 4 / length;
     return {
@@ -150,10 +150,10 @@ _CORE = r"""
     var entryTail = 12, exitTail = 34, radius = 10;
     var points;
     if (a && b) {
-      var startX = a.x + 125, startY = a.y + 60, endX = b.x + 125, endY = b.y;
+      var startX = a.x + 125, startY = a.y + 44, endX = b.x + 125, endY = b.y;
       var obstacles = Object.keys(positions).map(function (key) {
         var p = positions[key];
-        return {x: p.x - 8, y: p.y - 8, w: 266, h: 76};
+        return {x: p.x - 8, y: p.y - 8, w: 266, h: 60};
       });
       var maxX = Math.max.apply(null, Object.keys(positions).map(function (key) {
         return positions[key].x + 290;
@@ -198,8 +198,8 @@ _CORE = r"""
           {x: endX, y: endY - exitTail}, {x: endX, y: endY}];
       }
     } else if (a && !b) {
-      points = [{x: a.x + 125, y: a.y + 60}, {x: a.x + 125, y: a.y + 60 + entryTail},
-        {x: 20, y: a.y + 60 + entryTail}, {x: 20, y: height - 30}];
+      points = [{x: a.x + 125, y: a.y + 44}, {x: a.x + 125, y: a.y + 44 + entryTail},
+        {x: 20, y: a.y + 44 + entryTail}, {x: 20, y: height - 30}];
     } else if (!a && b) {
       points = [{x: 20, y: 30}, {x: 20, y: b.y - exitTail},
         {x: b.x + 125, y: b.y - exitTail}, {x: b.x + 125, y: b.y}];

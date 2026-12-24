@@ -5705,3 +5705,37 @@ F07 在显式 v7 范围内关闭，Q05 与 M2 仍开放。
 - 卡片几何仍为 250×60，边路由依赖该尺寸，未改动。
 
 ---
+### 2026-12-24 | Compact 卡片高度、放宽标题、修复详情指标截断
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户反馈三点：卡片上下高度可缩减；标题被截断（如 Layer 0 · KDA + dense）；节点详情页“总量未知 · 小计”显示不全。修改：卡片 250×60 → 250×44，标题垂直居中（y+27）、截断上限 20 → 30 字符；行间距 120 → 100（`presentation._layout`）；边锚点与障碍高度同步改为 44/22/60；`.metric-card .value` 取消 nowrap/ellipsis 改为换行。相应更新 `tests/test_report_bundle.py` 的几何期望值。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 卡片几何、标题长度与位置、`.metric-card .value` 换行。
+- `src/model2hardware/_report_assets.py` — 边锚点/障碍高度 60→44、30→22、76→60。
+- `src/model2hardware/presentation.py` — 竖向行间距 120→100。
+- `tests/test_report_ui.py`、`tests/test_report_bundle.py` — 断言与几何期望更新。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui6/report.html`（24,484,120 B，SHA-256 `be0b553a…`）。数据未变。
+
+#### 验收情况
+
+- Chrome（1440×1000，Decode）：100 卡片高度均为 44；`Layer 0 · KDA + dense` 完整显示（宽 132 < 234），无超宽标题；详情 `.metric-card .value` 换行（`scrollWidth==clientWidth`，`总量未知 · 小计 …` 两行完整）；600 条边、30,180 采样点 0 次落入卡片；控制台错误 0。
+- `pytest tests/test_report_ui.py tests/test_report_bundle.py tests/test_presentation.py`：73 passed。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 卡片几何常量分布在 `_report_ui.py` 与 `_report_assets.py`（锚点 44/22、障碍 60），改高度需同时改两处与测试期望。
+- 行间距在 `presentation._layout`（70 + 100 * row），改它会影响所有视图坐标。
+- 旧 HTML 的哈希不再匹配新模板，属预期。
+
+---

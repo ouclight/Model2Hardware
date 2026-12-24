@@ -85,7 +85,7 @@ def _layout(children: list[str], edges: list[Record]) -> Record:
         if cyclic:
             for i, key in enumerate(selected):
                 column, row = i % max_columns, i // max_columns
-                positions[key] = {"x": 40 + 280 * column, "y": 70 + 120 * row}
+                positions[key] = {"x": 40 + 280 * column, "y": 70 + 100 * row}
         else:
             ranks = {value: i for i, value in enumerate(sorted({rank[key] for key in selected}))}
             by_rank: dict[int, list[str]] = defaultdict(list)
@@ -96,7 +96,7 @@ def _layout(children: list[str], edges: list[Record]) -> Record:
                 values = by_rank[rank_index]
                 for offset in range(0, len(values), max_columns):
                     for column, key in enumerate(values[offset : offset + max_columns]):
-                        positions[key] = {"x": 40 + 280 * column, "y": 70 + 120 * row}
+                        positions[key] = {"x": 40 + 280 * column, "y": 70 + 100 * row}
                     row += 1
         visible = set(selected)
         relevant = [
