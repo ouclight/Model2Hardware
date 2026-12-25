@@ -389,3 +389,9 @@ I03 历史版显式 v6 包含寻址生产端小计。按 [接入规格第 9 节]
 ### F08-I05 离线报告
 
 单份导出见 [开发说明](DEVELOPMENT.md#f08-i05-离线报告)。[完整离线验收](M2_F08_INTEGRATION_SPEC.md#11-i05-离线验收) 复用 I03、I04 的历史数据与 I04 台账，另用隔离 Playwright 1.56.0 的 Chromium 和 Firefox。无需修改项目依赖。人工审阅仅针对融合 baseline 的单文件 HTML。
+
+### F09-C 合并出口独立核验
+
+在 F01 的固定 PyTorch 版本下新增四份 ATen 原文件，复用同一 LICENSE。五项路径、版本与哈希见 `evals/m2/torch_merge_sources.json`。文件随 Git 同步，缺失时从相同项目提交恢复对应路径。保留旧来源包和旧收据，无需安装 PyTorch。来源专项测试检查每个文件的长度与 SHA-256。
+
+先准备 F01 第四批的 chain.json、F09-B 第 6 节的 16 份 v9 JSON。独立对账另需 F07 留存的 moe 和 attnres 两组 first、baseline、history、rate 历史报告。执行步骤和结果摘要见 [F09-C 第 5 节](M2_F09_MERGE_REVIEW.md#5-复核入口)。这些 outputs 不随 Git 同步。

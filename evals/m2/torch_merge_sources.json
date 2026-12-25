@@ -1,0 +1,45 @@
+{
+  "collected_on": "2026-12-25",
+  "commit": "2b3ec34829036a65cd9d1398ea72a0167dc37470",
+  "files": [
+    {
+      "bytes": 3464,
+      "git_blob_sha1": "c23172f7aff0254e4f0f163fb2e6e355cbaec5f4",
+      "path": "LICENSE",
+      "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/LICENSE"
+    },
+    {
+      "bytes": 62749,
+      "git_blob_sha1": "381bc35f093d8ea3dd50ab20c72eedc3d1056a59",
+      "path": "aten/src/ATen/native/BinaryOps.cpp",
+      "sha256": "af867bc07d5fcd5f16cd0a7fcafd704e6b5095cd449bc31b9f4c897aa1a5ccf8",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/BinaryOps.cpp"
+    },
+    {
+      "bytes": 64592,
+      "git_blob_sha1": "08e87904c575418a3419229a4506ce72185a57b5",
+      "path": "aten/src/ATen/TensorIterator.cpp",
+      "sha256": "ec75b699e34e1dd6d4e4b282994bf75bdbaa35a83abac16fd6e50f7811eee5f2",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/TensorIterator.cpp"
+    },
+    {
+      "bytes": 173072,
+      "git_blob_sha1": "a6205b73d5e985bf9d8217344e4ad4879c656191",
+      "path": "aten/src/ATen/native/TensorShape.cpp",
+      "sha256": "3aef4069d68579ba5384f03a2023ff137f54781f38b0ed8fc8d5b7a2678e0f93",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/TensorShape.cpp"
+    },
+    {
+      "bytes": 631091,
+      "git_blob_sha1": "7ec0fefa69582b06496295be1b69c46e65d7bbdb",
+      "path": "aten/src/ATen/native/native_functions.yaml",
+      "sha256": "ae1a1589816320d622f1e77fd2ed8a1f826c214791858d2394a0e4ad3db0cdc7",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/native_functions.yaml"
+    }
+  ],
+  "license": "PyTorch repository LICENSE retained",
+  "purpose": "f09c_torch_merge_sources",
+  "tag_url": "https://api.github.com/repos/pytorch/pytorch/git/ref/tags/v2.14.0",
+  "version": "2.14.0"
+}

@@ -395,3 +395,9 @@
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/generate_kernels.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_dtypes.cuh
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_mma.h
+
+# F09-C PyTorch add, view and slice evidence. Reuse pinned LICENSE.
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/BinaryOps.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/TensorIterator.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/TensorShape.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/native_functions.yaml

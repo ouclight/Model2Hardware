@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-25 F09-C 已独立核对 16 组 v9 的 92 个 MoE 合并出口，见 `docs/M2_F09_MERGE_REVIEW.md`。限定普通 eager 单分片路径，合并后 BF16 [1, 7168] 有效载荷 14336 B，视图共享，既有读写不再叠加。正式结果 `outputs/m2f09/merge/verified/`。第 4 节 F09-C-D01～D05 待确认，尚未接入 v10。v9 存储字段仍未知，融合报告待人工审阅，M2 未关闭。
+
 - 2026-12-25 用户采纳 F09-B-D01～D05，显式 v9 见 `docs/M2_F09_ADDRESSING_REVIEW.md` 第 6 节。结果在 `outputs/m2f09/v9/`，独立汇总在 `outputs/m2f09/acceptance/acceptance.json`。仅 fused/baseline/report.html（4fdd5d1a）待人工审阅。v9 算子未支持数为 0，精度、额外驻留、访问及峰值仍未闭合。保留 partial/not_verified，M2 未关闭，v8 及预览不变。
 
 - 2026-12-25 F09-B 独立审计见 `docs/M2_F09_ADDRESSING_REVIEW.md`，结果在 `outputs/m2f09/addressing/verified/`。16 组 v8 已对账。该次审计先提出第 4 节 F09-B-D01～D05，后续 v9 接入见上条。生产端四组槽位与消费端 KDA 第 0 列分开，MLA 每行一次逻辑地址，勿重收 length、插入或六组重复访问。v8 的 25 个占位保持 unsupported，M2 未关闭。
