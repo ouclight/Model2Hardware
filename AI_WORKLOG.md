@@ -6338,3 +6338,29 @@ Q/KV 共用 4224 B，门独立输出。q_nope、q_shared 每头跨度 384 B，�
 
 q_absorb 独立输出 98304 B，v_expand 按头写入预分配的 24576 B，与 flatten 共用。pv 的写入包含额外 192 B LSE，不能计入 v_expand 读取。24 层已有读写 606928896 / 2949120 B，不再叠加。未执行 GPU 推理，不从库请求类型推断实际累加精度或峰值。M2 保持开放。
 ---
+
+### 2026-12-25 | F09-I 显式 v16 MLA 双 BMM 输出接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F09-I-D01～D05。两案继承 v15，核对 24 层权重与步长、直接写入目标及已有读写后，补齐 48 个 BMM 输出、24 个 flatten 视图与 48 个有效容量字段。
+
+#### 改动的文件
+
+新增 mla_bmm_storage.py、两份 mla_bmm 配置、audit_f09_mla_bmm_product.py 和 test_f09_mla_bmm_product.py。更新 runtime_profile.py、scenarios.py、kimi3.py、交付及浏览器核验、F09-I 与 M2 规格和 AGENTS.md。
+
+#### 当前状态
+
+公式 m2-resource-28-mla-bmm。产物在 outputs/m2f09/v16/ 和 outputs/m2f09/mla-bmm/acceptance/。本批仅融合基准 report.html（d81b0425）待人工审阅，见 F09-I 第 5 节。
+
+#### 验收情况
+
+16 个场景全字段对账，1574704 行指标保持不变。25 组历史配置兼容，重复生成、往返及六份报告双浏览器核验通过。分组全量 2362 项通过，Ruff、mypy、311 份来源和 695/695 元数据检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+v_expand 仅取 latent O，与 flatten 共享预分配目标，不读取 LSE。F03/F07 不重复计费。收缩输出存储、计算、累加精度未知分别为 278、1324、1462。未运行 GPU 推理，保留 partial 和 not_verified。M2 仍开放。
+---

@@ -44,6 +44,7 @@ from model2hardware.runtime_profile import (
     FFNProfile,
     KDAProjectionProfile,
     MergeProfile,
+    MLABMMProfile,
     MLALinearProfile,
     ProjectionProfile,
     RuntimeBaseline,
@@ -310,6 +311,10 @@ def _make_kimi3_decode_scenario(
                     from model2hardware.mla_linear_storage import mla_linear_evidence
 
                     scenario.evidence.append(mla_linear_evidence(sources_root, activation))
+                if isinstance(activation, MLABMMProfile):
+                    from model2hardware.mla_bmm_storage import mla_bmm_evidence
+
+                    scenario.evidence.append(mla_bmm_evidence(sources_root, activation))
 
     return scenario
 

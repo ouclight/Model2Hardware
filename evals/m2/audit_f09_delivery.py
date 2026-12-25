@@ -1,4 +1,4 @@
-"""Verify v9 through v15 product, legacy, export and offline browser receipts together."""
+"""Verify v9 through v16 product, legacy, export and offline browser receipts together."""
 
 import argparse
 import gzip
@@ -26,18 +26,20 @@ def legacy(root, version="v9"):
     old = root / "integration"
     new = root / version / "compatibility"
     names = ["default", "c5", "v2", "v3", "v4", "v5", "v6", *MODES, "v8_fused", "v8_materialized"]
-    if version in ("v10", "v11", "v12", "v13", "v14", "v15"):
+    if version in ("v10", "v11", "v12", "v13", "v14", "v15", "v16"):
         names.extend(["v9_fused", "v9_materialized"])
-    if version in ("v11", "v12", "v13", "v14", "v15"):
+    if version in ("v11", "v12", "v13", "v14", "v15", "v16"):
         names.extend(["v10_fused", "v10_materialized"])
-    if version in ("v12", "v13", "v14", "v15"):
+    if version in ("v12", "v13", "v14", "v15", "v16"):
         names.extend(["v11_fused", "v11_materialized"])
-    if version in ("v13", "v14", "v15"):
+    if version in ("v13", "v14", "v15", "v16"):
         names.extend(["v12_fused", "v12_materialized"])
-    if version in ("v14", "v15"):
+    if version in ("v14", "v15", "v16"):
         names.extend(["v13_fused", "v13_materialized"])
-    if version == "v15":
+    if version in ("v15", "v16"):
         names.extend(["v14_fused", "v14_materialized"])
+    if version == "v16":
+        names.extend(["v15_fused", "v15_materialized"])
     for name in names:
         prior = old / "compatibility"
         case = name
@@ -47,7 +49,7 @@ def legacy(root, version="v9"):
         if name.startswith("v9_"):
             prior = root / "v9" / name[3:]
             case = "baseline"
-        if name.startswith(("v10_", "v11_", "v12_", "v13_", "v14_")):
+        if name.startswith(("v10_", "v11_", "v12_", "v13_", "v14_", "v15_")):
             prior = root / name[:3] / name[4:]
             case = "baseline"
         for a, b in [
@@ -62,7 +64,7 @@ def legacy(root, version="v9"):
 def details(path, version="v9"):
     ui = read(path)
     n = sum(len(value) for key, value in ui.items() if key.endswith("_boundary_checks"))
-    if version in ("v10", "v11", "v12", "v13", "v14", "v15"):
+    if version in ("v10", "v11", "v12", "v13", "v14", "v15", "v16"):
         expected = []
         for i in ("001", "011", "092"):
             key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.merge.out"
@@ -72,7 +74,7 @@ def details(path, version="v9"):
                     ("storage", key + ".storage", ["14336 B", "F-C-MERGE-1"]),
                 ]
             )
-        if version in ("v11", "v12", "v13", "v14", "v15"):
+        if version in ("v11", "v12", "v13", "v14", "v15", "v16"):
             for i in ("001", "011", "092"):
                 for branch in ("shared.down_proj", "routed_up_proj"):
                     key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.{branch}.out"
@@ -82,7 +84,7 @@ def details(path, version="v9"):
                             ("storage", key + ".storage", ["14336 B", "F-C-MOE-PROJ-1"]),
                         ]
                     )
-        if version in ("v12", "v13", "v14", "v15"):
+        if version in ("v12", "v13", "v14", "v15", "v16"):
             aliases = []
             for i in ("000", "001", "092"):
                 prefix = f"kimi3.decode.baseline.decode.layer.{i}.ffn."
@@ -106,7 +108,7 @@ def details(path, version="v9"):
                     ]
                 )
             require(ui["ffn_alias_navigation"] == aliases, "FFN navigation")
-        if version in ("v13", "v14", "v15"):
+        if version in ("v13", "v14", "v15", "v16"):
             navigation = []
             for i in ("000", "046", "090"):
                 base = f"kimi3.decode.baseline.decode.layer.{i}.attention."
@@ -143,7 +145,7 @@ def details(path, version="v9"):
                     ]
                 )
             require(ui["kda_projection_navigation"] == navigation, "KDA projection navigation")
-        if version in ("v14", "v15"):
+        if version in ("v14", "v15", "v16"):
             paths = []
             for i in ("001", "011", "092"):
                 base = f"kimi3.decode.baseline.decode.layer.{i}.ffn.selected_experts."
@@ -162,7 +164,7 @@ def details(path, version="v9"):
                     )
                 expected.append(("storage", sid, ["196608 B", "F-C-EXPERT-PROJ-1", "总峰值未知"]))
             require(ui["expert_workspace_navigation"] == paths, "expert navigation")
-        if version == "v15":
+        if version in ("v15", "v16"):
             paths = []
             for i in ("003", "091", "092"):
                 base = f"kimi3.decode.baseline.decode.layer.{i}.attention."
@@ -203,6 +205,29 @@ def details(path, version="v9"):
                 ]:
                     expected.append(("storage", sid, [f"{size} B", "F-C-MLA-LINEAR-1"]))
             require(ui["mla_linear_navigation"] == paths, "MLA linear navigation")
+        if version == "v16":
+            paths = []
+            for i in ("003", "091", "092"):
+                base = f"kimi3.decode.baseline.decode.layer.{i}.attention."
+                qid = base + "q_absorb.out"
+                vid = base + "v_expand.out"
+                flat = base + "flatten.out"
+                sid = vid + ".storage"
+                expected.extend(
+                    [
+                        (
+                            "tensor",
+                            qid,
+                            ["调用 [96,1,512]", "输入头跨度 384 B", "输出头跨度 1024 B"],
+                        ),
+                        ("tensor", vid, ["调用 [96,1,128]", "不读 LSE", "预分配 attn_out"]),
+                        ("tensor", flat, ["共享", "24576 B"]),
+                        ("storage", qid + ".storage", ["98304 B", "F-C-MLA-BMM-1"]),
+                        ("storage", sid, ["24576 B", "F-C-MLA-BMM-1"]),
+                    ]
+                )
+                paths.append([vid, sid, flat])
+            require(ui["mla_bmm_navigation"] == paths, "MLA BMM navigation")
         require(
             [(r["kind"], r["id"], r["checked_text"]) for r in ui["f09_boundary_checks"]]
             == expected,
@@ -210,9 +235,16 @@ def details(path, version="v9"):
         )
     require(
         n
-        == {"v9": 88, "v10": 94, "v11": 106, "v12": 121, "v13": 154, "v14": 163, "v15": 196}[
-            version
-        ]
+        == {
+            "v9": 88,
+            "v10": 94,
+            "v11": 106,
+            "v12": 121,
+            "v13": 154,
+            "v14": 163,
+            "v15": 196,
+            "v16": 211,
+        }[version]
         and ui["visual_acceptance"] == "requires_human_review",
         "interaction",
     )
@@ -247,6 +279,7 @@ def audit(root, version="v9"):
             "v13": "remaining/acceptance",
             "v14": "expert-workspace/acceptance",
             "v15": "mla-linear/acceptance",
+            "v16": "mla-bmm/acceptance",
         }[version]
     )
     rows = 0
@@ -270,6 +303,7 @@ def audit(root, version="v9"):
                     "v13": 276,
                     "v14": 184,
                     "v15": 120,
+                    "v16": 48,
                 }[version]
                 and record["unsupported"] == 0
                 and record["sha256"] == digest(base / case / JSON)
@@ -324,7 +358,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument(
-        "--version", choices=("v9", "v10", "v11", "v12", "v13", "v14", "v15"), default="v9"
+        "--version", choices=("v9", "v10", "v11", "v12", "v13", "v14", "v15", "v16"), default="v9"
     )
     args = parser.parse_args()
     print(json.dumps(audit(args.root, args.version), sort_keys=True, indent=2))

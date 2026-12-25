@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    mla_linear = version == "m2-resource-27-mla-linear"
+    mla_bmm = version == "m2-resource-28-mla-bmm"
+    mla_linear = mla_bmm or version == "m2-resource-27-mla-linear"
     expert_workspace = mla_linear or version == "m2-resource-26-expert-workspace"
     kda_projection = expert_workspace or version == "m2-resource-25-kda-projection-storage"
     ffn_storage = kda_projection or version == "m2-resource-24-ffn-storage"
@@ -743,6 +744,38 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         detail.get_by_role("button", name=target, exact=True).click()
                         ready(target)
                     result["mla_linear_navigation"].append([first, sid, second])
+        if mla_bmm:
+            result["mla_bmm_navigation"] = []
+            for i in ("003", "091", "092"):
+                base = f"{phase}.layer.{i}.attention."
+                qid = base + "q_absorb.out"
+                vid = base + "v_expand.out"
+                flat = base + "flatten.out"
+                sid = vid + ".storage"
+                samples.extend(
+                    [
+                        (
+                            "tensor",
+                            qid,
+                            ["调用 [96,1,512]", "输入头跨度 384 B", "输出头跨度 1024 B"],
+                        ),
+                        ("tensor", vid, ["调用 [96,1,128]", "不读 LSE", "预分配 attn_out"]),
+                        ("tensor", flat, ["共享", "24576 B"]),
+                        ("storage", qid + ".storage", ["98304 B", "F-C-MLA-BMM-1"]),
+                        ("storage", sid, ["24576 B", "F-C-MLA-BMM-1"]),
+                    ]
+                )
+                mla_shapes[qid] = ([96, 512], qid + ".storage")
+                mla_shapes[vid] = ([96, 128], sid)
+                mla_shapes[flat] = ([1, 12288], sid)
+                assert inspect("tensor", vid)["storage_id"] == sid
+                for target in (sid, flat, sid, vid):
+                    detail.locator("details").evaluate_all(
+                        "nodes => nodes.forEach(n => n.open = true)"
+                    )
+                    detail.get_by_role("button", name=target, exact=True).click()
+                    ready(target)
+                result["mla_bmm_navigation"].append([vid, sid, flat])
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:

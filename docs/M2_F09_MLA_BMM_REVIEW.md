@@ -1,6 +1,6 @@
 # M2-F09-I · KIMI 3 Decode 的 MLA 批量矩阵乘输出
 
-2026-12-25，显式 v15 基线 `76b9760`。**24 层的 48 个批量矩阵乘（BMM）输出与 24 个 flatten 视图可在下述条件下记录 BF16 存储。** 两次 BMM 的访问均已由 F03 计入。第 4 节为待确认的 v16 接入建议。此次只做独立核验，未修改产品或生成新报告页面。
+2026-12-25，显式 v15 基线 `76b9760`。**24 层的 48 个批量矩阵乘（BMM）输出与 24 个 flatten 视图可在下述条件下记录 BF16 存储。** 两次 BMM 的访问均已由 F03 计入。第 4 节已整组采纳，显式 v16 的实施和人工审阅入口见第 5 节。
 
 ## 1. 固定证据和适用范围
 
@@ -76,7 +76,7 @@ layouts.csv 中的 m、n、k 与 lda、ldb、ldc 是 ATen 交换左右操作数�
 | layouts.csv | `f714b39e8d2bba4f8c2e24c75e0734497ba5776de819c022323c897a6106539e` |
 | summary.json | `a9b91c17f5de4cba0544afbb5cfc7c08d74c75d405a60d99b8a2d23f91a81624` |
 
-## 4. v16 接入建议（待确认）
+## 4. v16 接入决策（已采纳）
 
 | 决策 | 建议 |
 |---|---|
@@ -85,3 +85,60 @@ layouts.csv 中的 m、n、k 与 lda、ldb、ldc 是 ATen 交换左右操作数�
 | F09-I-D03 | 同步为 24 个 flatten 视图记录 BF16 和 [1,12288]。与 v_expand 共享同一目标，不新增存储、流量或驻留。不提前修改 pv、q_concat 或注意力内部节点 |
 | F09-I-D04 | 维持 F03/F07 原费用、全部指标状态、partial 和 not_verified。预计收缩输出存储类型未知由 326 降至 278，计算与累加未知仍为 1324、1462。没有 Profiling 或完整峰值结论 |
 | F09-I-D05 | 16 组新配置全字段对账，25 组旧配置兼容。覆盖权重偏移、输入跨度、LSE 排除、预分配写入及 flatten 双向导航。验证重复生成、往返和双浏览器下载。融合基准单独图审 |
+
+## 5. v16 产品接入与验收
+
+两案分别继承 v15，显式增加 `mla_bmm_case=k3_cold_mla_bmm_bf16_v1`，公式版本为 `m2-resource-28-mla-bmm`。默认计划、schema、CLI 和 UI 保持兼容。
+
+`mla_bmm_storage.py` 复用上游 MLA、PyTorch 固定来源和 F03 冷加载视图校验，另校验查询拼接及 Triton MLA 两份源码的摘要。逐层核对权重头部、视图、生产消费关系、已有费用与存储归属。全部检查通过后才更新 72 个 Tensor 和 48 个原有容量字段，容量公式为 `F-C-MLA-BMM-1`。证据显示调用形状和按头跨度，stored_shape 只记录有效形状。没有新增存储或重复计费。
+
+### 5.1 复现
+
+在仓库根目录选择新目录。物化案使用配置名中的 materialized 替换 fused，并指定另一输出目录。
+
+```bash
+set -e
+D=outputs/m2f09/example-mla-bmm
+.venv/bin/python -m model2hardware build-kimi3 \
+  --runtime-profile evals/m2/kimi3_runtime_mla_bmm_fused.json \
+  --history-tokens 4096 --target-tokens-per-second 20 \
+  --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+.venv/bin/python scripts/export_m3.py "$D/kimi3_decode.json" --output-dir "$D/report"
+.venv/bin/python -m pytest -q tests/test_f09_mla_bmm{,_product}.py
+```
+
+完整矩阵沿用 [F09-G 第 6.1 节](M2_F09_EXPERT_WORKSPACE_REVIEW.md#61-复现)。输入为第 3 节正式清单和 v15 原始分析，配置前缀为 mla_bmm，产品输出根为 v16。兼容组增加 v15_fused 和 v15_materialized，使用原 mla_linear 配置。导出、浏览器和交付收据置于 mla-bmm/acceptance。备齐文件后执行以下核验。
+
+```bash
+set -e
+D=outputs/m2f09
+mkdir -p "$D/v16/audit"
+for mode in fused materialized; do
+  for name in baseline first history rate s5758 s5759 s5760 s5761; do
+    .venv/bin/python evals/m2/audit_f09_mla_bmm_product.py "$D" "$mode" "$name" \
+      > "$D/v16/audit/$mode-$name.json"
+  done
+done
+.venv/bin/python evals/m2/audit_f09_delivery.py "$D" --version v16 \
+  > "$D/mla-bmm/acceptance/acceptance.json"
+```
+
+### 5.2 数据核验
+
+16 个场景逐字段比对第 3 节独立清单和 v15，合计 1574704 行指标保持原值和状态。CSV 仅分析计划和根节点来源变化。每案保留 17033 条存储记录及相同的 327 个未引用 ID。1738 个收缩输出中，存储类型未知从 326 降至 278，计算、累加精度未知仍为 1324、1462。保留 partial 和 not_verified。未运行 GPU 推理，实际后端与完整峰值仍未知。
+
+| 融合基准文件 | SHA-256 |
+|---|---|
+| analysis.json | `8298dd8639cfe2fc8d25834427937479e332db79e86a3a2ec50e05d49a207752` |
+| nodes.csv | `88e0d8ce8dcbd71f3e1a797ee768e478d2db2110bf38f702b39785ee19822f90` |
+| report.html | `d81b042514ba56f2f53285563b9d950affca9522bee84c314ea8bc0320dd593c` |
+
+25 组旧配置的场景、JSON 和 CSV 与原件逐字节相同。两案基准重复生成、往返和重复导出一致。六份离线报告通过 Chromium 和 Firefox 功能与下载测试，两案基准在每种浏览器各核对 211 个详情样例，包括第 3、91、92 层的共享存储双向导航。汇总收据见 `outputs/m2f09/mla-bmm/acceptance/acceptance.json`。
+
+### 5.3 待人工审阅
+
+只审阅 `outputs/m2f09/mla-bmm/acceptance/fused/baseline/report.html`，历史长度 4096，单请求目标 20 token/s。旧报告的审阅状态独立保留。
+
+1. 在记录检索中选择 Tensor，输入 `kimi3.decode.baseline.decode.layer.092.attention.q_absorb.out`。核对 BF16、存储形状 [96,512]、容量 98304 B，输入和输出头跨度分别为 384 B 和 1024 B。
+2. 查看同层 v_expand.out，核对 [96,128]、预分配目标、不读 LSE。通过关联存储跳转 flatten.out，再反向跳回。两者共享 24576 B，flatten 的有效形状为 [1,12288]。
+3. 对照第 3、91 层，核对以上约束相同。确认 pv 的 98496 B 写入包含独立的 192 B LSE，v_expand 读取 12681216 B，计算和累加精度仍显示未知。
