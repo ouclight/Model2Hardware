@@ -57,6 +57,7 @@ from model2hardware.runtime_profile import (
     KDA_INTEGRATION_SCOPE,
     KDA_PROJECTION_SPEC,
     MERGE_SPEC,
+    MLA_LINEAR_SPEC,
     MLA_SPEC,
     PROJECTION_SPEC,
     SEMANTICS_SPEC,
@@ -67,6 +68,7 @@ from model2hardware.runtime_profile import (
     FFNProfile,
     KDAProjectionProfile,
     MergeProfile,
+    MLALinearProfile,
     ProjectionProfile,
     RuntimeBaseline,
     load_runtime_baseline,
@@ -447,6 +449,7 @@ def _build_kimi3_decode(
                 PROJECTION_SPEC,
                 FFN_SPEC,
                 EXPERT_WORKSPACE_SPEC,
+                MLA_LINEAR_SPEC,
                 KDA_PROJECTION_SPEC,
             )
         )
@@ -671,8 +674,27 @@ def _build_kimi3_decode(
                 if isinstance(runtime_profile.activation, ExpertWorkspaceProfile):
                     from model2hardware.expert_workspace import apply_expert_workspace
 
-                    apply_expert_workspace(ir, analysis, phase, scenario.evidence[-1])
+                    apply_expert_workspace(
+                        ir,
+                        analysis,
+                        phase,
+                        next(e for e in scenario.evidence if e.reference == EXPERT_WORKSPACE_SPEC),
+                    )
                     analysis.formula_version = "m2-resource-26-expert-workspace"
+                if isinstance(runtime_profile.activation, MLALinearProfile):
+                    from model2hardware.mla_linear_storage import apply_mla_linear
+
+                    proof = next(e for e in scenario.evidence if e.reference == MLA_LINEAR_SPEC)
+                    apply_mla_linear(
+                        ir,
+                        analysis,
+                        phase,
+                        proof,
+                        config,
+                        sources.checkpoint,
+                        runtime_profile.activation.mode,
+                    )
+                    analysis.formula_version = "m2-resource-27-mla-linear"
         else:
             apply_merge_storage(ir, analysis, phase, merge)
             analysis.formula_version = "m2-resource-22-merge-storage"

@@ -348,7 +348,34 @@ EXPERT_WORKSPACE_PROFILES = {
         ),
     )
 }
+MLA_LINEAR_SPEC = "docs/M2_F09_MLA_LINEAR_REVIEW.md"
+MLA_LINEAR_CASE = "k3_split_mla_bf16_v1"
+
+
+@dataclass(frozen=True)
+class MLALinearProfile(ExpertWorkspaceProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.mla_linear_{self.mode}.v15"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.mla_linear_{self.mode}_v15"
+
+
+MLA_LINEAR_PROFILES = {
+    p.profile_id: p
+    for p in (
+        MLALinearProfile(
+            "fused", "5f560816b0ba15b5032d29dd892eb19561fb2df8cb8d92f1cef363a78876e8fd"
+        ),
+        MLALinearProfile(
+            "materialized", "6480c29e19301166d8177da1e12479055f99553f03fddfb43a615a76f89e280a"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **MLA_LINEAR_PROFILES,
     **EXPERT_WORKSPACE_PROFILES,
     **KDA_PROJECTION_PROFILES,
     **FFN_PROFILES,
@@ -382,6 +409,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["kda_projection_case"] = KDA_PROJECTION_CASE
         if isinstance(activation, ExpertWorkspaceProfile):
             expected["expert_workspace_case"] = EXPERT_WORKSPACE_CASE
+        if isinstance(activation, MLALinearProfile):
+            expected["mla_linear_case"] = MLA_LINEAR_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:

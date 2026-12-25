@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    expert_workspace = version == "m2-resource-26-expert-workspace"
+    mla_linear = version == "m2-resource-27-mla-linear"
+    expert_workspace = mla_linear or version == "m2-resource-26-expert-workspace"
     kda_projection = expert_workspace or version == "m2-resource-25-kda-projection-storage"
     ffn_storage = kda_projection or version == "m2-resource-24-ffn-storage"
     projection_storage = ffn_storage or version == "m2-resource-23-moe-projection-storage"
@@ -694,6 +695,54 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     detail.get_by_role("button", name=target, exact=True).click()
                     ready(target)
                 result["expert_workspace_navigation"].append([gate, sid, up])
+        mla_shapes = {}
+        if mla_linear:
+            result["mla_linear_navigation"] = []
+            for i in ("003", "091", "092"):
+                base = f"{phase}.layer.{i}.attention."
+                qkv = base + "fused_qkv_a_proj.out.storage"
+                q = base + "q_b_proj.out.storage"
+                for role, rows, width, start, stride in [
+                    ("q_a_proj", 1, 1536, 0, 4224),
+                    ("kv_a_proj", 1, 576, 3072, 4224),
+                    ("kv_latent", 1, 512, 3072, 4224),
+                    ("kv_shared", 1, 64, 4096, 4224),
+                    ("q_heads", 96, 192, 0, 384),
+                    ("q_nope", 96, 128, 0, 384),
+                    ("q_shared", 96, 64, 256, 384),
+                ]:
+                    tid = base + role + ".out"
+                    mla_shapes[tid] = ([rows, width], qkv if rows == 1 else q)
+                    last = start + (rows - 1) * stride
+                    samples.append(
+                        (
+                            "tensor",
+                            tid,
+                            [
+                                f"行跨度 {stride} B",
+                                f"首行 [{start}, {start + width * 2}) B",
+                                f"末行 [{last}, {last + width * 2}) B",
+                            ],
+                        )
+                    )
+                for sid, size in [
+                    (qkv, 4224),
+                    (q, 36864),
+                    (base + "g_proj.out.storage", 24576),
+                    (base + "o_proj.out.storage", 14336),
+                ]:
+                    samples.append(("storage", sid, [f"{size} B", "F-C-MLA-LINEAR-1"]))
+                for src, sid, peer in [("q_a_proj", qkv, "kv_shared"), ("q_nope", q, "q_shared")]:
+                    first = base + src + ".out"
+                    second = base + peer + ".out"
+                    assert inspect("tensor", first)["storage_id"] == sid
+                    for target in (sid, second, sid, first):
+                        detail.locator("details").evaluate_all(
+                            "nodes => nodes.forEach(n => n.open = true)"
+                        )
+                        detail.get_by_role("button", name=target, exact=True).click()
+                        ready(target)
+                    result["mla_linear_navigation"].append([first, sid, second])
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -744,6 +793,10 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 assert shown["accumulation_dtype"]["value"] == "FP32"
                 assert list(map(int, shown["stored_shape"]["value"])) == [16, 3072]
                 assert shown["storage_id"] == key.rsplit(".", 2)[0] + ".gate_up_proj.out.storage"
+            elif kind == "tensor" and key in mla_shapes:
+                shape, sid = mla_shapes[key]
+                assert list(map(int, shown["stored_shape"]["value"])) == shape
+                assert shown["storage_id"] == sid and shown["storage_dtype"]["value"] == "BF16"
             elif kind == "tensor" and family == "f09":
                 assert shown["storage_dtype"]["value"] == "BF16"
                 width = projection_widths.get(key, 7168)
