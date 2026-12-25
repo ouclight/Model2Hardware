@@ -1,4 +1,4 @@
-"""Verify v9 product, legacy, export and offline browser receipts together."""
+"""Verify v9 or v10 product, legacy, export and offline browser receipts together."""
 
 import argparse
 import json
@@ -12,15 +12,20 @@ JSON = "kimi3_decode.json"
 CSV = "kimi3_decode.nodes.csv"
 
 
-def legacy(root):
+def legacy(root, version="v9"):
     old = root / "integration"
-    new = root / "v9/compatibility"
+    new = root / version / "compatibility"
     names = ["default", "c5", "v2", "v3", "v4", "v5", "v6", *MODES, "v8_fused", "v8_materialized"]
+    if version == "v10":
+        names.extend(["v9_fused", "v9_materialized"])
     for name in names:
         prior = old / "compatibility"
         case = name
         if name.startswith("v8_"):
             prior = old / name[3:]
+            case = "baseline"
+        if name.startswith("v9_"):
+            prior = root / "v9" / name[3:]
             case = "baseline"
         for a, b in [
             (f"scenario-{name}.json", f"scenario-{case}.json"),
@@ -31,10 +36,29 @@ def legacy(root):
     return names
 
 
-def details(path):
+def details(path, version="v9"):
     ui = read(path)
     n = sum(len(value) for key, value in ui.items() if key.endswith("_boundary_checks"))
-    require(n == 88 and ui["visual_acceptance"] == "requires_human_review", "interaction")
+    if version == "v10":
+        expected = []
+        for i in ("001", "011", "092"):
+            key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.merge.out"
+            expected.extend(
+                [
+                    ("tensor", key, ["BF16", "单份有效载荷", "view"]),
+                    ("storage", key + ".storage", ["14336 B", "F-C-MERGE-1"]),
+                ]
+            )
+        require(
+            [(r["kind"], r["id"], r["checked_text"]) for r in ui["f09_boundary_checks"]]
+            == expected,
+            "merge details",
+        )
+    require(
+        n == (94 if version == "v10" else 88)
+        and ui["visual_acceptance"] == "requires_human_review",
+        "interaction",
+    )
     for group, suffix, terms in [
         ("f08", "metadata.addressing", {"active_slot_mapping", "16 count", "F-C-SLOT-1"}),
         ("f08", "layer.003.attention.cache_read", {"paged_kv_read", "24582 count", "F-C-PAGE-1"}),
@@ -54,9 +78,9 @@ def details(path):
     return n
 
 
-def audit(root):
-    product = root / "v9"
-    bundle = root / "acceptance"
+def audit(root, version="v9"):
+    product = root / version
+    bundle = root / ("merge/acceptance" if version == "v10" else "acceptance")
     rows = 0
     reports = {}
     for mode in MODES:
@@ -69,7 +93,7 @@ def audit(root):
                 record["name"] == case
                 and record["mode"] == mode
                 and record["nodes"] == 18392
-                and record["changed"] == 177
+                and record["changed"] == (92 if version == "v10" else 177)
                 and record["unsupported"] == 0
                 and record["sha256"] == digest(base / case / JSON)
                 and record["csv_sha256"] == digest(base / case / CSV),
@@ -96,7 +120,7 @@ def audit(root):
                 checks = {"version": browser_checks(out / "browser", case, browser, hashes)}
                 if case == "baseline":
                     checks["details"] = details(
-                        out / "browser" / f"interaction-baseline-{browser}.json"
+                        out / "browser" / f"interaction-baseline-{browser}.json", version
                     )
                 browsers[browser] = checks
             reports[mode][case] = dict(files=hashes, browsers=browsers)
@@ -112,7 +136,7 @@ def audit(root):
     )
     return dict(
         reports=reports,
-        legacy=legacy(root),
+        legacy=legacy(root, version),
         metric_rows=rows,
         visual_acceptance="requires_human_review",
         review_sha256=reports["fused"]["baseline"]["files"]["report.html"],
@@ -122,4 +146,6 @@ def audit(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    print(json.dumps(audit(parser.parse_args().root), sort_keys=True, indent=2))
+    parser.add_argument("--version", choices=("v9", "v10"), default="v9")
+    args = parser.parse_args()
+    print(json.dumps(audit(args.root, args.version), sort_keys=True, indent=2))

@@ -6026,3 +6026,29 @@ v9 的 16195 个叶已表征，51 个祖先的 MAC 与 FLOPs 由小计转为已�
 
 只核验存储类型和有效载荷。计算、累加、全图峰值及完整访问仍未闭合。未修改 v9 字段、产品、UI 或预览，未执行 GPU 推理。F09-B 融合基准仍待人工审阅，M2 保留 partial/not_verified。
 ---
+
+### 2026-12-25 | F09-C 条件合并存储接入与离线核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户采纳 F09-C-D01～D05。显式 v10 两案沿用 v9 条件，核对固定源码、F01 每层 13 个生产位置、投影到合并的图边、prefix 块重置、别名及既有费用。全部通过后只为 92 个合并结果填 BF16、二维存储形状与单份 14336 B 激活有效容量。
+
+#### 改动的文件
+
+新增 merge_storage.py、两份 kimi3_runtime_merge 配置、test_f09_merge_product.py 和 audit_f09_merge_product.py。更新 runtime_profile.py、scenarios.py、kimi3.py、conv_proof.py、kda_access.py、audit_f09_delivery.py、browser_interaction.py、F09-C 文档、M2 清单与 AGENTS.md。
+
+#### 当前状态
+
+公式 m2-resource-22-merge-storage，产物在 outputs/m2f09/v10/。独立验收汇总在 outputs/m2f09/merge/acceptance/acceptance.json。仅本批 fused/baseline/report.html 待人工审阅，SHA-256 为 6e7bc47f6cae49088a67666e3ab9954af5bd716793c880596e94ed4399937e72。
+
+#### 验收情况
+
+首次串行预检发现旧卷积测试替身不接受新增关键字，已将额外参数限制在 v10，旧版保留原调用。修复后按文件分组跑完 2118 项测试，全部通过。Ruff、mypy、695/695 元数据、311 份来源校验通过。16 组全字段核验、1574704 行指标、13 组旧版兼容、基准重复导出和 JSON 往返通过。六份报告通过双浏览器离线技术检查，每个基准每种浏览器 16 项交互和 94 个详情样例。验收汇总复跑一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+逻辑形状仍为 [1, 1, 7168]，存储形状为 [1, 7168]。视图不额外分配，消费已计入后继 AttnRes，常驻与逻辑读写不变。计算、累加、完整访问与全图峰值未闭合，保留 partial/not_verified。后续按收缩类型核对剩余精度缺口，优先检查合并前两路投影。v9 图审独立保留，不关闭 M2。
+---

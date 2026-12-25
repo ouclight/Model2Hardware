@@ -89,7 +89,12 @@ def kda_access_regions(
 
         if RUNTIME_CONV not in files:
             raise ValueError("missing convolution source")
-        verify_producers(ir, phases[0], config, checkpoint)
+        from model2hardware.runtime_profile import MergeProfile
+
+        if isinstance(profile.activation, MergeProfile):
+            verify_producers(ir, phases[0], config, checkpoint, merge=True)
+        else:
+            verify_producers(ir, phases[0], config, checkpoint)
     tensors = {t.id: t for t in ir.tensors}
     storages = {s.id: s for s in ir.storages}
     regions = []

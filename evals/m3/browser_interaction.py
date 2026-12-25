@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    address = version == "m2-resource-21-active-addresses"
+    merge_storage = version == "m2-resource-22-merge-storage"
+    address = merge_storage or version == "m2-resource-21-active-addresses"
     if artifact["purpose"] != "synthetic_contract_test":
         if address:
             assert all(n["support"] == "represented" for n in nodes)
@@ -572,6 +573,17 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         ),
                     ]
                 )
+        merge_start = len(samples)
+        if merge_storage:
+            result["f09_boundary_checks"] = []
+            for layer in ("001", "011", "092"):
+                tid = phase + ".layer." + layer + ".ffn.merge.out"
+                samples.extend(
+                    [
+                        ("tensor", tid, ["BF16", "单份有效载荷", "view"]),
+                        ("storage", tid + ".storage", ["14336 B", "F-C-MERGE-1"]),
+                    ]
+                )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -582,6 +594,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 family = "f07"
             if number >= counts_start:
                 family = "f08"
+            if number >= merge_start:
+                family = "f09"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")
@@ -609,6 +623,12 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         assert actual[name]["value"] == (None if value is None else str(value))
                         assert actual[name]["status"] == original["status"]
                         assert actual[name]["formula_ref"] == original["formula_ref"]
+            elif kind == "tensor" and family == "f09":
+                assert shown["storage_dtype"]["value"] == "BF16"
+                assert list(map(int, shown["stored_shape"]["value"])) == [1, 7168]
+                assert (
+                    shown["compute_dtype"]["value"] is shown["accumulation_dtype"]["value"] is None
+                )
             elif kind == "tensor":
                 assert shown["compute_dtype"]["value"] == "BF16"
                 assert shown["accumulation_dtype"]["value"] == (

@@ -221,7 +221,31 @@ ADDRESS_PROFILES = {
         ),
     )
 }
-ALL_ACTIVATIONS = {**ACTIVATION_PROFILES, **COUNTS_PROFILES, **ADDRESS_PROFILES}
+MERGE_SPEC = "docs/M2_F09_MERGE_REVIEW.md"
+MERGE_CASE = "k3_eager_bf16_merge_v1"
+
+
+@dataclass(frozen=True)
+class MergeProfile(AddressProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.merge_{self.mode}.v10"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.merge_{self.mode}_v10"
+
+
+MERGE_PROFILES = {
+    p.profile_id: p
+    for p in (
+        MergeProfile("fused", "4ec17833b606e3b3177c7d8aea0ddab7b7efc6fbd545930fda419efe682b4465"),
+        MergeProfile(
+            "materialized", "a1d091712fd0dcf2d00c7803bda0c4487a11e0b66207e87706658776f2aaeac2"
+        ),
+    )
+}
+ALL_ACTIVATIONS = {**ACTIVATION_PROFILES, **COUNTS_PROFILES, **ADDRESS_PROFILES, **MERGE_PROFILES}
 
 
 def _validate_settings(profile_id: str, settings: Any) -> None:
@@ -236,6 +260,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["operator_count_case"] = COUNTS_CASE
         if isinstance(activation, AddressProfile):
             expected["address_count_case"] = ADDRESS_CASE
+        if isinstance(activation, MergeProfile):
+            expected["merge_storage_case"] = MERGE_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:
