@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    kda_projection = version == "m2-resource-25-kda-projection-storage"
+    expert_workspace = version == "m2-resource-26-expert-workspace"
+    kda_projection = expert_workspace or version == "m2-resource-25-kda-projection-storage"
     ffn_storage = kda_projection or version == "m2-resource-24-ffn-storage"
     projection_storage = ffn_storage or version == "m2-resource-23-moe-projection-storage"
     merge_storage = projection_storage or version == "m2-resource-22-merge-storage"
@@ -664,6 +665,35 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         detail.get_by_role("button", name=target, exact=True).click()
                         ready(target)
                     result["kda_projection_navigation"].append([src_id, storage, peer_id])
+        if expert_workspace:
+            result["expert_workspace_navigation"] = []
+            for index in (1, 11, 92):
+                base = f"{phase}.layer.{index:03d}.ffn.selected_experts."
+                gate, up = base + "gate_proj.out", base + "up_proj.out"
+                sid = base + "gate_up_proj.out.storage"
+                for tid, offset in [(gate, 0), (up, 6144)]:
+                    samples.append(
+                        (
+                            "tensor",
+                            tid,
+                            [
+                                "非连续视图",
+                                "行跨度 12288 B",
+                                f"[{offset}, {offset + 6144}) B",
+                                f"[{offset + 184320}, {offset + 190464}) B",
+                                "复用前 114688 B",
+                            ],
+                        )
+                    )
+                samples.append(("storage", sid, ["196608 B", "F-C-EXPERT-PROJ-1", "总峰值未知"]))
+                assert inspect("tensor", gate)["storage_id"] == sid
+                for target in (sid, up, sid, gate):
+                    detail.locator("details").evaluate_all(
+                        "nodes => nodes.forEach(n => n.open = true)"
+                    )
+                    detail.get_by_role("button", name=target, exact=True).click()
+                    ready(target)
+                result["expert_workspace_navigation"].append([gate, sid, up])
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -703,6 +733,17 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         assert actual[name]["value"] == (None if value is None else str(value))
                         assert actual[name]["status"] == original["status"]
                         assert actual[name]["formula_ref"] == original["formula_ref"]
+            elif (
+                expert_workspace
+                and kind == "tensor"
+                and key.endswith(
+                    (".selected_experts.gate_proj.out", ".selected_experts.up_proj.out")
+                )
+            ):
+                assert shown["storage_dtype"]["value"] == shown["compute_dtype"]["value"] == "BF16"
+                assert shown["accumulation_dtype"]["value"] == "FP32"
+                assert list(map(int, shown["stored_shape"]["value"])) == [16, 3072]
+                assert shown["storage_id"] == key.rsplit(".", 2)[0] + ".gate_up_proj.out.storage"
             elif kind == "tensor" and family == "f09":
                 assert shown["storage_dtype"]["value"] == "BF16"
                 width = projection_widths.get(key, 7168)

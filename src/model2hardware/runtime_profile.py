@@ -322,7 +322,34 @@ KDA_PROJECTION_PROFILES = {
         ),
     )
 }
+EXPERT_WORKSPACE_SPEC = "docs/M2_F09_EXPERT_WORKSPACE_REVIEW.md"
+EXPERT_WORKSPACE_CASE = "k3_marlin_bf16_strided_v1"
+
+
+@dataclass(frozen=True)
+class ExpertWorkspaceProfile(KDAProjectionProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.expert_workspace_{self.mode}.v14"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.expert_workspace_{self.mode}_v14"
+
+
+EXPERT_WORKSPACE_PROFILES = {
+    p.profile_id: p
+    for p in (
+        ExpertWorkspaceProfile(
+            "fused", "95f1654a81545e4f963348dd28f1295dd5f5d3c2d4d6551593046f94c4ba74a5"
+        ),
+        ExpertWorkspaceProfile(
+            "materialized", "4917bb84f30289505a24ba5edf7969850a86fd7ade0b253035cb9ae50c0a4c25"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **EXPERT_WORKSPACE_PROFILES,
     **KDA_PROJECTION_PROFILES,
     **FFN_PROFILES,
     **ACTIVATION_PROFILES,
@@ -353,6 +380,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["ffn_storage_case"] = FFN_CASE
         if isinstance(activation, KDAProjectionProfile):
             expected["kda_projection_case"] = KDA_PROJECTION_CASE
+        if isinstance(activation, ExpertWorkspaceProfile):
+            expected["expert_workspace_case"] = EXPERT_WORKSPACE_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:

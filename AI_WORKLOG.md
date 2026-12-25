@@ -6234,3 +6234,29 @@ outputs/m2f09/ffn/verified/ 下的 outputs.csv 和 buffers.csv 分别记录 279 
 
 Gate/Up 行跨度 12288 B，各占每行 6144 B。SiTU 消费完后带权 Down 复用 workspace2 前 114688 B，不给加权前结果填存储。两块工作区合计请求 304 KiB，另有原生 FP32 归约临时量，不推断总峰值。未执行 GPU 推理，不关闭 M2。
 ---
+
+### 2026-12-25 | F09-G v14 专家 Gate/Up 共享存储接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F09-G-D01～D05。融合和物化两案显式启用 v14，在验证来源、使用时段、路由、别名和既有费用后，为 92 层共 184 个专家输出记录 BF16 行间交错视图。每层共享 196608 B，保留原有写入归属。
+
+#### 改动的文件
+
+新增 expert_workspace.py、两份运行配置、audit_f09_expert_workspace_product.py 和 test_f09_expert_workspace_product.py。更新 runtime_profile.py、scenarios.py、kimi3.py、交付与浏览器核验脚本、F09-G 和 M2 规格、AGENTS.md。
+
+#### 当前状态
+
+数据在 outputs/m2f09/v14/，交付核验在 outputs/m2f09/expert-workspace/acceptance/。融合基准报告 c43446f9 待人工审阅。存储类型未知降至 446 个，计算和累加未知仍为 1324 和 1462 个。M2 保持开放。
+
+#### 验收情况
+
+16 组共 1574704 行指标对账一致，21 组旧配置字节兼容，重复生成、往返和重复导出通过。六份报告双浏览器功能及下载通过，两案基准各 163 个详情检查。新增 15 项测试，全量 2280 项通过。Ruff、mypy、311 份基础来源及 695/695 元数据检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+combine 同时依赖 weighted 和 top-k 索引，后者只作控制。SiTU 读完之后带权 Down 复用前 114688 B，加权前 Down 存储仍未知。未执行 GPU 推理，单次请求 304 KiB 不用于推断全局峰值。下一步建议核验 MLA 的 120 个线性投影输出。
+---

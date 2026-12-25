@@ -40,6 +40,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_SPEC,
     AddressProfile,
     CountsProfile,
+    ExpertWorkspaceProfile,
     FFNProfile,
     KDAProjectionProfile,
     MergeProfile,
@@ -300,6 +301,10 @@ def _make_kimi3_decode_scenario(
                     from model2hardware.kda_projection_storage import kda_projection_evidence
 
                     scenario.evidence.append(kda_projection_evidence(activation))
+                if isinstance(activation, ExpertWorkspaceProfile):
+                    from model2hardware.expert_workspace import expert_workspace_evidence
+
+                    scenario.evidence.append(expert_workspace_evidence(sources_root, activation))
 
     return scenario
 

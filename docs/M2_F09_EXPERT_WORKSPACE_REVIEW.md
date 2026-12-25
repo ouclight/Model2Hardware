@@ -1,6 +1,6 @@
 # M2-F09-G · KIMI 3 Decode 选中专家投影与工作区复用
 
-2026-12-25，产品基线 `e752f39`，显式 v13。**建议下一版接入 92 层共 184 个 Gate/Up 输出的条件 BF16 存储，保留 92 个加权前 Down 输出的存储未知。** 本轮为独立源码与产物核验，未改动产品或生成新 HTML。决策见第 4 节。
+2026-12-25，用户整组采纳 F09-G-D01～D05。**显式 v14 已接入 92 层共 184 个 Gate/Up 输出的条件 BF16 存储，保留 92 个加权前 Down 输出的存储未知。** 第 1～5 节记录 v13（`e752f39`）上的独立核验，第 6 节记录产品接入与图审入口。
 
 ## 1. 适用条件与证据
 
@@ -48,9 +48,9 @@ SiTU 最后一次读取后，带权 Down 以 [16,3584] 覆盖 workspace2 前 114
 
 特别地，C 下 ops.cu 501–510 在本条件下另行申请 FP32 归约临时量。当前分块 M=8，令 L 为 sorted_token_ids 的分配长度，S 为 SM 数，N 为本次 GEMM 输出宽度（6144 或 3584），则单次申请为 8 × min(N × L, S × 4 × 8 × 256) B。系数 8 来自每元素 4 B 和该分块的双倍申请，max_thread_n=256 见 csrc/quantization/marlin/marlin.cuh 第 28 行。L 不能直接取有效槽数 16，S 未指定，保留数值未知。未推断跨调用的峰值或实际 HBM 流量。
 
-## 4. 建议确认的 v14 接入决策
+## 4. 已采纳的 v14 接入决策
 
-| 决策 | 建议 |
+| 决策 | 接入范围 |
 |---|---|
 | F09-G-D01 | 两案显式 v14 继承 v13，新增公式版本。固定核验 F01、Marlin、SiTU、工作区管理器、权重绑定及直接归约条件。条件缺失拒绝套用，历史版本不迁移 |
 | F09-G-D02 | 只补 184 个 Gate/Up 输出的条件 BF16 存储。逻辑形状保留 [1,1,16,3072]，stored_shape 为 [16,3072]。证据注明非连续视图、相对偏移 0 或 6144 B、跨度 12288 B 与 16 行。保留 BF16 计算和 FP32 累加 |
@@ -77,3 +77,60 @@ SiTU 最后一次读取后，带权 Down 以 [16,3584] 覆盖 workspace2 前 114
 | slices.csv | `60bea56a47fc510411bf0066e7bab3e72ce1b5ba336d8890dd9c0c4c00a46219` |
 | summary.json | `6129b2210575920973f5f922921b2b0e08c7601b38e83bc74b56ed90788d7ddc` |
 | windows.csv | `c3ed5296e47d2e3c1f24a16b6541730533868afb9d9a4009d19aca037b61d9ba` |
+
+## 6. v14 产品接入
+
+两案通过 `expert_workspace_case=k3_marlin_bf16_strided_v1` 显式启用，公式版本为 `m2-resource-26-expert-workspace`。沿用 v13 固定配置、F01 条件链、F05 权重绑定和 F08 格式核验。新增源码校验复用 mla_memory_sources、marlin_native_sources 和 expert_compute_sources 三份固定收据。未修改 schema、CLI、UI 或历史配置。
+
+`expert_workspace.py` 先检查全部层的路由、消费关系、形状、状态、费用及使用时段，再替换存储引用。combine 依赖 top-k 索引恢复请求顺序，算术归约只使用 weighted。每层以 `gate_up_proj.out.storage` 替换 Gate 和 Up 两个占位，容量公式为 `F-C-EXPERT-PROJ-1`。stored_shape 描述有效元素，实际行跨度见 Tensor 证据。带权 Down 复用的字节不形成第三个同时可用的别名。
+
+### 6.1 复现
+
+在仓库根目录使用新目录。物化案将配置名中的 fused 换成 materialized，另选输出目录。
+
+```bash
+set -e
+D=outputs/m2f09/example-expert-workspace
+.venv/bin/python -m model2hardware build-kimi3 \
+  --runtime-profile evals/m2/kimi3_runtime_expert_workspace_fused.json \
+  --history-tokens 4096 --target-tokens-per-second 20 \
+  --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+.venv/bin/python scripts/export_m3.py "$D/kimi3_decode.json" --output-dir "$D/report"
+.venv/bin/python -m pytest -q tests/test_f09_expert_workspace{,_product}.py
+```
+
+完整矩阵沿用 [F09-F 第 6.1 节](M2_F09_REMAINING_REVIEW.md#61-复现)。输入为第 5 节正式清单与固定 v13 结果。新配置前缀为 expert_workspace，输出根为 v14，兼容组新增 v13_fused 和 v13_materialized，使用原 kda_projection 配置。导出、浏览器和交付收据置于 expert-workspace/acceptance。备齐这些文件后执行以下命令。
+
+```bash
+set -e
+D=outputs/m2f09
+mkdir -p "$D/v14/audit"
+for mode in fused materialized; do
+  for name in baseline first history rate s5758 s5759 s5760 s5761; do
+    .venv/bin/python evals/m2/audit_f09_expert_workspace_product.py "$D" "$mode" "$name" \
+      > "$D/v14/audit/$mode-$name.json"
+  done
+done
+.venv/bin/python evals/m2/audit_f09_delivery.py "$D" --version v14 \
+  > "$D/expert-workspace/acceptance/acceptance.json"
+```
+
+### 6.2 数据核验
+
+16 个场景逐字段对照 v13 与独立切片清单，每个场景存储记录由 17245 降至 17153，327 个未引用 ID 集合不变。1738 个收缩输出中，存储、计算、累加精度未知分别为 446、1324、1462。共 1574704 行指标保持原值和原状态。CSV 仅分析计划和根节点来源变化。保留 partial、not_verified，未执行 GPU 推理。
+
+| 融合基准文件 | SHA-256 |
+|---|---|
+| analysis.json | `a3f0de8733c3340e5186eede7aaf613e2fe9c3601f3c7794eae3a2a4bf341e5e` |
+| nodes.csv | `99593259924d1e5cd83e0eda0bededf7257d842d37bc67f98f4670bc5a427adb` |
+| report.html | `c43446f94ebd284691172a5835c4ba6bdacc61d49e243e2e08443ec7d2c54226` |
+
+21 组旧配置的场景、JSON 和 CSV 均与历史结果逐字节一致。两案基准通过重复生成、往返和重复导出。六份离线报告通过 Chromium 和 Firefox 功能及下载检查。两案基准在每种浏览器各检查 163 个详情样例，包括 3 层 Gate/Up 视图的双向导航。
+
+### 6.3 待人工审阅
+
+仅审阅 `outputs/m2f09/expert-workspace/acceptance/fused/baseline/report.html`，历史长度 4096，单请求目标 20 token/s。
+
+1. 记录检索选择 Tensor，输入 `kimi3.decode.baseline.decode.layer.092.ffn.selected_experts.gate_proj.out`。核对逻辑形状 [1,1,16,3072]、存储形状 [16,3072]、存储 BF16、累加 FP32。首行 [0,6144) B，行跨度 12288 B。
+2. 点击共享存储，核对 196608 B 和两个引用。跳转 up_proj.out，核对首行 [6144,12288) B、末行 [190464,196608) B。可在第 1、11 层复查。
+3. 核对 gate_proj 写小计 196608 B，up_proj 写未知。down_proj.out 存储仍未知。确认详情说明带权结果的复用条件和总峰值未知。

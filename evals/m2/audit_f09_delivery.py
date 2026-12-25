@@ -1,4 +1,4 @@
-"""Verify v9 through v13 product, legacy, export and offline browser receipts together."""
+"""Verify v9 through v14 product, legacy, export and offline browser receipts together."""
 
 import argparse
 import gzip
@@ -26,14 +26,16 @@ def legacy(root, version="v9"):
     old = root / "integration"
     new = root / version / "compatibility"
     names = ["default", "c5", "v2", "v3", "v4", "v5", "v6", *MODES, "v8_fused", "v8_materialized"]
-    if version in ("v10", "v11", "v12", "v13"):
+    if version in ("v10", "v11", "v12", "v13", "v14"):
         names.extend(["v9_fused", "v9_materialized"])
-    if version in ("v11", "v12", "v13"):
+    if version in ("v11", "v12", "v13", "v14"):
         names.extend(["v10_fused", "v10_materialized"])
-    if version in ("v12", "v13"):
+    if version in ("v12", "v13", "v14"):
         names.extend(["v11_fused", "v11_materialized"])
-    if version == "v13":
+    if version in ("v13", "v14"):
         names.extend(["v12_fused", "v12_materialized"])
+    if version == "v14":
+        names.extend(["v13_fused", "v13_materialized"])
     for name in names:
         prior = old / "compatibility"
         case = name
@@ -43,7 +45,7 @@ def legacy(root, version="v9"):
         if name.startswith("v9_"):
             prior = root / "v9" / name[3:]
             case = "baseline"
-        if name.startswith(("v10_", "v11_", "v12_")):
+        if name.startswith(("v10_", "v11_", "v12_", "v13_")):
             prior = root / name[:3] / name[4:]
             case = "baseline"
         for a, b in [
@@ -58,7 +60,7 @@ def legacy(root, version="v9"):
 def details(path, version="v9"):
     ui = read(path)
     n = sum(len(value) for key, value in ui.items() if key.endswith("_boundary_checks"))
-    if version in ("v10", "v11", "v12", "v13"):
+    if version in ("v10", "v11", "v12", "v13", "v14"):
         expected = []
         for i in ("001", "011", "092"):
             key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.merge.out"
@@ -68,7 +70,7 @@ def details(path, version="v9"):
                     ("storage", key + ".storage", ["14336 B", "F-C-MERGE-1"]),
                 ]
             )
-        if version in ("v11", "v12", "v13"):
+        if version in ("v11", "v12", "v13", "v14"):
             for i in ("001", "011", "092"):
                 for branch in ("shared.down_proj", "routed_up_proj"):
                     key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.{branch}.out"
@@ -78,7 +80,7 @@ def details(path, version="v9"):
                             ("storage", key + ".storage", ["14336 B", "F-C-MOE-PROJ-1"]),
                         ]
                     )
-        if version in ("v12", "v13"):
+        if version in ("v12", "v13", "v14"):
             aliases = []
             for i in ("000", "001", "092"):
                 prefix = f"kimi3.decode.baseline.decode.layer.{i}.ffn."
@@ -102,7 +104,7 @@ def details(path, version="v9"):
                     ]
                 )
             require(ui["ffn_alias_navigation"] == aliases, "FFN navigation")
-        if version == "v13":
+        if version in ("v13", "v14"):
             navigation = []
             for i in ("000", "046", "090"):
                 base = f"kimi3.decode.baseline.decode.layer.{i}.attention."
@@ -139,13 +141,32 @@ def details(path, version="v9"):
                     ]
                 )
             require(ui["kda_projection_navigation"] == navigation, "KDA projection navigation")
+        if version == "v14":
+            paths = []
+            for i in ("001", "011", "092"):
+                base = f"kimi3.decode.baseline.decode.layer.{i}.ffn.selected_experts."
+                sid = base + "gate_up_proj.out.storage"
+                paths.append([base + "gate_proj.out", sid, base + "up_proj.out"])
+                for role, first, last in [
+                    ("gate", "[0, 6144) B", "[184320, 190464) B"),
+                    ("up", "[6144, 12288) B", "[190464, 196608) B"),
+                ]:
+                    expected.append(
+                        (
+                            "tensor",
+                            base + role + "_proj.out",
+                            ["非连续视图", "行跨度 12288 B", first, last, "复用前 114688 B"],
+                        )
+                    )
+                expected.append(("storage", sid, ["196608 B", "F-C-EXPERT-PROJ-1", "总峰值未知"]))
+            require(ui["expert_workspace_navigation"] == paths, "expert navigation")
         require(
             [(r["kind"], r["id"], r["checked_text"]) for r in ui["f09_boundary_checks"]]
             == expected,
             "merge details",
         )
     require(
-        n == {"v9": 88, "v10": 94, "v11": 106, "v12": 121, "v13": 154}[version]
+        n == {"v9": 88, "v10": 94, "v11": 106, "v12": 121, "v13": 154, "v14": 163}[version]
         and ui["visual_acceptance"] == "requires_human_review",
         "interaction",
     )
@@ -178,6 +199,7 @@ def audit(root, version="v9"):
             "v11": "contractions/acceptance",
             "v12": "ffn/acceptance",
             "v13": "remaining/acceptance",
+            "v14": "expert-workspace/acceptance",
         }[version]
     )
     rows = 0
@@ -193,7 +215,7 @@ def audit(root, version="v9"):
                 and record["mode"] == mode
                 and record["nodes"] == 18392
                 and record["changed"]
-                == {"v9": 177, "v10": 92, "v11": 184, "v12": 279, "v13": 276}[version]
+                == {"v9": 177, "v10": 92, "v11": 184, "v12": 279, "v13": 276, "v14": 184}[version]
                 and record["unsupported"] == 0
                 and record["sha256"] == digest(base / case / JSON)
                 and record["csv_sha256"] == digest(base / case / CSV),
@@ -246,6 +268,8 @@ def audit(root, version="v9"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--version", choices=("v9", "v10", "v11", "v12", "v13"), default="v9")
+    parser.add_argument(
+        "--version", choices=("v9", "v10", "v11", "v12", "v13", "v14"), default="v9"
+    )
     args = parser.parse_args()
     print(json.dumps(audit(args.root, args.version), sort_keys=True, indent=2))

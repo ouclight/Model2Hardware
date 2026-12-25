@@ -50,6 +50,7 @@ from model2hardware.runtime_profile import (
     CONV_SCOPE,
     CONV_SPEC,
     COUNTS_SPEC,
+    EXPERT_WORKSPACE_SPEC,
     FFN_SPEC,
     HYBRID_SPEC,
     INTEGRATION_SPEC,
@@ -62,6 +63,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_SPEC,
     AddressProfile,
     CountsProfile,
+    ExpertWorkspaceProfile,
     FFNProfile,
     KDAProjectionProfile,
     MergeProfile,
@@ -444,6 +446,7 @@ def _build_kimi3_decode(
                 MERGE_SPEC,
                 PROJECTION_SPEC,
                 FFN_SPEC,
+                EXPERT_WORKSPACE_SPEC,
                 KDA_PROJECTION_SPEC,
             )
         )
@@ -657,9 +660,19 @@ def _build_kimi3_decode(
                     from model2hardware.kda_projection_storage import apply_kda_projections
 
                     apply_kda_projections(
-                        ir, analysis, phase, scenario.evidence[-1], config, sources.checkpoint
+                        ir,
+                        analysis,
+                        phase,
+                        next(e for e in scenario.evidence if e.reference == KDA_PROJECTION_SPEC),
+                        config,
+                        sources.checkpoint,
                     )
                     analysis.formula_version = "m2-resource-25-kda-projection-storage"
+                if isinstance(runtime_profile.activation, ExpertWorkspaceProfile):
+                    from model2hardware.expert_workspace import apply_expert_workspace
+
+                    apply_expert_workspace(ir, analysis, phase, scenario.evidence[-1])
+                    analysis.formula_version = "m2-resource-26-expert-workspace"
         else:
             apply_merge_storage(ir, analysis, phase, merge)
             analysis.formula_version = "m2-resource-22-merge-storage"
