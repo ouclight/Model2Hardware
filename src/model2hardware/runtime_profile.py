@@ -424,7 +424,34 @@ MLA_ATTENTION_PROFILES = {
         ),
     )
 }
+KDA_RECURRENCE_SPEC = "docs/M2_F09_KDA_RECURRENCE_REVIEW.md"
+KDA_RECURRENCE_CASE = "k3_packed_kda_internal_v1"
+
+
+@dataclass(frozen=True)
+class KDARecurrenceProfile(MLAAttentionProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.kda_recurrence_{self.mode}.v18"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.kda_recurrence_{self.mode}_v18"
+
+
+KDA_RECURRENCE_PROFILES = {
+    p.profile_id: p
+    for p in (
+        KDARecurrenceProfile(
+            "fused", "5b4a3b7d7301c794ccb60a9aeeaa9f1ff3d0758834708f324c5d0a3cc3e32391"
+        ),
+        KDARecurrenceProfile(
+            "materialized", "741bbbbdc739266746df22bcf5da4d91bb36b0b0c9da7e99920bf5b77e6b02cc"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **KDA_RECURRENCE_PROFILES,
     **MLA_ATTENTION_PROFILES,
     **MLA_BMM_PROFILES,
     **MLA_LINEAR_PROFILES,
@@ -467,6 +494,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["mla_bmm_case"] = MLA_BMM_CASE
         if isinstance(activation, MLAAttentionProfile):
             expected["mla_attention_case"] = MLA_ATTENTION_CASE
+        if isinstance(activation, KDARecurrenceProfile):
+            expected["kda_recurrence_case"] = KDA_RECURRENCE_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:

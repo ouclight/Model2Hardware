@@ -56,6 +56,7 @@ from model2hardware.runtime_profile import (
     INTEGRATION_SPEC,
     KDA_INTEGRATION_SCOPE,
     KDA_PROJECTION_SPEC,
+    KDA_RECURRENCE_SPEC,
     MERGE_SPEC,
     MLA_ATTENTION_SPEC,
     MLA_BMM_SPEC,
@@ -69,6 +70,7 @@ from model2hardware.runtime_profile import (
     ExpertWorkspaceProfile,
     FFNProfile,
     KDAProjectionProfile,
+    KDARecurrenceProfile,
     MergeProfile,
     MLAAttentionProfile,
     MLABMMProfile,
@@ -456,6 +458,7 @@ def _build_kimi3_decode(
                 MLA_LINEAR_SPEC,
                 MLA_BMM_SPEC,
                 MLA_ATTENTION_SPEC,
+                KDA_RECURRENCE_SPEC,
                 KDA_PROJECTION_SPEC,
             )
         )
@@ -713,6 +716,12 @@ def _build_kimi3_decode(
                     proof = next(e for e in scenario.evidence if e.reference == MLA_ATTENTION_SPEC)
                     apply_mla_attention(ir, analysis, phase, proof, scenario.history_tokens)
                     analysis.formula_version = "m2-resource-29-mla-attention"
+                if isinstance(runtime_profile.activation, KDARecurrenceProfile):
+                    from model2hardware.kda_recurrence_storage import apply_kda_recurrence
+
+                    proof = next(e for e in scenario.evidence if e.reference == KDA_RECURRENCE_SPEC)
+                    apply_kda_recurrence(ir, analysis, phase, proof, config)
+                    analysis.formula_version = "m2-resource-30-kda-recurrence"
         else:
             apply_merge_storage(ir, analysis, phase, merge)
             analysis.formula_version = "m2-resource-22-merge-storage"

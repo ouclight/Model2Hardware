@@ -2,7 +2,7 @@
 
 - 2026-12-25 用户确认过往待审内容均通过。M3-C A12（887352aa）与 F09-B～J 的 9 份融合基准（v9～v17）均已按各自规格中的报告摘要签核。旧条目的待审描述为历史记录。新报告仍需独立审阅，M2 仍开放。
 
-- 2026-12-25 F09-K 独立核验见 `docs/M2_F09_KDA_RECURRENCE_REVIEW.md`，产物在 outputs/m2f09/kda-recurrence/verified/。69 层 prediction 和 readout 是 packed Decode 内部归约，FP32 逻辑计算，未独立写出。保持存储与累加精度未知。不要重复收取 cast_back 复制和同级 recurrent_write。F09-K-D01～D05 方案已通过审阅，v18 未接入，未改 v17、预览或历史图审，M2 开放。
+- 2026-12-25 F09-K 独立核验见 `docs/M2_F09_KDA_RECURRENCE_REVIEW.md`，产物在 outputs/m2f09/kda-recurrence/verified/。69 层 prediction 和 readout 是 packed Decode 内部归约，FP32 逻辑计算，未独立写出。保持存储与累加精度未知。不要重复收取 cast_back 复制和同级 recurrent_write。F09-K-D01～D05 已在显式 v18 接入。仅融合基准报告 0818f0fc 待人工图审，入口见第 5 节。未改 v17、预览或历史图审，M2 开放。
 
 - 2026-12-25 F09-J 独立核验见 `docs/M2_F09_MLA_ATTENTION_REVIEW.md`，产物在 outputs/m2f09/mla-attention/verified/。24 个 QK 的分块结果没有完整矩阵独立写出，不能推断零片上开销。24 个 PV 条件 BF16 输出每层 98304 B，另有 LSE 192 B，分片工作区单列。用户整组采纳 F09-J-D01～D05，显式 v17 已接入，公式 m2-resource-29-mla-attention。仅第 5 节融合基准（956edb16）已通过人工审阅。未改 v16、预览或历史图审，M2 开放。
 

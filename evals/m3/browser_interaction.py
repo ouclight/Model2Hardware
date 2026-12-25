@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    mla_attention = version == "m2-resource-29-mla-attention"
+    kda_recurrence = version == "m2-resource-30-kda-recurrence"
+    mla_attention = kda_recurrence or version == "m2-resource-29-mla-attention"
     mla_bmm = mla_attention or version == "m2-resource-28-mla-bmm"
     mla_linear = mla_bmm or version == "m2-resource-27-mla-linear"
     expert_workspace = mla_linear or version == "m2-resource-26-expert-workspace"
@@ -795,6 +796,20 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     ]
                 )
                 mla_shapes[pv] = ([1, 96, 512], pv + ".storage")
+        if kda_recurrence:
+            for i in ("000", "045", "090"):
+                base = f"{phase}.layer.{i}.attention."
+                r = base + "recurrence."
+                for role, label in (("prediction", "更新前预测"), ("readout", "更新后读出")):
+                    tid = r + role + ".out"
+                    samples.append(("tensor", tid, [label, "未独立写出", "tl.sum"]))
+                    samples.append(("storage", tid + ".storage", [label, "未知", "溢出未知"]))
+                samples.extend(
+                    [
+                        ("node", base + "recurrent_write", ["region=", "6291456 B"]),
+                        ("node", r + "cast_back", ["runtime.copy_to_core", "49152 B"]),
+                    ]
+                )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -845,6 +860,26 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 assert shown["accumulation_dtype"]["value"] == "FP32"
                 assert list(map(int, shown["stored_shape"]["value"])) == [16, 3072]
                 assert shown["storage_id"] == key.rsplit(".", 2)[0] + ".gate_up_proj.out.storage"
+            elif (
+                kda_recurrence
+                and kind == "tensor"
+                and key.endswith((".recurrence.prediction.out", ".recurrence.readout.out"))
+            ):
+                assert (
+                    shown["storage_id"] == key + ".storage"
+                    and shown["compute_dtype"]["value"] == "FP32"
+                )
+                for field in ("storage_dtype", "stored_shape", "accumulation_dtype"):
+                    assert shown[field]["value"] is None
+            elif (
+                kda_recurrence
+                and kind == "storage"
+                and key.endswith(
+                    (".recurrence.prediction.out.storage", ".recurrence.readout.out.storage")
+                )
+            ):
+                cap = shown["storage"]["capacity"]
+                assert cap["status"] == "unknown" and cap["value"] is None
             elif mla_attention and kind == "tensor" and key.endswith(".attention.qk.out"):
                 assert shown["storage_id"] == key + ".storage"
                 for field in (

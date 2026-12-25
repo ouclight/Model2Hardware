@@ -43,6 +43,7 @@ from model2hardware.runtime_profile import (
     ExpertWorkspaceProfile,
     FFNProfile,
     KDAProjectionProfile,
+    KDARecurrenceProfile,
     MergeProfile,
     MLAAttentionProfile,
     MLABMMProfile,
@@ -320,6 +321,10 @@ def _make_kimi3_decode_scenario(
                     from model2hardware.mla_attention_storage import mla_attention_evidence
 
                     scenario.evidence.append(mla_attention_evidence(sources_root, activation))
+                if isinstance(activation, KDARecurrenceProfile):
+                    from model2hardware.kda_recurrence_storage import kda_recurrence_evidence
+
+                    scenario.evidence.append(kda_recurrence_evidence(sources_root, activation))
 
     return scenario
 
