@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-25 F09-J 独立核验见 `docs/M2_F09_MLA_ATTENTION_REVIEW.md`，产物在 outputs/m2f09/mla-attention/verified/。24 个 QK 的分块结果没有完整矩阵独立写出，不能推断零片上开销。24 个 PV 条件 BF16 输出每层 98304 B，另有 LSE 192 B，分片工作区单列。第 4 节 F09-J-D01～D05 待确认，v17 未接入，未改 v16、预览或历史图审，M2 开放。
+
 - 2026-12-25 F09-I 独立核验见 `docs/M2_F09_MLA_BMM_REVIEW.md`，产物在 outputs/m2f09/mla-bmm/verified/。48 个 MLA BMM 输出与 24 个 flatten 视图有条件 BF16 存储证据。v_expand 直接写入预分配目标，不读取 192 B LSE。F03 原有读写不叠加。用户整组采纳 F09-I-D01～D05，显式 v16 已接入，公式 m2-resource-28-mla-bmm。仅第 5 节融合基准（d81b0425）待本批人工审阅。未改 v15、历史图审或预览，M2 保持开放。
 
 - 2026-12-25 用户整组采纳 F09-H-D01～D05。显式 v15 已接入 24 层 MLA 线性投影与下游视图，见 `docs/M2_F09_MLA_LINEAR_REVIEW.md` 第 5 节。Q/KV 共享 4224 B，门单独输出，q_nope 和 q_shared 按头交错。存储类型未知剩 326 个。本批仅 `outputs/m2f09/mla-linear/acceptance/fused/baseline/report.html`（d0818c47）待人工审阅，旧图审独立保留，未更新 previews，M2 仍开放。

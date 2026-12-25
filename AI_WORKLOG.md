@@ -6364,3 +6364,29 @@ q_absorb 独立输出 98304 B，v_expand 按头写入预分配的 24576 B，与 
 
 v_expand 仅取 latent O，与 flatten 共享预分配目标，不读取 LSE。F03/F07 不重复计费。收缩输出存储、计算、累加精度未知分别为 278、1324、1462。未运行 GPU 推理，保留 partial 和 not_verified。M2 仍开放。
 ---
+
+### 2026-12-25 | F09-J MLA 注意力内部精度与物化边界核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+沿 v16 两案追踪 grouped TRITON_MLA 的分块点积、在线 Softmax、两阶段归约和 V 扩展。逐层核对 13 个节点的形状、依赖及原有读写，单列分片工作区与 LSE。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f09_mla_attention.py、evals/m2/f09j_v16_inputs.json、tests/test_f09_mla_attention.py 和 docs/M2_F09_MLA_ATTENTION_REVIEW.md。同步 M2 规格和 AGENTS.md。
+
+#### 当前状态
+
+正式结果在 outputs/m2f09/mla-attention/verified/。第 4 节 F09-J-D01～D05 待确认。未改产品、UI、预览和既有人工审阅状态。
+
+#### 验收情况
+
+16 个场景两轮结果逐字节相同，分片样例与 F07 一致。两案基准在内存中仅试填 24 个 PV，WorkloadIR 校验通过，存储类型未知预计从 278 降至 254。新增 27 项测试，分组全量 2389 项通过。Ruff、mypy、311 份来源和 695/695 元数据检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+QK 没有完整分数矩阵独立写出，片上用量未知。PV 独立 BF16 目标只有 98304 B，另有 192 B LSE 已计入写入。分片工作区申请和非空分片读写分开，实际分片数未知。未执行 GPU 推理，不从源码局部 FP32 变量推断所有点积精度，M2 仍开放。
+---
