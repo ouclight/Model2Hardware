@@ -68,7 +68,12 @@ def verify_stages(stages: list[dict[str, Any]]) -> None:
 
 
 def apply_merge_storage(
-    ir: WorkloadIR, analysis: AnalysisResult, phase: str, evidence: Evidence
+    ir: WorkloadIR,
+    analysis: AnalysisResult,
+    phase: str,
+    evidence: Evidence,
+    *,
+    projection: Evidence | None = None,
 ) -> None:
     """Check all owners before changing any field. Never schedule an extra access."""
     nodes = {n.id: n for n in ir.nodes}
@@ -144,6 +149,11 @@ def apply_merge_storage(
         credit(owner, "logical_read", (i // 12 + 3) * ROW)
         credit(owner, "logical_write", (2 + int(i < 92 and (i + 1) % 12 == 0)) * ROW)
         targets.append(result)
+
+    if projection is not None:
+        from model2hardware.projection_storage import apply_projection_storage
+
+        apply_projection_storage(phase, projection, tensors, stores, inputs, metrics)
 
     for result in targets:
         result.storage_dtype = KnownText(value="BF16", reason=None)

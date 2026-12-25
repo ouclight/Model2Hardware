@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    merge_storage = version == "m2-resource-22-merge-storage"
+    projection_storage = version == "m2-resource-23-moe-projection-storage"
+    merge_storage = projection_storage or version == "m2-resource-22-merge-storage"
     address = merge_storage or version == "m2-resource-21-active-addresses"
     if artifact["purpose"] != "synthetic_contract_test":
         if address:
@@ -584,6 +585,16 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         ("storage", tid + ".storage", ["14336 B", "F-C-MERGE-1"]),
                     ]
                 )
+        if projection_storage:
+            for layer in ("001", "011", "092"):
+                for branch in ("shared.down_proj", "routed_up_proj"):
+                    tid = f"{phase}.layer.{layer}.ffn.{branch}.out"
+                    samples.extend(
+                        [
+                            ("tensor", tid, ["BF16 操作数", "库请求 FP32", "内部归约精度未知"]),
+                            ("storage", tid + ".storage", ["14336 B", "F-C-MOE-PROJ-1"]),
+                        ]
+                    )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:

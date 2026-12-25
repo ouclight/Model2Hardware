@@ -41,6 +41,7 @@ from model2hardware.runtime_profile import (
     AddressProfile,
     CountsProfile,
     MergeProfile,
+    ProjectionProfile,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -285,6 +286,10 @@ def _make_kimi3_decode_scenario(
                     from model2hardware.merge_storage import merge_evidence
 
                     scenario.evidence.append(merge_evidence(sources_root, activation))
+                if isinstance(activation, ProjectionProfile):
+                    from model2hardware.projection_storage import projection_evidence
+
+                    scenario.evidence.append(projection_evidence(sources_root, activation))
 
     return scenario
 

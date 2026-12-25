@@ -1,6 +1,6 @@
 # AGENTS.md
 
-- 2026-12-25 F09-D 已独立审计 v10 的 1738 个收缩输出及 184 个 MoE 合并前投影，见 `docs/M2_F09_CONTRACTIONS_REVIEW.md`。结果在 `outputs/m2f09/contractions/verified/`。普通 eager 二维线性输出条件 BF16，库请求 FP32 不证明内部计算和归约精度。第 4 节 F09-D-D01～D05 待确认，不回填 v10，不继承图审，不关闭 M2。
+- 2026-12-25 F09-D 已独立审计 v10 的 1738 个收缩输出及 184 个 MoE 合并前投影，见 `docs/M2_F09_CONTRACTIONS_REVIEW.md`。结果在 `outputs/m2f09/contractions/verified/`。普通 eager 二维线性输出条件 BF16，库请求 FP32 不证明内部计算和归约精度。用户随后采纳 F09-D-D01～D05，显式 v11 已接入，见第 6 节。结果在 `outputs/m2f09/v11/`，汇总在 `outputs/m2f09/contractions/acceptance/acceptance.json`。仅本批 fused/baseline/report.html（44306a27）待人工审阅。旧版和预览不变，不继承图审，不关闭 M2。
 
 - 2026-12-25 F09-C 已独立核对 16 组 v9 的 92 个 MoE 合并出口，见 `docs/M2_F09_MERGE_REVIEW.md`。限定普通 eager 单分片路径，合并后 BF16 [1, 7168] 有效载荷 14336 B，视图共享，既有读写不再叠加。正式结果 `outputs/m2f09/merge/verified/`。随后用户采纳 F09-C-D01～D05。显式 v10 接入见第 6 节，公式 m2-resource-22-merge-storage，两案结果在 `outputs/m2f09/v10/`，汇总见 `outputs/m2f09/merge/acceptance/acceptance.json`。仅新 fused/baseline/report.html（6e7bc47f）申请本批人工审阅，不继承旧版签核，不刷新 previews。v9 存储字段仍未知，融合报告待人工审阅，M2 未关闭。
 

@@ -1,6 +1,6 @@
 # M2-F09-D · KIMI 3 Decode 收缩算子精度审阅
 
-2026-12-25，产品基线 `7ad75d0`，显式 v10。**建议先补齐 MoE 合并前 184 个投影输出的条件存储信息。** 两路在普通 eager 路径下都产生独立的 BF16 结果，计算和累加类型仍待核实。本次只做静态分析，产品与离线图保持原样。第 4 节待确认。
+2026-12-25，产品基线 `7ad75d0`，显式 v10。**建议先补齐 MoE 合并前 184 个投影输出的条件存储信息。** 两路在普通 eager 路径下都产生独立的 BF16 结果，计算和累加类型仍待核实。前五节记录 v10 静态分析。用户已采纳第 4 节全部建议，v11 产品接入见第 6 节。
 
 ## 1. 还有哪些精度未知
 
@@ -45,7 +45,7 @@ PyTorch 2.14.0 固定提交 `2b3ec34829036a65cd9d1398ea72a0167dc37470`，以下�
 3. 在 NVIDIA CUDA、未启用 TunableOp 的条件下，`cuda/CUDABlas.cpp` 第 1465～1471、1306～1317、1196～1202 行给出分派和 Lt 失败回退。第 1125～1173 行的 cuBLAS 分支传入 BF16 两个操作数、BF16 结果和 CUDA_R_32F 计算参数。Lt 分支经第 255～315 行及 `cuda/detail/CublasLtUtils.h` 第 295～341 行，类型映射为同样的 BF16 输入输出和 CUBLAS_COMPUTE_32F 计算参数。
 4. `allowBF16ReductionCuBLAS()` 控制降低归约精度的许可和 Split-K 限制。经典分支有不支持的选项，Lt 使用归约方案掩码。v10 没有固定这些选项、最终算法或实际指令。**FP32 库请求不能直接填入 compute_dtype 或 accumulation_dtype。** 不推断具体部署后端、执行成功或实测带宽。
 
-## 4. 待确认的产品接入建议
+## 4. 已采纳的产品接入决策
 
 | 决策 | 建议 |
 |---|---|
@@ -66,4 +66,72 @@ PyTorch 2.14.0 固定提交 `2b3ec34829036a65cd9d1398ea72a0167dc37470`，以下�
 
 输入哈希见 `evals/m2/f09d_v10_inputs.json`，三份 CUDA 静态源码及同提交 LICENSE 见 `evals/m2/torch_cuda_mm_sources.json`。正式产物在 `outputs/m2f09/contractions/verified/`。summary.json 记录来源、条件和汇总，contractions.csv 逐节点列出现状，families.csv 按 32 类归并，projections.csv 列出 184 个候选输出及既有费用。
 
-本轮审阅仅针对第 4 节设计选择。未修改 v10、未生成新 HTML、未执行 GPU 推理，M2 保持开放。
+前五节的独立审计未修改 v10 或执行 GPU 推理。
+
+## 6. v11 产品接入
+
+2026-12-25。显式 `kimi3_runtime_projection_fused.json` 和 `kimi3_runtime_projection_materialized.json` 分别继承相同门控模式的 v10。新增 `projection_storage_case=k3_eager_bf16_linear_v1`，公式版本 `m2-resource-23-moe-projection-storage`。默认配置、旧计划、CLI 和 Artifact 草案保持兼容。
+
+### 6.1 字段与计费
+
+场景核验 v10 父配置、固定线性与 CUDA 来源、PyTorch 依赖和 skinny 计划。构图时复用 F01 类型链与 F09-C 合并边界检查。另逐层核对权重头部、输入与权重形状、物化条件、MAC、FLOPs、常驻和逻辑读取。所有条件通过后才更新 184 个输出。依赖原始固定来源，不读取开发审计的历史 outputs。
+
+| 字段 | v11 结果 |
+|---|---|
+| Tensor 逻辑形状 | [1, 1, 7168]，保持原值 |
+| storage_dtype / stored_shape | BF16 / [1, 7168] |
+| 原有独立 activation storage | F-C-MOE-PROJ-1，每份 14336 B，证据为 conditional |
+| compute_dtype / accumulation_dtype | 仍为空，库请求与实际归约区别见第 3 节 |
+| 收缩输出三类未知数量 | 存储 1185、计算 1324、累加 1462 |
+
+两路输出已分别记写 14336 B，合并端已记读 28672 B。MAC、FLOPs、特殊操作、常驻和读写指标保持原值及状态。保留 partial、not_verified、完整访问和全图峰值未知。
+
+### 6.2 复现
+
+在仓库根目录选择新目录，使用以下命令生成融合基准。单独物化案换用 projection_materialized 配置及新输出目录。
+
+```bash
+set -e
+D=outputs/m2f09/example-projection
+.venv/bin/python -m model2hardware build-kimi3 \
+  --runtime-profile evals/m2/kimi3_runtime_projection_fused.json \
+  --history-tokens 4096 --target-tokens-per-second 20 \
+  --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+.venv/bin/python scripts/export_m3.py "$D/kimi3_decode.json" --output-dir "$D/report"
+.venv/bin/python -m pytest -q tests/test_f09_projection_product.py tests/test_f09_contractions.py
+```
+
+完整验收沿用 [F09-C 第 6.2 节](M2_F09_MERGE_REVIEW.md#62-复现) 的两案矩阵，使用第 5 节留存的 summary.json、projections.csv 及 v10 结果。新输出根为 v11，配置前缀改为 projection。兼容目录增加 v10_fused 和 v10_materialized 两组，使用原 merge 配置。保留两案的重复构建、往返与六份离线报告。每个新场景执行以下对账。
+
+```bash
+set -e
+D=outputs/m2f09
+mkdir -p "$D/v11/audit"
+for mode in fused materialized; do
+  for name in baseline first history rate s5758 s5759 s5760 s5761; do
+    .venv/bin/python evals/m2/audit_f09_projection_product.py "$D" "$mode" "$name" \
+      > "$D/v11/audit/$mode-$name.json"
+  done
+done
+```
+
+离线导出与浏览器结果放入 `outputs/m2f09/contractions/acceptance/`，两案分别保留 baseline、history、rate、repeat 和 browser 子目录，按 F09-C 的验收方式运行。最后执行以下命令。
+
+```bash
+.venv/bin/python evals/m2/audit_f09_delivery.py outputs/m2f09 --version v11 \
+  > outputs/m2f09/contractions/acceptance/acceptance.json
+```
+
+### 6.3 人工审阅
+
+仅本批 `outputs/m2f09/contractions/acceptance/fused/baseline/report.html` 申请图审，SHA-256 为 `44306a273661aff7b748c7d47ee7d7941e3d59cf624e900b95078807a786df9f`。S=4096、20 token/s。旧报告保留各自审阅状态。
+
+1. 在记录检索中选择 tensor，分别输入 `kimi3.decode.baseline.decode.layer.092.ffn.routed_up_proj.out` 和 `kimi3.decode.baseline.decode.layer.092.ffn.shared.down_proj.out`。核对三维逻辑形状和二维 BF16 存储形状，计算与累加均未知。
+2. 选择 storage，在上述 ID 后加 `.storage`。核对每份 14336 B、F-C-MOE-PROJ-1 和条件说明。
+3. 查看两路投影与 merge 的连线，各路写小计 14336 B，merge 读小计 28672 B。第 1、11 层可作普通层和跨块对照。
+
+### 6.4 技术核验结果
+
+16 个场景逐字段对账通过，共 2944 个投影输出和 1574704 行指标。每组 18392 个节点、16195 个算子叶，unsupported 为 0。CSV 仅分析计划和根节点来源改变。15 组旧配置的场景、JSON 和 CSV 与各自历史结果逐字节一致。v9、v10 验收汇总仍可复现。
+
+融合基准 analysis.json 的 SHA-256 为 `6b5fe7b8f7589f189cd0c042f2d016f972c7b3511451f51d5ea20c48337aa036`，nodes.csv 为 `61508da99105eb50f7d658ad3db46a6f1555dfeadc66f16b021a509f95be9ab5`。两案基准重复构建、JSON 往返和重复导出一致。六份报告通过 Chromium 与 Firefox 的离线数据和下载验证。每个基准每种浏览器检查 16 项交互和 106 个详情样例，其中新增两路各三层的 Tensor 与 storage。技术核验不替代图审。

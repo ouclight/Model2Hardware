@@ -1,4 +1,4 @@
-"""Verify v9 or v10 product, legacy, export and offline browser receipts together."""
+"""Verify v9 through v11 product, legacy, export and offline browser receipts together."""
 
 import argparse
 import json
@@ -16,8 +16,10 @@ def legacy(root, version="v9"):
     old = root / "integration"
     new = root / version / "compatibility"
     names = ["default", "c5", "v2", "v3", "v4", "v5", "v6", *MODES, "v8_fused", "v8_materialized"]
-    if version == "v10":
+    if version in ("v10", "v11"):
         names.extend(["v9_fused", "v9_materialized"])
+    if version == "v11":
+        names.extend(["v10_fused", "v10_materialized"])
     for name in names:
         prior = old / "compatibility"
         case = name
@@ -26,6 +28,9 @@ def legacy(root, version="v9"):
             case = "baseline"
         if name.startswith("v9_"):
             prior = root / "v9" / name[3:]
+            case = "baseline"
+        if name.startswith("v10_"):
+            prior = root / "v10" / name[4:]
             case = "baseline"
         for a, b in [
             (f"scenario-{name}.json", f"scenario-{case}.json"),
@@ -39,7 +44,7 @@ def legacy(root, version="v9"):
 def details(path, version="v9"):
     ui = read(path)
     n = sum(len(value) for key, value in ui.items() if key.endswith("_boundary_checks"))
-    if version == "v10":
+    if version in ("v10", "v11"):
         expected = []
         for i in ("001", "011", "092"):
             key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.merge.out"
@@ -49,13 +54,23 @@ def details(path, version="v9"):
                     ("storage", key + ".storage", ["14336 B", "F-C-MERGE-1"]),
                 ]
             )
+        if version == "v11":
+            for i in ("001", "011", "092"):
+                for branch in ("shared.down_proj", "routed_up_proj"):
+                    key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.{branch}.out"
+                    expected.extend(
+                        [
+                            ("tensor", key, ["BF16 操作数", "库请求 FP32", "内部归约精度未知"]),
+                            ("storage", key + ".storage", ["14336 B", "F-C-MOE-PROJ-1"]),
+                        ]
+                    )
         require(
             [(r["kind"], r["id"], r["checked_text"]) for r in ui["f09_boundary_checks"]]
             == expected,
             "merge details",
         )
     require(
-        n == (94 if version == "v10" else 88)
+        n == {"v9": 88, "v10": 94, "v11": 106}[version]
         and ui["visual_acceptance"] == "requires_human_review",
         "interaction",
     )
@@ -80,7 +95,10 @@ def details(path, version="v9"):
 
 def audit(root, version="v9"):
     product = root / version
-    bundle = root / ("merge/acceptance" if version == "v10" else "acceptance")
+    bundle = (
+        root
+        / {"v9": "acceptance", "v10": "merge/acceptance", "v11": "contractions/acceptance"}[version]
+    )
     rows = 0
     reports = {}
     for mode in MODES:
@@ -93,7 +111,7 @@ def audit(root, version="v9"):
                 record["name"] == case
                 and record["mode"] == mode
                 and record["nodes"] == 18392
-                and record["changed"] == (92 if version == "v10" else 177)
+                and record["changed"] == {"v9": 177, "v10": 92, "v11": 184}[version]
                 and record["unsupported"] == 0
                 and record["sha256"] == digest(base / case / JSON)
                 and record["csv_sha256"] == digest(base / case / CSV),
@@ -146,6 +164,6 @@ def audit(root, version="v9"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--version", choices=("v9", "v10"), default="v9")
+    parser.add_argument("--version", choices=("v9", "v10", "v11"), default="v9")
     args = parser.parse_args()
     print(json.dumps(audit(args.root, args.version), sort_keys=True, indent=2))

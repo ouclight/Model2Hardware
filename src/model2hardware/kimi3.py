@@ -55,11 +55,13 @@ from model2hardware.runtime_profile import (
     KDA_INTEGRATION_SCOPE,
     MERGE_SPEC,
     MLA_SPEC,
+    PROJECTION_SPEC,
     SEMANTICS_SPEC,
     WEIGHTS_SPEC,
     AddressProfile,
     CountsProfile,
     MergeProfile,
+    ProjectionProfile,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -436,6 +438,7 @@ def _build_kimi3_decode(
                 COUNTS_SPEC,
                 ADDRESS_SPEC,
                 MERGE_SPEC,
+                PROJECTION_SPEC,
             )
         )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
@@ -629,8 +632,16 @@ def _build_kimi3_decode(
     if runtime_profile is not None and isinstance(runtime_profile.activation, MergeProfile):
         from model2hardware.merge_storage import apply_merge_storage
 
-        apply_merge_storage(ir, analysis, phase, scenario.evidence[-1])
-        analysis.formula_version = "m2-resource-22-merge-storage"
+        merge = next(e for e in scenario.evidence if e.reference == MERGE_SPEC)
+        if isinstance(runtime_profile.activation, ProjectionProfile):
+            from model2hardware.projection_storage import verify_parameters
+
+            verify_parameters(config, sources.checkpoint)
+            apply_merge_storage(ir, analysis, phase, merge, projection=scenario.evidence[-1])
+            analysis.formula_version = "m2-resource-23-moe-projection-storage"
+        else:
+            apply_merge_storage(ir, analysis, phase, merge)
+            analysis.formula_version = "m2-resource-22-merge-storage"
     elif runtime_profile is not None and isinstance(runtime_profile.activation, AddressProfile):
         analysis.formula_version = "m2-resource-21-active-addresses"
     elif runtime_profile is not None and isinstance(runtime_profile.activation, CountsProfile):

@@ -6078,3 +6078,29 @@ outputs/m2f09/contractions/verified/ 含四份报告。v10 共有 1738 个收缩
 
 CUDA_R_32F 和 CUBLAS_COMPUTE_32F 是接口请求，实际算法、TunableOp 和归约选项不能由此确定。F09-D-D01～D05 见 docs/M2_F09_CONTRACTIONS_REVIEW.md 第 4 节，尚未接入产品。v10 及报告不变，未执行 GPU 推理，M2 未关闭。
 ---
+
+### 2026-12-25 | F09-D 两路投影存储接入与离线核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户采纳 F09-D-D01～D05。显式 v11 继承两种 v10 门控配置，核验固定线性和 CUDA 来源、权重元数据、合并两端图边、别名及既有费用。仅为 routed_up_proj 和 shared.down_proj 共 184 个独立输出记录 BF16、[1, 7168] 和各 14336 B 激活有效载荷。
+
+#### 改动的文件
+
+新增 projection_storage.py、两份 kimi3_runtime_projection 配置、test_f09_projection_product.py、audit_f09_projection_product.py。同步 runtime_profile.py、scenarios.py、kimi3.py、merge_storage.py、audit_f09_delivery.py、browser_interaction.py、F09-D 审阅记录、M2 规格与 AGENTS.md。
+
+#### 当前状态
+
+公式 m2-resource-23-moe-projection-storage。结果在 outputs/m2f09/v11/，汇总在 outputs/m2f09/contractions/acceptance/acceptance.json。本批仅 fused/baseline/report.html 待人工审阅，SHA-256 为 44306a273661aff7b748c7d47ee7d7941e3d59cf624e900b95078807a786df9f。
+
+#### 验收情况
+
+分组全量 2157 项测试通过，Ruff、mypy、695/695 元数据、311 份基础来源通过。16 组场景、2944 个投影输出、1574704 行指标对账通过，15 组旧版兼容，重复构建、JSON 往返和重复导出一致。六份离线报告双浏览器验证通过，每个基准每种浏览器 16 项交互和 106 个详情样例。旧 v9/v10 验收汇总复跑一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+收缩输出存储未知由 1369 降至 1185。计算与累加未知仍为 1324、1462，库请求 FP32 不证明实际精度。已计写入与合并读取不叠加，常驻与访问不变。保留 partial/not_verified 和峰值未知。下一步建议核对路由降维、共享 gate/up 和第 0 层 dense 投影的物化边界，区分共用缓冲与独立分配。未关闭 M2。
+---
