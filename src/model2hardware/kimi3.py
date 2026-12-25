@@ -50,6 +50,7 @@ from model2hardware.runtime_profile import (
     CONV_SCOPE,
     CONV_SPEC,
     COUNTS_SPEC,
+    EXPERT_DOWN_SPEC,
     EXPERT_WORKSPACE_SPEC,
     FFN_SPEC,
     HYBRID_SPEC,
@@ -67,6 +68,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_SPEC,
     AddressProfile,
     CountsProfile,
+    ExpertDownProfile,
     ExpertWorkspaceProfile,
     FFNProfile,
     KDAProjectionProfile,
@@ -458,6 +460,7 @@ def _build_kimi3_decode(
                 MLA_LINEAR_SPEC,
                 MLA_BMM_SPEC,
                 MLA_ATTENTION_SPEC,
+                EXPERT_DOWN_SPEC,
                 KDA_RECURRENCE_SPEC,
                 KDA_PROJECTION_SPEC,
             )
@@ -722,6 +725,12 @@ def _build_kimi3_decode(
                     proof = next(e for e in scenario.evidence if e.reference == KDA_RECURRENCE_SPEC)
                     apply_kda_recurrence(ir, analysis, phase, proof, config)
                     analysis.formula_version = "m2-resource-30-kda-recurrence"
+                if isinstance(runtime_profile.activation, ExpertDownProfile):
+                    from model2hardware.expert_down_storage import apply_expert_down
+
+                    proof = next(e for e in scenario.evidence if e.reference == EXPERT_DOWN_SPEC)
+                    apply_expert_down(ir, analysis, phase, proof)
+                    analysis.formula_version = "m2-resource-31-expert-down"
         else:
             apply_merge_storage(ir, analysis, phase, merge)
             analysis.formula_version = "m2-resource-22-merge-storage"

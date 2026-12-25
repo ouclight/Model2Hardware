@@ -1,6 +1,6 @@
 # AGENTS.md
 
-- 2026-12-25 F09-L 独立核验见 `docs/M2_F09_EXPERT_DOWN_REVIEW.md`，结果在 `outputs/m2f09/expert-down/verified/`。加权前 Down 仍无独立存储证据，weighted 的 114688 B 已归 down_proj 写入，combine 按 FP32 累加并写回 BF16。第 4 节 F09-L-D01～D05 尚待确认，未实施 v19。M2 保持开放。
+- 2026-12-25 F09-L 独立核验见 `docs/M2_F09_EXPERT_DOWN_REVIEW.md`，结果在 `outputs/m2f09/expert-down/verified/`。加权前 Down 仍无独立存储证据，weighted 的 114688 B 已归 down_proj 写入，combine 按 FP32 累加并写回 BF16。用户整组采纳 F09-L-D01～D05。显式 v19 已接入，保留原存储 ID 和计费。仅融合基准报告 80f33e30 待人工图审，入口见第 5 节。M2 保持开放。
 
 - 2026-12-25 用户确认过往待审内容均通过。M3-C A12（887352aa）与 F09-B～J 的 9 份融合基准（v9～v17）均已按各自规格中的报告摘要签核。旧条目的待审描述为历史记录。新报告仍需独立审阅，M2 仍开放。
 

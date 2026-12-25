@@ -40,6 +40,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_SPEC,
     AddressProfile,
     CountsProfile,
+    ExpertDownProfile,
     ExpertWorkspaceProfile,
     FFNProfile,
     KDAProjectionProfile,
@@ -325,6 +326,10 @@ def _make_kimi3_decode_scenario(
                     from model2hardware.kda_recurrence_storage import kda_recurrence_evidence
 
                     scenario.evidence.append(kda_recurrence_evidence(sources_root, activation))
+                if isinstance(activation, ExpertDownProfile):
+                    from model2hardware.expert_down_storage import expert_down_evidence
+
+                    scenario.evidence.append(expert_down_evidence(sources_root, activation))
 
     return scenario
 

@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    kda_recurrence = version == "m2-resource-30-kda-recurrence"
+    expert_down = version == "m2-resource-31-expert-down"
+    kda_recurrence = expert_down or version == "m2-resource-30-kda-recurrence"
     mla_attention = kda_recurrence or version == "m2-resource-29-mla-attention"
     mla_bmm = mla_attention or version == "m2-resource-28-mla-bmm"
     mla_linear = mla_bmm or version == "m2-resource-27-mla-linear"
@@ -810,6 +811,35 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         ("node", r + "cast_back", ["runtime.copy_to_core", "49152 B"]),
                     ]
                 )
+        if expert_down:
+            for i in ("001", "046", "092"):
+                base = f"{phase}.layer.{i}.ffn.selected_experts."
+                samples.extend(
+                    [
+                        ("tensor", base + "down_proj.out", ["加权前投影", "未独立写出"]),
+                        ("storage", base + "down_proj.out.storage", ["未知", "写小计 114688 B"]),
+                        ("tensor", base + "weight_view.out", ["FP32"]),
+                        (
+                            "tensor",
+                            base + "weighted.out",
+                            ["复用 workspace2", "写入已归 down_proj"],
+                        ),
+                        (
+                            "storage",
+                            base + "weighted.out.storage",
+                            ["114688 B", "F-C-EXPERT-WEIGHTED-1"],
+                        ),
+                        ("tensor", base + "combine.out", ["FP32 累加", "控制依赖"]),
+                        (
+                            "storage",
+                            base + "combine.out.storage",
+                            ["7168 B", "F-C-EXPERT-COMBINE-1"],
+                        ),
+                        ("node", base + "down_proj", ["98304 B", "114688 B"]),
+                        ("node", base + "weighted", ["未知"]),
+                        ("node", base + "combine", ["114688 B", "7168 B", "无 finalize 复制"]),
+                    ]
+                )
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -896,6 +926,49 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 shape, sid = mla_shapes[key]
                 assert list(map(int, shown["stored_shape"]["value"])) == shape
                 assert shown["storage_id"] == sid and shown["storage_dtype"]["value"] == "BF16"
+            elif (
+                expert_down
+                and kind == "tensor"
+                and key.endswith(".selected_experts.weight_view.out")
+            ):
+                assert shown["storage_dtype"]["value"] == "FP32"
+                assert (
+                    shown["storage_id"]
+                    == key.split("selected_experts.")[0] + "router.runtime_routing.out.storage"
+                )
+            elif (
+                expert_down and kind == "tensor" and key.endswith(".selected_experts.down_proj.out")
+            ):
+                assert shown["storage_dtype"]["value"] is shown["stored_shape"]["value"] is None
+                assert (
+                    shown["compute_dtype"]["value"] == "BF16"
+                    and shown["accumulation_dtype"]["value"] == "FP32"
+                )
+            elif (
+                expert_down
+                and kind == "storage"
+                and key.endswith(".selected_experts.down_proj.out.storage")
+            ):
+                cap = shown["storage"]["capacity"]
+                assert cap["status"] == "unknown" and cap["value"] is None
+            elif (
+                expert_down
+                and kind == "tensor"
+                and key.endswith(
+                    (".selected_experts.weighted.out", ".selected_experts.combine.out")
+                )
+            ):
+                combined = key.endswith(".combine.out")
+                assert list(map(int, shown["stored_shape"]["value"])) == [
+                    1 if combined else 16,
+                    3584,
+                ]
+                assert (
+                    shown["storage_id"] == key + ".storage"
+                    and shown["storage_dtype"]["value"] == "BF16"
+                )
+                assert shown["compute_dtype"]["value"] == (None if combined else "BF16")
+                assert shown["accumulation_dtype"]["value"] == ("FP32" if combined else None)
             elif kind == "tensor" and family == "f09":
                 assert shown["storage_dtype"]["value"] == "BF16"
                 width = projection_widths.get(key, 7168)

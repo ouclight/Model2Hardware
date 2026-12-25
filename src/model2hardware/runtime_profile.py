@@ -450,7 +450,34 @@ KDA_RECURRENCE_PROFILES = {
         ),
     )
 }
+EXPERT_DOWN_SPEC = "docs/M2_F09_EXPERT_DOWN_REVIEW.md"
+EXPERT_DOWN_CASE = "k3_marlin_weighted_direct_v1"
+
+
+@dataclass(frozen=True)
+class ExpertDownProfile(KDARecurrenceProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.expert_down_{self.mode}.v19"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.expert_down_{self.mode}_v19"
+
+
+EXPERT_DOWN_PROFILES = {
+    p.profile_id: p
+    for p in (
+        ExpertDownProfile(
+            "fused", "dd87c2e805cb252995c3682efc1176e032b2ba8e297c213bd42f70a6ffd23c01"
+        ),
+        ExpertDownProfile(
+            "materialized", "96901dc396855c7f806c2227929aad56153ef5b3c4cb01e03fbdb5e269e3bcc8"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **EXPERT_DOWN_PROFILES,
     **KDA_RECURRENCE_PROFILES,
     **MLA_ATTENTION_PROFILES,
     **MLA_BMM_PROFILES,
@@ -496,6 +523,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["mla_attention_case"] = MLA_ATTENTION_CASE
         if isinstance(activation, KDARecurrenceProfile):
             expected["kda_recurrence_case"] = KDA_RECURRENCE_CASE
+        if isinstance(activation, ExpertDownProfile):
+            expected["expert_down_case"] = EXPERT_DOWN_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:

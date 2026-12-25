@@ -54,8 +54,7 @@ def test_source_drift(idx, site):
         source_sites(*files)
 
 
-@pytest.fixture
-def graph():
+def make_graph():
     ts, stores, aliases, inputs, metrics, nodes = {}, {}, {}, {}, {}, {}
     for tid, dtype, shape in (
         (IDS, "INT32", [1, 1, 16]),
@@ -63,7 +62,9 @@ def graph():
         (V, "FP32", [1, 1, 16, 1]),
     ):
         ts[tid] = dict(
-            shape=dict(value=shape), storage_dtype=dict(value=dtype), storage_id=R + ".storage"
+            shape=dict(value=shape),
+            storage_dtype=dict(value=dtype),
+            storage_id=(IDS if tid == IDS else R) + ".storage",
         )
     ts[V]["consumers"] = [W]
     aliases[R + ".storage"] = {R, V}
@@ -118,6 +119,11 @@ def graph():
         metrics[key, "logical_read"] = dict(metric(r), formula_ref=ACCESS)
         metrics[key, "logical_write"] = dict(metric(w), formula_ref=ACCESS)
     return ts, stores, aliases, inputs, metrics, nodes
+
+
+@pytest.fixture
+def graph():
+    return make_graph()
 
 
 def test_single_charge(graph):
