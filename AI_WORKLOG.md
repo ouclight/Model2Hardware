@@ -6390,3 +6390,29 @@ v_expand 仅取 latent O，与 flatten 共享预分配目标，不读取 LSE。F
 
 QK 没有完整分数矩阵独立写出，片上用量未知。PV 独立 BF16 目标只有 98304 B，另有 192 B LSE 已计入写入。分片工作区申请和非空分片读写分开，实际分片数未知。未执行 GPU 推理，不从源码局部 FP32 变量推断所有点积精度，M2 仍开放。
 ---
+
+### 2026-12-25 | F09-J 显式 v17 MLA 注意力接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F09-J-D01～D05。两案继承 v16，核对全部 MLA 层后写入 24 个 PV 的条件 BF16 存储形状与有效容量，解释 24 个 QK 的未知存储字段。
+
+#### 改动的文件
+
+新增 mla_attention_storage.py、两份 mla_attention 配置、audit_f09_mla_attention_product.py 和 test_f09_mla_attention_product.py。更新 runtime_profile.py、scenarios.py、kimi3.py、交付及浏览器核验、F09-J 与 M2 规格和 AGENTS.md。
+
+#### 当前状态
+
+公式 m2-resource-29-mla-attention。产物在 outputs/m2f09/v17/ 和 outputs/m2f09/mla-attention/acceptance/。本批仅融合基准 report.html（956edb16）待人工审阅，见 F09-J 第 5 节。
+
+#### 验收情况
+
+16 个场景全字段对账，1574704 行指标不变。27 组历史配置兼容，两案基准重复生成、往返、重复导出及六份报告双浏览器核验通过。分组全量 2405 项通过。Ruff、mypy、311 份来源和 695/695 元数据检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+PV 容量 98304 B，原有写入 98496 B 包含独立 LSE，分片工作区不另计。剩余 254 个未知存储类型包括 138 个 KDA 递推输出、92 个专家 Down 和 24 个 QK。计算与累加精度未知仍为 1324、1462。未执行 GPU 推理，保留 partial 和 not_verified。M2 开放。
+---

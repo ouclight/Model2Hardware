@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    mla_bmm = version == "m2-resource-28-mla-bmm"
+    mla_attention = version == "m2-resource-29-mla-attention"
+    mla_bmm = mla_attention or version == "m2-resource-28-mla-bmm"
     mla_linear = mla_bmm or version == "m2-resource-27-mla-linear"
     expert_workspace = mla_linear or version == "m2-resource-26-expert-workspace"
     kda_projection = expert_workspace or version == "m2-resource-25-kda-projection-storage"
@@ -776,6 +777,24 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     detail.get_by_role("button", name=target, exact=True).click()
                     ready(target)
                 result["mla_bmm_navigation"].append([vid, sid, flat])
+        if mla_attention:
+            for i in ("003", "091", "092"):
+                base = f"{phase}.layer.{i}.attention."
+                qk = base + "qk.out"
+                pv = base + "pv.out"
+                samples.extend(
+                    [
+                        ("tensor", qk, ["完整分数矩阵未独立写出", "片上用量与溢出未知"]),
+                        ("storage", qk + ".storage", ["未知", "完整分数矩阵未独立写出"]),
+                        (
+                            "tensor",
+                            pv,
+                            ["BF16 latent O 98304 B", "独立 LSE 192 B", "V 扩展只读 O 和权重"],
+                        ),
+                        ("storage", pv + ".storage", ["98304 B", "F-C-MLA-ATTENTION-1"]),
+                    ]
+                )
+                mla_shapes[pv] = ([1, 96, 512], pv + ".storage")
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -826,6 +845,18 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 assert shown["accumulation_dtype"]["value"] == "FP32"
                 assert list(map(int, shown["stored_shape"]["value"])) == [16, 3072]
                 assert shown["storage_id"] == key.rsplit(".", 2)[0] + ".gate_up_proj.out.storage"
+            elif mla_attention and kind == "tensor" and key.endswith(".attention.qk.out"):
+                assert shown["storage_id"] == key + ".storage"
+                for field in (
+                    "storage_dtype",
+                    "stored_shape",
+                    "compute_dtype",
+                    "accumulation_dtype",
+                ):
+                    assert shown[field]["value"] is None
+            elif mla_attention and kind == "storage" and key.endswith(".attention.qk.out.storage"):
+                cap = shown["storage"]["capacity"]
+                assert cap["status"] == "unknown" and cap["value"] is None
             elif kind == "tensor" and key in mla_shapes:
                 shape, sid = mla_shapes[key]
                 assert list(map(int, shown["stored_shape"]["value"])) == shape

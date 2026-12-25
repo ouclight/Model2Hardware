@@ -57,6 +57,7 @@ from model2hardware.runtime_profile import (
     KDA_INTEGRATION_SCOPE,
     KDA_PROJECTION_SPEC,
     MERGE_SPEC,
+    MLA_ATTENTION_SPEC,
     MLA_BMM_SPEC,
     MLA_LINEAR_SPEC,
     MLA_SPEC,
@@ -69,6 +70,7 @@ from model2hardware.runtime_profile import (
     FFNProfile,
     KDAProjectionProfile,
     MergeProfile,
+    MLAAttentionProfile,
     MLABMMProfile,
     MLALinearProfile,
     ProjectionProfile,
@@ -453,6 +455,7 @@ def _build_kimi3_decode(
                 EXPERT_WORKSPACE_SPEC,
                 MLA_LINEAR_SPEC,
                 MLA_BMM_SPEC,
+                MLA_ATTENTION_SPEC,
                 KDA_PROJECTION_SPEC,
             )
         )
@@ -704,6 +707,12 @@ def _build_kimi3_decode(
                     proof = next(e for e in scenario.evidence if e.reference == MLA_BMM_SPEC)
                     apply_mla_bmm(ir, analysis, phase, proof, sources.checkpoint)
                     analysis.formula_version = "m2-resource-28-mla-bmm"
+                if isinstance(runtime_profile.activation, MLAAttentionProfile):
+                    from model2hardware.mla_attention_storage import apply_mla_attention
+
+                    proof = next(e for e in scenario.evidence if e.reference == MLA_ATTENTION_SPEC)
+                    apply_mla_attention(ir, analysis, phase, proof, scenario.history_tokens)
+                    analysis.formula_version = "m2-resource-29-mla-attention"
         else:
             apply_merge_storage(ir, analysis, phase, merge)
             analysis.formula_version = "m2-resource-22-merge-storage"

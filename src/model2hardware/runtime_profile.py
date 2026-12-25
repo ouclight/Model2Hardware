@@ -398,7 +398,34 @@ MLA_BMM_PROFILES = {
         ),
     )
 }
+MLA_ATTENTION_SPEC = "docs/M2_F09_MLA_ATTENTION_REVIEW.md"
+MLA_ATTENTION_CASE = "k3_grouped_triton_mla_bf16_v1"
+
+
+@dataclass(frozen=True)
+class MLAAttentionProfile(MLABMMProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.mla_attention_{self.mode}.v17"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.mla_attention_{self.mode}_v17"
+
+
+MLA_ATTENTION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        MLAAttentionProfile(
+            "fused", "342477590e90e82d8a2b864dfc41c6629767cca6fe3f71f5f77f202b04247724"
+        ),
+        MLAAttentionProfile(
+            "materialized", "bbd6b353a464d97c1af38f06d22dfa67e147eac8d534a14f3d39d73e250bbc4a"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **MLA_ATTENTION_PROFILES,
     **MLA_BMM_PROFILES,
     **MLA_LINEAR_PROFILES,
     **EXPERT_WORKSPACE_PROFILES,
@@ -438,6 +465,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["mla_linear_case"] = MLA_LINEAR_CASE
         if isinstance(activation, MLABMMProfile):
             expected["mla_bmm_case"] = MLA_BMM_CASE
+        if isinstance(activation, MLAAttentionProfile):
+            expected["mla_attention_case"] = MLA_ATTENTION_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:
