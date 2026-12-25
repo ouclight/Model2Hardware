@@ -401,3 +401,8 @@
 !/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/TensorIterator.cpp
 !/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/TensorShape.cpp
 !/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/native_functions.yaml
+
+# F09-D PyTorch CUDA mm and BLAS interfaces. Reuse pinned LICENSE.
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/cuda/Blas.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/cuda/CUDABlas.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/cuda/detail/CublasLtUtils.h

@@ -395,3 +395,9 @@ I03 历史版显式 v6 包含寻址生产端小计。按 [接入规格第 9 节]
 在 F01 的固定 PyTorch 版本下新增四份 ATen 原文件，复用同一 LICENSE。五项路径、版本与哈希见 `evals/m2/torch_merge_sources.json`。文件随 Git 同步，缺失时从相同项目提交恢复对应路径。保留旧来源包和旧收据，无需安装 PyTorch。来源专项测试检查每个文件的长度与 SHA-256。
 
 先准备 F01 第四批的 chain.json、F09-B 第 6 节的 16 份 v9 JSON。独立对账另需 F07 留存的 moe 和 attnres 两组 first、baseline、history、rate 历史报告。执行步骤和结果摘要见 [F09-C 第 5 节](M2_F09_MERGE_REVIEW.md#5-复核入口)。这些 outputs 不随 Git 同步。
+
+### F09-D 收缩算子精度核验
+
+复用 F01 线性路径和 F09-C 来源，新增 PyTorch 2.14.0 同提交的 Blas.cpp、CUDABlas.cpp 和 CublasLtUtils.h。路径、URL、大小、Git blob、SHA-256 及原 LICENSE 见 `evals/m2/torch_cuda_mm_sources.json`。三份源码随 Git 同步，缺失时按同提交原路径恢复。只读静态核验，无需 CUDA、PyTorch 或 GPU。旧来源包不变。
+
+先准备 F01 第四批类型表及 F09-C 第 6 节的 v10 分析矩阵。使用 [F09-D 第 5 节](M2_F09_CONTRACTIONS_REVIEW.md#5-复核与交付范围) 的模块入口。输入摘要固定在 `evals/m2/f09d_v10_inputs.json`，历史 outputs 不入库。
