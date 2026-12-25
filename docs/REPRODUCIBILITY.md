@@ -401,3 +401,9 @@ I03 历史版显式 v6 包含寻址生产端小计。按 [接入规格第 9 节]
 复用 F01 线性路径和 F09-C 来源，新增 PyTorch 2.14.0 同提交的 Blas.cpp、CUDABlas.cpp 和 CublasLtUtils.h。路径、URL、大小、Git blob、SHA-256 及原 LICENSE 见 `evals/m2/torch_cuda_mm_sources.json`。三份源码随 Git 同步，缺失时按同提交原路径恢复。只读静态核验，无需 CUDA、PyTorch 或 GPU。旧来源包不变。
 
 先准备 F01 第四批类型表及 F09-C 第 6 节的 v10 分析矩阵。使用 [F09-D 第 5 节](M2_F09_CONTRACTIONS_REVIEW.md#5-复核与交付范围) 的模块入口。输入摘要固定在 `evals/m2/f09d_v10_inputs.json`，历史 outputs 不入库。
+
+### F09-E 剩余 FFN 投影核验
+
+复用 F09-D 的固定线性来源和 F07 激活条件。新增 vLLM 同提交的 `csrc/activation_kernels.cu` 与 `csrc/torch_bindings.cpp`。文件无单独 SPDX 标记，保留原仓库 Apache-2.0 LICENSE。静态资料与收据 `evals/m2/ffn_situ_sources.json` 随 Git 同步，包含来源 URL、Git blob、长度、SHA-256 和采集日期。缺失时从相同项目提交恢复，无需编译或加载 CUDA。
+
+准备 F01 第四批类型表和 v11 两案矩阵。依照 [F09-E 第 5 节](M2_F09_FFN_REVIEW.md#5-复核入口) 从根目录运行模块入口。只接受 `evals/m2/f09e_v11_inputs.json` 记录的 16 份输入。历史 outputs 不入库。
