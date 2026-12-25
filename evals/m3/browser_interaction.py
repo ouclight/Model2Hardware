@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    ffn_storage = version == "m2-resource-24-ffn-storage"
+    kda_projection = version == "m2-resource-25-kda-projection-storage"
+    ffn_storage = kda_projection or version == "m2-resource-24-ffn-storage"
     projection_storage = ffn_storage or version == "m2-resource-23-moe-projection-storage"
     merge_storage = projection_storage or version == "m2-resource-22-merge-storage"
     address = merge_storage or version == "m2-resource-21-active-addresses"
@@ -622,6 +623,47 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     detail.get_by_role("button", name=dest, exact=True).click()
                     ready(dest)
                 result["ffn_alias_navigation"].append(sid)
+        projection_widths = {}
+        if kda_projection:
+            result["kda_projection_navigation"] = []
+            for index in (0, 46, 90):
+                prefix = f"{phase}.layer.{index:03d}.attention."
+                sid = prefix + "in_proj_qkvgfab.out.storage"
+                for role, start, end in (
+                    ("q", 0, 24576),
+                    ("k", 24576, 49152),
+                    ("v", 49152, 73728),
+                    ("g", 73728, 98304),
+                    ("f_a", 98304, 98560),
+                    ("b", 98560, 98752),
+                    ("f_b", 0, 24576),
+                    ("o", 0, 14336),
+                ):
+                    tid = prefix + role + "_proj.out"
+                    projection_widths[tid] = (end - start) // 2
+                    samples.append(("tensor", tid, [f"[{start}, {end}) B", "BF16"]))
+                fb = prefix + "f_b_proj.out.storage"
+                for storage, size in [
+                    (sid, 98752),
+                    (fb, 24576),
+                    (prefix + "o_proj.out.storage", 14336),
+                ]:
+                    samples.append(("storage", storage, [f"{size} B", "F-C-KDA-PROJ-1"]))
+                for src, storage, peer in [
+                    ("f_a_proj", sid, "b_proj"),
+                    ("g_proj", sid, "output_gate_heads"),
+                    ("f_b_proj", fb, "gate_heads"),
+                ]:
+                    src_id = prefix + src + ".out"
+                    peer_id = prefix + peer + ".out"
+                    assert inspect("tensor", src_id)["storage_id"] == storage
+                    for target in (storage, peer_id, storage, src_id):
+                        detail.locator("details").evaluate_all(
+                            "nodes => nodes.forEach(n => n.open = true)"
+                        )
+                        detail.get_by_role("button", name=target, exact=True).click()
+                        ready(target)
+                    result["kda_projection_navigation"].append([src_id, storage, peer_id])
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -663,7 +705,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         assert actual[name]["formula_ref"] == original["formula_ref"]
             elif kind == "tensor" and family == "f09":
                 assert shown["storage_dtype"]["value"] == "BF16"
-                width = 7168
+                width = projection_widths.get(key, 7168)
                 if key.endswith(".routed_down_proj.out"):
                     width = 3584
                 elif key.endswith((".gate_proj.out", ".up_proj.out")):

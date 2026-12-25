@@ -1,6 +1,6 @@
 # M2-F09-F · KIMI 3 Decode 收缩输出存储缺口审阅
 
-2026-12-25，代码基线 `7dc8249`，两份显式 v12 配置。**906 个未知输出中，460 个具备条件 BF16 存储证据。建议 v13 先接入其中的 276 个 KDA 投影。** 本轮只做独立审计。现有报告、产品字段和计费未变。
+2026-12-25，代码基线 `7dc8249`，两份显式 v12 配置。**906 个未知输出中，460 个具备条件 BF16 存储证据。v13 已接入其中的 276 个 KDA 投影。** 第 1～5 节记录接入前的独立审计。用户整组采纳第 4 节决策，实施及审阅入口见第 6 节。
 
 ## 1. 统计范围
 
@@ -45,7 +45,7 @@ KIMI 3 快照 `c7945ea0e737dcaddd22c68ddb7639b1407c081c`，vLLM v0.34.0 `62d4bc3
 
 建议后续按调用和使用时段表征复用关系。GEMM1 的 196608 B 与带权 GEMM2 的 114688 B 不可作为同时存在的两份申请，也不能直接乘 92 得到常驻容量。暂不把这 184 个切片纳入 v13。
 
-## 4. 建议确认的 v13 接入范围
+## 4. 已采纳的 v13 接入范围
 
 | 决策 | 建议 |
 |---|---|
@@ -74,3 +74,60 @@ KIMI 3 快照 `c7945ea0e737dcaddd22c68ddb7639b1407c081c`，vLLM v0.34.0 `62d4bc3
 | layouts.csv | `0c87f3723d7ff0a05121bf94a1cdea9e009680634003687590daeaf1ba09b19d` |
 | outputs.csv | `785c3fe632ff24560e0a56fddc76195c31b48ec6802f3be67ef1e8a70303fa46` |
 | summary.json | `7a5ecd303fa7eb532f04584444d5eab2509c6608eda07dd669febcd8e7ec11c9` |
+
+## 6. v13 KDA 投影存储接入
+
+仅显式选择 `kimi3_runtime_kda_projection_fused.json` 或 `kimi3_runtime_kda_projection_materialized.json` 启用。两案继承 v12 的 MLA 门控条件。新增配置值为 `k3_eager_bf16_qkvgfab_v1`，公式版本为 `m2-resource-25-kda-projection-storage`，容量公式为 `F-C-KDA-PROJ-1`。
+
+每层 8 个投影保留逻辑形状 [1,1,n]，存储形状为 [1,n]。6 个切片与 output_gate_heads 共用 in_proj_qkvgfab.out.storage，按第 2 节的半开区间定位。整行有效容量为 49376 × 2 B，写入仍归 q_proj。f_b_proj、o_proj 各自保留原 ID 和独立容量，gate_heads 仍引用 f_b_proj。两条视图不另计容量，视图自身的形状和精度字段保持 v12 原值。专家工作区、MLA 及递推内部均未扩展。
+
+### 6.1 复现
+
+在仓库根目录使用新目录构建融合基准。另一案将配置名中的 fused 换成 materialized 并指定另一个目录。
+
+```bash
+set -e
+D=outputs/m2f09/example-kda-projection
+.venv/bin/python -m model2hardware build-kimi3 \
+  --runtime-profile evals/m2/kimi3_runtime_kda_projection_fused.json \
+  --history-tokens 4096 --target-tokens-per-second 20 \
+  --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+.venv/bin/python scripts/export_m3.py "$D/kimi3_decode.json" --output-dir "$D/report"
+.venv/bin/python -m pytest -q tests/test_f09_kda_projection_product.py tests/test_f09_remaining.py
+```
+
+完整矩阵沿用 [F09-E 第 6.1 节](M2_F09_FFN_REVIEW.md#61-复现)，使用第 5 节正式清单和 v12 原始数据。新配置前缀为 kda_projection，输出根为 v13。兼容组增加 v12_fused 与 v12_materialized，使用原 ffn 配置。兼容副本的分析 JSON 和节点 CSV 可用 gzip 无损压缩为同名 .gz 文件，验收按解压后内容计算 SHA-256。场景文件保留原格式。导出、重复导出、浏览器和交付收据置于 remaining/acceptance。
+
+```bash
+set -e
+D=outputs/m2f09
+mkdir -p "$D/v13/audit"
+for mode in fused materialized; do
+  for name in baseline first history rate s5758 s5759 s5760 s5761; do
+    .venv/bin/python evals/m2/audit_f09_kda_projection_product.py "$D" "$mode" "$name" \
+      > "$D/v13/audit/$mode-$name.json"
+  done
+done
+.venv/bin/python evals/m2/audit_f09_delivery.py "$D" --version v13 \
+  > "$D/remaining/acceptance/acceptance.json"
+```
+
+### 6.2 数据核验
+
+每个场景补全 276 个输出的条件 BF16 存储类型，共 552 个投影记录二维存储形状，69 个 output_gate_heads 引用迁移。存储记录从 17590 降到 17245，原有 327 个未引用 ID 集合不变。1738 个收缩输出中，存储、计算、累加精度的未知数依次为 630、1324、1462。16 组场景共 1574704 行指标，算术、常驻、读写小计与状态均保持原值。CSV 仅分析计划与根节点来源变化。完整峰值未知，继续保留 partial 和 not_verified。
+
+| 融合基准文件 | SHA-256 |
+|---|---|
+| analysis.json | `2acbb6d9b82771e3f88e99a69856be7ffe20b36e56d02be40309f1d5b256a2e6` |
+| nodes.csv | `85458cb07185957ea60fdf5c954360046967c5ac2a9ab4180e86b6d6ddd4c4b5` |
+| report.html | `6ffc3ba829e8e77f3eb817ce4037645d17494c8fdbc74577df6a2f041a42c62c` |
+
+19 组旧配置的场景、JSON 和 CSV 均与历史结果字节一致。两案基准重复构建、往返和重复导出一致。六份离线报告通过 Chromium 和 Firefox 功能及下载核验。每案基准每种浏览器检查 154 个详情样例，在第 0、46、90 层各验证三组投影与别名双向导航。
+
+### 6.3 人工审阅
+
+仅本批 `outputs/m2f09/remaining/acceptance/fused/baseline/report.html` 申请图审。S=4096，20 token/s。旧报告审阅状态独立保留。
+
+1. 记录检索选择 Tensor，输入 `kimi3.decode.baseline.decode.layer.090.attention.f_a_proj.out`。核对逻辑形状 [1,1,128]、存储形状 [1,128]、BF16 及 [98304,98560) B。
+2. 点击关联的存储，核对 98752 B 和 7 个引用。跳转 b_proj.out，检查 [98560,98752) B。回到同一存储检查 g_proj.out 与 output_gate_heads.out。
+3. 检查 f_b_proj.out 与 gate_heads.out 共用 24576 B，o_proj.out 独立占 14336 B。核对写小计仅由 q_proj、f_b_proj 和 o_proj 分别承担。第 0、46 层可作对照。

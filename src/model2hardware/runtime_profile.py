@@ -296,7 +296,34 @@ FFN_PROFILES = {
         ),
     )
 }
+KDA_PROJECTION_SPEC = "docs/M2_F09_REMAINING_REVIEW.md"
+KDA_PROJECTION_CASE = "k3_eager_bf16_qkvgfab_v1"
+
+
+@dataclass(frozen=True)
+class KDAProjectionProfile(FFNProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.kda_projection_{self.mode}.v13"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.kda_projection_{self.mode}_v13"
+
+
+KDA_PROJECTION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        KDAProjectionProfile(
+            "fused", "09f65b896b31894d6feccf317dcbe861fdc5b545e2092111072790365d39a11b"
+        ),
+        KDAProjectionProfile(
+            "materialized", "1973f23df5e3a60965a38dcf5d67d025c95d342bf371e59cd5870fc87afb6968"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **KDA_PROJECTION_PROFILES,
     **FFN_PROFILES,
     **ACTIVATION_PROFILES,
     **COUNTS_PROFILES,
@@ -324,6 +351,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["projection_storage_case"] = PROJECTION_CASE
         if isinstance(activation, FFNProfile):
             expected["ffn_storage_case"] = FFN_CASE
+        if isinstance(activation, KDAProjectionProfile):
+            expected["kda_projection_case"] = KDA_PROJECTION_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:

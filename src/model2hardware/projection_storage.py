@@ -9,6 +9,7 @@ from model2hardware.merge_storage import ROW, WIDTH
 from model2hardware.runtime_profile import (
     PROJECTION_SPEC,
     FFNProfile,
+    KDAProjectionProfile,
     ProjectionProfile,
     load_runtime_baseline,
 )
@@ -55,6 +56,8 @@ def projection_evidence(root: Path, profile: ProjectionProfile) -> Evidence:
     shapes = {(WIDTH, k) for *_, k in BRANCHES}
     if isinstance(profile, FFNProfile):
         shapes.update({(67584, WIDTH), (12288, WIDTH), (WIDTH, 33792), (3584, WIDTH)})
+    if isinstance(profile, KDAProjectionProfile):
+        shapes.update({(49376, WIDTH), (12288, 128), (WIDTH, 12288)})
     if not plans or not shapes.isdisjoint(plans):
         raise ValueError("unverified linear dispatch")
     return Evidence(

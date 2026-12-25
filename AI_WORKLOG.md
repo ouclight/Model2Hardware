@@ -6182,3 +6182,29 @@ outputs/m2f09/ffn/verified/ 下的 outputs.csv 和 buffers.csv 分别记录 279 
 
 专家 Gate/Up 按 16 行交替，不能按两个连续半区处理。带权 GEMM2 复用 GEMM1 工作区，写回类型不回填加权前结果。未修改产品、指标、旧报告或图审状态，未执行 GPU 推理，M2 保持开放。
 ---
+
+### 2026-12-25 | F09-F v13 KDA 投影存储与共享行接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F09-F-D01～D05。显式 v13 每层六个逻辑切片共用 98752 B，迁移 output_gate_heads 的引用，保留 f_b_proj 与 gate_heads 的别名，o_proj 仍独立。逐层核对分派、无填充、头部、形状、别名、原有计费和类型条件。
+
+#### 改动的文件
+
+新增 kda_projection_storage.py、两份运行配置、audit_f09_kda_projection_product.py 及 test_f09_kda_projection_product.py。修改 runtime_profile、scenarios、projection_storage、kimi3、交付汇总、浏览器验证、F09-F 审阅记录、M2 规格和 AGENTS.md。
+
+#### 当前状态
+
+正式结果在 outputs/m2f09/v13/，验收汇总在 outputs/m2f09/remaining/acceptance/acceptance.json。仅本批 fused/baseline/report.html（6ffc3ba8）待人工审阅。兼容副本 JSON 和 CSV 使用 gzip，按解压内容比对。
+
+#### 验收情况
+
+分组全量 2241 项测试、Ruff、mypy、311 份来源与 695/695 元数据检查通过。16 个场景共 1574704 行指标逐字段核验，19 组旧配置字节一致。重复构建、往返、重复导出和六份离线报告双浏览器验证通过。每案基准每浏览器 154 个详情样例和九组 KDA 双向导航通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+补全 276 个投影的条件 BF16 存储，收缩输出三类未知为 630、1324、1462。存储记录减少 345 个，原未引用集合不变。整行写归 q_proj。专家跨步切片与工作区复用另审。未改展示模板、历史报告和预览，不关闭 M2。
+---
