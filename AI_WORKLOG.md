@@ -6208,3 +6208,29 @@ outputs/m2f09/ffn/verified/ 下的 outputs.csv 和 buffers.csv 分别记录 279 
 
 补全 276 个投影的条件 BF16 存储，收缩输出三类未知为 630、1324、1462。存储记录减少 345 个，原未引用集合不变。整行写归 q_proj。专家跨步切片与工作区复用另审。未改展示模板、历史报告和预览，不关闭 M2。
 ---
+
+### 2026-12-25 | F09-G 选中专家投影与工作区复用核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核对固定 v13 两案的 92 层专家投影、368 组权重与 scale 记录、路由、格式与读写归属。结合 Marlin、SiTU、工作区管理器和原生绑定，验证 32 个行内切片与 3 个局部使用时段。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f09_expert_workspace.py、evals/m2/f09g_v13_inputs.json、tests/test_f09_expert_workspace.py 和 docs/M2_F09_EXPERT_WORKSPACE_REVIEW.md。同步 M2 规格与 AGENTS.md。
+
+#### 当前状态
+
+正式结果在 outputs/m2f09/expert-workspace/verified/。第 4 节 F09-G-D01～D05 待确认，建议下一版只接入 184 个专家 Gate/Up 的条件 BF16 视图。未改产品、UI、旧报告及审阅状态。
+
+#### 验收情况
+
+16 个场景两轮核验，四份文件逐字节一致。两案基准在内存中替换候选引用后通过 WorkloadIR 和图校验，记录数减少 92，原未引用集合不变。新增 24 项测试，分组全量 2265 项通过。Ruff、mypy、311 份基础来源及 695/695 元数据检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+Gate/Up 行跨度 12288 B，各占每行 6144 B。SiTU 消费完后带权 Down 复用 workspace2 前 114688 B，不给加权前结果填存储。两块工作区合计请求 304 KiB，另有原生 FP32 归约临时量，不推断总峰值。未执行 GPU 推理，不关闭 M2。
+---

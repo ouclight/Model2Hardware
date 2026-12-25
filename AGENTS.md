@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-25 F09-G 独立核验见 `docs/M2_F09_EXPERT_WORKSPACE_REVIEW.md`，产物在 outputs/m2f09/expert-workspace/verified/。184 个 Gate/Up 切片逐行交替，带权 Down 复用 workspace2 前缀。304 KiB 仅为单次两块工作区请求，原生归约另有临时量。第 4 节 F09-G-D01～D05 待确认，尚未接入 v14。不改 v13、旧图审、预览或 M2 开放状态。
+
 - 2026-12-25 F09-F 独立审计见 `docs/M2_F09_REMAINING_REVIEW.md`。v12 剩余 906 个收缩输出分 18 类，276 个 KDA 投影和 184 个选中专家 Gate/Up 有条件 BF16 证据。正式结果在 outputs/m2f09/remaining/final/。用户整组采纳 F09-F-D01～D05，显式 v13 已接入 KDA 投影，见第 6 节。正式结果在 outputs/m2f09/v13/，验收汇总在 outputs/m2f09/remaining/acceptance/acceptance.json。仅本批融合基准 6ffc3ba8 待单独图审。专家行跨步与工作区复用另审。旧报告与预览不变，不关闭 M2。
 
 - 2026-12-25 F09-E 独立核验见 `docs/M2_F09_FFN_REVIEW.md`，结果在 `outputs/m2f09/ffn/verified/`。剩余 279 个 FFN 投影输出对应 93 份 Gate/Up 共用缓冲和 93 份独立结果，切片与整行不可重复收费。用户整组采纳 F09-E-D01～D05，显式 v12 已接入，见第 6 节。正式产物在 outputs/m2f09/v12/，验收汇总在 outputs/m2f09/ffn/acceptance/acceptance.json。仅本批融合基准 ba824de5 单独待图审，旧图审状态和 previews 不变。M2 保持开放。
