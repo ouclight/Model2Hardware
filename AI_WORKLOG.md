@@ -6416,3 +6416,29 @@ QK 没有完整分数矩阵独立写出，片上用量未知。PV 独立 BF16 �
 
 PV 容量 98304 B，原有写入 98496 B 包含独立 LSE，分片工作区不另计。剩余 254 个未知存储类型包括 138 个 KDA 递推输出、92 个专家 Down 和 24 个 QK。计算与累加精度未知仍为 1324、1462。未执行 GPU 推理，保留 partial 和 not_verified。M2 开放。
 ---
+
+### 2026-12-25 | F09-K KDA 递推内部归约核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核验 69 层 packed Decode 的 prediction 和 readout。核对固定实现、更新前后状态、384 个分块、正 slot、逻辑依赖、独立写出与既有读写归属。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f09_kda_recurrence.py、evals/m2/f09k_v17_inputs.json、tests/test_f09_kda_recurrence.py、docs/M2_F09_KDA_RECURRENCE_REVIEW.md。同步 M2 规格与 AGENTS.md。
+
+#### 当前状态
+
+正式结果在 outputs/m2f09/kda-recurrence/verified/。第 4 节 F09-K-D01～D05 待确认，未改 v17、UI、预览和历史图审状态。
+
+#### 验收情况
+
+16 个场景三轮输出逐字节一致，新增 22 项测试，全量分组 2427 项通过。Ruff、mypy、311 份来源和 695/695 元数据检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+仅采用普通单步 packed 内核的 BK=128、BV=32。138 个内部归约未独立写出，保留逻辑 FP32、未知存储与累加。不能将 cast_back 的 BF16 临时输出赋给 readout。复制到 core 和同级状态写回已计。未执行 GPU 推理，M2 开放。
+---
