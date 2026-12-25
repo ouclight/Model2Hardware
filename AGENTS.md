@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-25 F09-F 独立审计见 `docs/M2_F09_REMAINING_REVIEW.md`。v12 剩余 906 个收缩输出分 18 类，276 个 KDA 投影和 184 个选中专家 Gate/Up 有条件 BF16 证据。正式结果在 outputs/m2f09/remaining/final/。第 4 节 F09-F-D01～D05 待确认，建议 v13 只接入 KDA 投影。专家行跨步与工作区复用另审。不改 v12、旧报告、预览或图审状态，不关闭 M2。
+
 - 2026-12-25 F09-E 独立核验见 `docs/M2_F09_FFN_REVIEW.md`，结果在 `outputs/m2f09/ffn/verified/`。剩余 279 个 FFN 投影输出对应 93 份 Gate/Up 共用缓冲和 93 份独立结果，切片与整行不可重复收费。用户整组采纳 F09-E-D01～D05，显式 v12 已接入，见第 6 节。正式产物在 outputs/m2f09/v12/，验收汇总在 outputs/m2f09/ffn/acceptance/acceptance.json。仅本批融合基准 ba824de5 单独待图审，旧图审状态和 previews 不变。M2 保持开放。
 
 - 2026-12-25 F09-D 已独立审计 v10 的 1738 个收缩输出及 184 个 MoE 合并前投影，见 `docs/M2_F09_CONTRACTIONS_REVIEW.md`。结果在 `outputs/m2f09/contractions/verified/`。普通 eager 二维线性输出条件 BF16，库请求 FP32 不证明内部计算和归约精度。用户随后采纳 F09-D-D01～D05，显式 v11 已接入，见第 6 节。结果在 `outputs/m2f09/v11/`，汇总在 `outputs/m2f09/contractions/acceptance/acceptance.json`。仅本批 fused/baseline/report.html（44306a27）待人工审阅。旧版和预览不变，不继承图审，不关闭 M2。
