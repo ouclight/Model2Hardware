@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-25 F09-H 独立核验见 `docs/M2_F09_MLA_LINEAR_REVIEW.md`，产物在 outputs/m2f09/mla-linear/verified/。24 层 120 个投影与 120 个视图有条件 BF16 证据。Q/KV 共用 4224 B，门单独输出，q_nope 和 q_shared 按头交错。原有计费不叠加。第 4 节 F09-H-D01～D05 待确认，v15 未接入。不改 v14、历史图审或预览，M2 仍开放。
+
 - 2026-12-25 用户整组采纳 F09-G-D01～D05。显式 v14 已接入 92 层专家 Gate/Up 的 184 个交错 BF16 视图，见 `docs/M2_F09_EXPERT_WORKSPACE_REVIEW.md` 第 6 节。带权 Down 复用 workspace2 前缀，加权前 Down 存储仍未知。304 KiB 仅为单次工作区请求，总峰值未知。存储类型未知剩 446 个。仅 `outputs/m2f09/expert-workspace/acceptance/fused/baseline/report.html`（c43446f9）待人工审阅，不继承旧审阅，不改 previews，M2 保持开放。
 
 - 2026-12-25 F09-F 独立审计见 `docs/M2_F09_REMAINING_REVIEW.md`。v12 剩余 906 个收缩输出分 18 类，276 个 KDA 投影和 184 个选中专家 Gate/Up 有条件 BF16 证据。正式结果在 outputs/m2f09/remaining/final/。用户整组采纳 F09-F-D01～D05，显式 v13 已接入 KDA 投影，见第 6 节。正式结果在 outputs/m2f09/v13/，验收汇总在 outputs/m2f09/remaining/acceptance/acceptance.json。仅本批融合基准 6ffc3ba8 待单独图审。专家行跨步与工作区复用另审。旧报告与预览不变，不关闭 M2。
