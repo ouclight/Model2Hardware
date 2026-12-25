@@ -1,6 +1,6 @@
 # M2-F09-B · KIMI 3 Decode 寻址审阅
 
-2026-12-25。**25 个占位均已追溯到有效行的寻址步骤。候选口径待审，v8 仍保留 25 个 unsupported。** 本轮独立核验，未修改产品、UI、历史报告或预览。第 4 节列出建议决策。
+2026-12-25。**25 个占位均已追溯到有效行的寻址步骤。用户已采纳 F09-B-D01～D05。显式 v9 已接入，v8 保留 25 个 unsupported。** 前五节记录独立核验，第 6 节记录产品实施及审阅范围。
 
 ## 1. 范围
 
@@ -31,7 +31,7 @@
 3. 页表按有效列计 4H B，长度一次 4 B，KV 按唯一行计 1152N B，每层读小计 1152N+4H+4 B，独立写 0 B。逻辑行数与页表列数不同。96 个头按 16 个头分组，六组重复访问不能乘入唯一字节。两条 scale 加载是否被消除仍未知。
 4. 分段数受最大序列长度和 SM 数量等条件影响。审计用 K=1、2、4 交叉验证，均非部署实测。S=4096 时，每个头组分别有 31、31、95 个被屏蔽位置，均恰好读取 4097 个有效逻辑位置。
 
-## 4. 建议评审的产品计数口径
+## 4. 已采纳的产品计数口径
 
 | 编号 | 建议 | 边界 |
 |---|---|---|
@@ -70,3 +70,54 @@ D=outputs/m2f09
 ```
 
 正式结果位于 `outputs/m2f09/addressing/verified/`，重复输出在同级 repeat，逐字节一致。summary.json 的 SHA-256 为 `2b37dc22e25b96eb54942bf4e72395a45864dc24a9ef709a45dd14e058d932b1`。独立对照 F09-A 的 unsupported.csv 和 summary.json，共 16 组、400 条节点记录、3584 条字段记录、1488 条控制边。24 项定向测试通过。另在跨页案例注入六组重复计费、同总量字段错配、尾部掩码丢失、长度加法重复和消费归属错接，五项均被拒绝。
+
+## 6. v9 产品接入与验收
+
+2026-12-25。显式选择 `evals/m2/kimi3_runtime_address_fused.json` 或 `evals/m2/kimi3_runtime_address_materialized.json`。新增条件 `address_count_case=k3_active_addresses_v1`，分别绑定同模式的 v8 配置及既有证据链。公式为 `m2-resource-21-active-addresses`，schema、CLI、默认计划和历史配置不变。
+
+先由 F06 检查 14 条生产字段、210 条消费字段和 93 条控制边，F08 检查 NoPE、BF16、Triton MLA、剩余占位及各项既有费用。`address_counts.py` 再验证输入顺序、length 的整数加法、形状及 qk 和 latent_values 两个消费者。只在整组通过后将一个节点改为 active_slot_mapping，24 个改为 paged_kv_read。另行保留 25 个节点及祖先的额外驻留未知条件。没有生成新存储、张量或边。
+
+### 6.1 结果和人工审阅
+
+两案各 8 组，完整 JSON 与 1574704 行 CSV 对账。每组 18392 个节点，16195 个算子叶全部 represented。每组 177 条算术指标状态改变，25 个叶各 3 条从未知变为已知，51 个祖先各 2 条从不完整变为已知。容量、逻辑读写的数值、状态与精度字段保持不变。特殊操作仅在叶级给出。全局保持 partial 和 not_verified，未验证全量运行时语义、累加精度、真实物化或临时峰值。
+
+融合基准 S=4096、20 token/s。根节点 114661310464 MAC、278447371371 FLOPs，按本规格口径为已知。驻留、读、写分别仍为已知小计 1560602590336、137650994132、532963332 B。默认至 v8 共 11 组旧版场景、JSON 和 CSV 逐字节相同。
+
+**人工审阅仅限** `outputs/m2f09/acceptance/fused/baseline/report.html`，SHA-256 `4fdd5d1a0a80d0118964fed599d1950abfb102b96c05692d585d0141f5db676e`。请查看层级、连线、节点下钻及以下详情。旧版人工确认不沿用。
+
+- 根节点保留部分分析及未知项提示，未支持算子为 0。
+- `metadata.addressing` 为有效行块表与槽位生成，16 次，读写小计 100 / 60 B。`metadata.length` 仍为一次。
+- `layer.003.attention.cache_read` 和 `layer.092.attention.cache_read` 均为 24582 次，读小计 4719752 B，写 0 B，页号扩展与 V 复用有说明。
+
+基准 JSON SHA-256 `6d0e3bb1fce1bd0822c299d65ff971e269579098fbe489dd387899094cbdf370`，CSV SHA-256 `4fea62931788b3664c9b9e7403d859617a2a90f8bb761dd456cbe278787a9c9e`。两案 baseline、history、rate 共六份 HTML 的摘要、两种浏览器离线核验及重复导出结果见 `outputs/m2f09/acceptance/acceptance.json`。每个基准每种浏览器检查 16 项通用交互及 88 个详情样例。图形审阅待用户确认。
+
+### 6.2 最小复现
+
+在仓库根目录执行，使用新输出目录。产品只读取固定来源和配置，无需历史产物。
+
+```bash
+set -e
+D=outputs/m2f09/example
+.venv/bin/python -m model2hardware build-kimi3 \
+  --runtime-profile evals/m2/kimi3_runtime_address_fused.json \
+  --history-tokens 4096 --target-tokens-per-second 20 \
+  --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+.venv/bin/python scripts/export_m3.py "$D/kimi3_decode.json" --output-dir "$D/report"
+.venv/bin/python -m pytest -q tests/test_f09_addressing.py tests/test_f09_product.py
+```
+
+独立核验需 F09-A 及 F09-B 历史证据。以 `outputs/m2f09` 为根，保留 integration、addressing/verified。按 F09-A 第 6 节生成 v9 子目录，将场景的 counts 配置换为 address 配置，旧版兼容目录再加 v8_fused、v8_materialized，对应原 counts 两案。不要套用 v8 的逐字节预期到 v9。每个新场景用以下命令对照历史台账。
+
+```bash
+set -e
+D=outputs/m2f09
+mkdir -p "$D/v9/audit"
+for mode in fused materialized; do
+  for name in baseline first history rate s5758 s5759 s5760 s5761; do
+    .venv/bin/python evals/m2/audit_f09_product.py "$D" "$mode" "$name" \
+      > "$D/v9/audit/$mode-$name.json"
+  done
+done
+```
+
+离线导出沿用 F08 接入规格第 11.3 节的 export_m3、audit_delivery、browser_smoke、browser_interaction 四个工具。输入换为 v9，输出换为 acceptance，每案四个导出目录为 baseline、history、rate 和 repeat。delivery 回执在每案根目录，浏览器回执统一放各案 browser 子目录。最后用 `.venv/bin/python evals/m2/audit_f09_delivery.py outputs/m2f09` 汇总。本轮未更新 previews。

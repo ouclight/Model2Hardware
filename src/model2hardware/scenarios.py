@@ -16,9 +16,11 @@ from model2hardware.mla_conditions import MLA_CASES, MLA_CASES_SHA256, verify_ml
 from model2hardware.runtime_profile import (
     ACTIVATION_SCOPE,
     ACTIVATION_SPEC,
+    ADDRESS_SPEC,
     CONV_PLAN,
     CONV_SCOPE,
     CONV_SPEC,
+    COUNTS_PROFILES,
     COUNTS_SCOPE,
     COUNTS_SPEC,
     HYBRID_PLAN,
@@ -36,6 +38,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_PLAN,
     WEIGHTS_SCOPE,
     WEIGHTS_SPEC,
+    AddressProfile,
     CountsProfile,
     RuntimeBaseline,
     load_runtime_baseline,
@@ -245,6 +248,12 @@ def _make_kimi3_decode_scenario(
                 )
             )
             if isinstance(activation, CountsProfile):
+                parent = activation
+                if isinstance(activation, AddressProfile):
+                    parent = COUNTS_PROFILES[f"kimi3.decode.unsharded.counts_{activation.mode}.v8"]
+                    path = Path(f"evals/m2/kimi3_runtime_counts_{activation.mode}.json")
+                    if load_runtime_baseline(path).activation != parent:
+                        raise ValueError("unexpected v8 parent")
                 scenario.formats_and_conditions["counts_manifest_sha256"] = KnownText(
                     value=COUNTS_MANIFEST_SHA256, reason=None
                 )
@@ -252,10 +261,25 @@ def _make_kimi3_decode_scenario(
                     Evidence(
                         status="conditional",
                         reference=COUNTS_SPEC,
-                        explanation=COUNTS_SCOPE,
-                        assumptions=verify_counts_conditions(sources_root, activation),
+                        explanation=COUNTS_SCOPE
+                        if parent == activation
+                        else "沿用 F08 专家格式、Top-K 和 MLA 同型透传计数。",
+                        assumptions=verify_counts_conditions(sources_root, parent),
                     )
                 )
+                if isinstance(activation, AddressProfile):
+                    scenario.evidence.append(
+                        Evidence(
+                            status="conditional",
+                            reference=ADDRESS_SPEC,
+                            explanation="有效槽位与分页 KV 逻辑寻址，完整访存及峰值未知。",
+                            assumptions=[
+                                f"{parent.profile_id} SHA-256={parent.digest}",
+                                "单真实行 CP=1，有效槽位，无滑窗、共享、拆块或投机。",
+                            ],
+                        )
+                    )
+
     return scenario
 
 

@@ -245,8 +245,16 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 page.screenshot(path=str(screenshot_dir / filename))
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
+    version = (artifact["analysis"] or {}).get("formula_version")
+    address = version == "m2-resource-21-active-addresses"
     if artifact["purpose"] != "synthetic_contract_test":
-        detail_samples = [("node", next(n["id"] for n in nodes if n["support"] == "unsupported"))]
+        if address:
+            assert all(n["support"] == "represented" for n in nodes)
+            detail_samples = [("node", root + ".decode.metadata.addressing")]
+        else:
+            detail_samples = [
+                ("node", next(n["id"] for n in nodes if n["support"] == "unsupported"))
+            ]
         for role in ("state_input", "state_output", "weight"):
             tensor = next((t for t in artifact["ir"]["tensors"] if t["role"] == role), None)
             if tensor:
@@ -262,8 +270,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 page.screenshot(path=str(screenshot_dir / filename))
                 item["screenshot"] = filename
             result["review_details"].append(item)
-    version = (artifact["analysis"] or {}).get("formula_version")
-    counts = version == "m2-resource-20-decode-counts"
+    counts = address or version == "m2-resource-20-decode-counts"
     activation = counts or version == "m2-resource-17-activation-attention"
     hybrid = activation or version == "m2-resource-14-addressing-consumer"
     weights = hybrid or version == "m2-resource-11-weight-reads"
@@ -414,6 +421,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         if hybrid:
             result["f06_boundary_checks"] = []
             phase = root + ".decode"
+            status_tag = "represented" if address else "unsupported"
             samples.extend(
                 [
                     ("node", phase, ["null 块", "不计入请求", "整池块数和容量未知"]),
@@ -423,17 +431,17 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     (
                         "node",
                         phase + ".metadata.addressing",
-                        ["有效行", "持久表更新", "incomplete", "unsupported"],
+                        ["有效行", "持久表更新", "incomplete", status_tag],
                     ),
                     (
                         "node",
                         phase + ".layer.003.attention.cache_read",
-                        ["input_block_tables", "seq_lens", "incomplete", "unsupported"],
+                        ["input_block_tables", "seq_lens", "incomplete", status_tag],
                     ),
                     (
                         "node",
                         phase + ".layer.092.attention.cache_read",
-                        ["input_block_tables", "seq_lens", "incomplete", "unsupported"],
+                        ["input_block_tables", "seq_lens", "incomplete", status_tag],
                     ),
                 ]
             )
@@ -488,7 +496,11 @@ def exercise(page, artifact, screenshot_dir, browser_name):
             result["f08_boundary_checks"] = []
             samples.extend(
                 [
-                    ("node", root, ["F08-I04", "总量未知；已知小计"]),
+                    (
+                        "node",
+                        root,
+                        ["分页 KV 逻辑寻址" if address else "F08-I04", "总量未知；已知小计"],
+                    ),
                     (
                         "node",
                         router + "topk",
@@ -512,12 +524,16 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     (
                         "node",
                         prefix + ".cache_read",
-                        ["unsupported", "V 复用", "scale 加载", "incomplete"],
+                        ["paged_kv_read", "24582 count", "F-C-PAGE-1", "V 复用", "incomplete"]
+                        if address
+                        else ["unsupported", "V 复用", "scale 加载", "incomplete"],
                     ),
                     (
                         "node",
                         phase + ".metadata.addressing",
-                        ["unsupported", "93 条控制边", "224 条有效字段记录", "不重复计入"],
+                        ["active_slot_mapping", "16 count", "F-C-SLOT-1", "长度加法归 length"]
+                        if address
+                        else ["unsupported", "93 条控制边", "224 条有效字段记录", "不重复计入"],
                     ),
                 ]
             )

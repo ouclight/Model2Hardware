@@ -197,8 +197,35 @@ COUNTS_PROFILES = {
 }
 
 
+ADDRESS_SPEC = "docs/M2_F09_ADDRESSING_REVIEW.md"
+ADDRESS_CASE = "k3_active_addresses_v1"
+
+
+@dataclass(frozen=True)
+class AddressProfile(CountsProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.address_{self.mode}.v9"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.address_{self.mode}_v9"
+
+
+ADDRESS_PROFILES = {
+    p.profile_id: p
+    for p in (
+        AddressProfile("fused", "1bd54ad59336ced591948a023216b1dd7aa8e1c97bec0155eddec8b6bce0c66d"),
+        AddressProfile(
+            "materialized", "3b2cd6b583b61be6133781c7b1b45bd5cfbd1f4e28cf43c1cb06a78d4ddf1571"
+        ),
+    )
+}
+ALL_ACTIVATIONS = {**ACTIVATION_PROFILES, **COUNTS_PROFILES, **ADDRESS_PROFILES}
+
+
 def _validate_settings(profile_id: str, settings: Any) -> None:
-    activation = ACTIVATION_PROFILES.get(profile_id) or COUNTS_PROFILES.get(profile_id)
+    activation = ALL_ACTIVATIONS.get(profile_id)
     if activation is not None:
         expected = {
             **HYBRID_SETTINGS,
@@ -207,6 +234,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
         }
         if isinstance(activation, CountsProfile):
             expected["operator_count_case"] = COUNTS_CASE
+        if isinstance(activation, AddressProfile):
+            expected["address_count_case"] = ADDRESS_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:
@@ -260,11 +289,11 @@ class RuntimeBaseline:
     def activation(self) -> ActivationProfile | None:
         if not isinstance(self.profile_id, str):
             raise ValueError("invalid profile ID")
-        return ACTIVATION_PROFILES.get(self.profile_id) or COUNTS_PROFILES.get(self.profile_id)
+        return ALL_ACTIVATIONS.get(self.profile_id)
 
     def validate(self) -> None:
         if self.activation is not None and self.sha256 != self.activation.digest:
-            version = "v8" if isinstance(self.activation, CountsProfile) else "v7"
+            version = self.activation.profile_id.rsplit(".", 1)[1]
             raise ValueError(f"unexpected {version} profile digest")
         if self.profile_id == HYBRID_PROFILE_ID and self.sha256 != HYBRID_PROFILE_SHA256:
             raise ValueError("unexpected v6 profile digest")

@@ -5974,3 +5974,29 @@ F09-A 核验记录待审。M2 保持 partial / not_verified。
 
 KDA 消费第 0 列，槽位另由生产端生成。MLA 每行统一计算地址，不能将页表唯一字节数、分段数或六组重复加载乘入逻辑行数。length 和 cache_append 保持原归属。第 4 节口径待确认后再接入，精度、物化和峰值另行核验。
 ---
+
+### 2026-12-25 | F09-B 寻址产品接入与离线核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户采纳 F09-B-D01～D05。显式 v9 继承两案 v8 条件与费用校验，按有效逻辑地址将 25 个占位替换为 active_slot_mapping 和 paged_kv_read。特殊操作按叶分项，长度加法、插入和头组重复不再收费。额外驻留未知独立保留。
+
+#### 改动的文件
+
+新增 address_counts.py、两份 kimi3_runtime_address 配置、test_f09_product.py 及 audit_f09_product.py、audit_f09_delivery.py。调整 runtime_profile.py、scenarios.py、kimi3.py、resource_analysis.py 和 browser_interaction.py。更新 F09 寻址规格、M2 清单、AGENTS.md。
+
+#### 当前状态
+
+公式 m2-resource-21-active-addresses。结果在 outputs/m2f09/v9/，汇总见 outputs/m2f09/acceptance/acceptance.json。仅 fused/baseline/report.html 待人工审阅，SHA-256 为 4fdd5d1a0a80d0118964fed599d1950abfb102b96c05692d585d0141f5db676e。
+
+#### 验收情况
+
+2069 项测试、Ruff、mypy、元数据 695/695 和 311 份来源哈希通过。16 组全字段对账、1574704 行 CSV、11 组旧版兼容、重复导出和往返通过。六个离线报告双浏览器技术核验通过，两个基准每种浏览器各 16 项交互和 88 项详情检查。初次沙箱浏览器受限，正式核验使用隔离环境的 browser 子目录回执。交付汇总复跑一致。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+v9 的 16195 个叶已表征，51 个祖先的 MAC 与 FLOPs 由小计转为已知。partial/not_verified 继续保留。后续先核对 92 个 MoE 合并出口的存储类型和物化条件。精度、访问及临时峰值未闭合，不关闭 M2，不复用旧版人工签核。
+---

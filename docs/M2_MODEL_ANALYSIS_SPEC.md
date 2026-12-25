@@ -18,7 +18,7 @@
 | M2-F06 / P1 | cache/state 与 Decode 元数据；C5/C7，Q03 | [F06-A](M2_F06_CACHE_STATE_SPEC.md) 已核对 v5 的 162 个状态存储和 MLA 条件页尾。[F06-B](M2_F06_CACHE_STATE_SPEC.md#6-f06-b-核验结果) 已核验等页条件分组、块内填充和池内 null block，实际池规模未知。[F06-C](M2_F06_CACHE_STATE_SPEC.md#8-f06-c-静态证据与结果) 已对账条件状态迁移与有效行寻址，完整元数据流量未知。[F06-D](M2_F06_INTEGRATION_SPEC.md) 五项已采纳。[I02](M2_F06_INTEGRATION_SPEC.md#8-i02-请求块余量) 已在显式 v6 接入三项请求块余量。[I03](M2_F06_INTEGRATION_SPEC.md#9-i03-有效行寻址生产端) 已计生产端 14 项动态字段。[I04](M2_F06_INTEGRATION_SPEC.md#10-i04-mla-寻址消费端) 已计 24 层页号和长度读取。[I05](M2_F06_INTEGRATION_SPEC.md#11-i05-离线交付与人工审阅) 技术核验及基准报告 4c8bf3cb 人工审阅通过，F06 在显式 v6 范围内关闭 | 对齐 hybrid 管理器与选定路径要求，分别列有效 payload、分配容量及必要元数据读写。未指定池规模不得产生固定完整池数值；若需新增输入/符号表达，先评审，不能用默认页大小或活动容量冒充全池 |
 | M2-F07 / P1 | 激活、工作区与访问计划；C3/C5/C20～C22，Q05 | [F07-A](M2_F07_ACTIVATION_SPEC.md) 已核验 v6 逻辑存活区间及单次 MLA 三缓冲区样例。F07-B 已核对 187 次 AttnRes 调用的跨层归属。F07-C 已核对 92 层 MoE 条件激活读写与 Marlin 缓冲复用。F07-D 已核对 69 层 KDA 合并投影与递推复制。F07-E 已核对 24 层 NoPE MLA 投影、门控与分片工作区。F07-F 已核对其余 29 个算子，全部 16,195 个算子分区无重漏。F07-G 已核对 374 条交接和 186 个内部事件，MLA 按分投影核算。实际全局峰值仍未知。[产品接入规格](M2_F07_INTEGRATION_SPEC.md) D01～D05 已采纳，I04 两案已接入跨层、首尾、MoE 和 Attention，累计变更 1878 / 1902 个叶。I05 六份离线报告技术核验通过，融合基准 116008df 人工审阅通过，F07 在显式 v7 范围内关闭 | 按模块定义物化区域、边界读写与唯一收费叶节点；NoOP 不视为零复制，融合内部零需有条件依据。建立同时存活区间及峰值规则，别名去重，独立小例验证；逻辑流量不命名为 HBM 流量 |
 | M2-F08 / P2 | 全算子计数与覆盖；B/C、M0-03～05 | [F08-A 覆盖清单](M2_F08_OPERATOR_COVERAGE_SPEC.md) 已核对两案各四场景，16195 个叶、44 种算子、45 个规则分组。349 个未支持叶和 92 个 Top-K 比较计数未知。[F08-B](M2_F08_OPERATOR_COVERAGE_SPEC.md#5-f08-b) 已核对 276 对专家格式和投影的条件精度及已计费用，未接入产品。[F08-C](M2_F08_OPERATOR_COVERAGE_SPEC.md#6-f08-c) 已核验 48 个同型格式叶及 24 个缓存读小计。[F08-D](M2_F08_OPERATOR_COVERAGE_SPEC.md#7-f08-d) 已核对 93 条控制边与 224 条元数据字段记录。[F08-E](M2_F08_OPERATOR_COVERAGE_SPEC.md#8-f08-e) 已核对 50 个小尺寸样例及 92 个 Top-K 条件计数。[F08-F 接入规格](M2_F08_INTEGRATION_SPEC.md) D01～D05 已采纳。[I02](M2_F08_INTEGRATION_SPEC.md#8-i02-专家格式与投影精度) 显式 v8 已接入 276 对专家格式与投影精度，[I03](M2_F08_INTEGRATION_SPEC.md#9-i03-mla-同型透传与寻址) 已接入 48 个同型格式叶，剩余 24 个 cache_read 和 1 个 addressing 未支持。[I04](M2_F08_INTEGRATION_SPEC.md#10-i04-top-k-与整图覆盖) 已核验 92 个 Top-K 及整图，特殊操作仍有 25 个未知叶。[I05](M2_F08_INTEGRATION_SPEC.md#11-i05-离线验收) 离线技术核验及融合基准 1d4c8222 人工审阅通过，F08 在显式 v8 范围内关闭 | 从最终产品 IR 逐项导出节点/缺口→来源→公式→测试→接入状态清单；覆盖所有声明支持的主路径，不以模块名齐全代替算子齐全。每类公式有独立 golden，1 FMA=2 FLOPs，特殊操作沿既有口径，不将未知填零 |
-| M2-F09 / P2 | 集成与 M2 审阅 | [F09-A 集成审阅记录](M2_F09_INTEGRATION_REVIEW.md) 已核对 F01～F08 证据、v8 对账与驻留去重。[F09-B 寻址审阅](M2_F09_ADDRESSING_REVIEW.md) 已核对 25 个占位的有效域、索引与既有费用。第 4 节计数口径待审。产品仍有 25 个未支持叶和精度、访问、峰值缺口，不能关闭 M2 | F01～F08 的证据/实现/测试可追溯，最终 JSON/CSV 重复生成及全字段对账、层级汇总与去重正确，旧默认兼容，完整 preflight 通过；提交明确范围与剩余限制的审阅记录。新 HTML 如交付须另行技术回归和人工图审，不继承 RI-A12 |
+| M2-F09 / P2 | 集成与 M2 审阅 | [F09-A 集成审阅记录](M2_F09_INTEGRATION_REVIEW.md) 已核对 F01～F08 证据、v8 对账与驻留去重。[F09-B 寻址审阅](M2_F09_ADDRESSING_REVIEW.md) 已核对 25 个占位的有效域、索引与既有费用。第 4 节已采纳，显式 v9 的 16195 个叶全部表征，融合基准待人工审阅。仍有精度、访问、峰值缺口，不能关闭 M2 | F01～F08 的证据/实现/测试可追溯，最终 JSON/CSV 重复生成及全字段对账、层级汇总与去重正确，旧默认兼容，完整 preflight 通过；提交明确范围与剩余限制的审阅记录。新 HTML 如交付须另行技术回归和人工图审，不继承 RI-A12 |
 
 ### 实施顺序与研究边界
 
@@ -261,13 +261,15 @@ F01 首批验证：完整 preflight 退出码 0，996 项测试、Ruff/138 文�
 
 | 规则 | 计数 | 条件 |
 | --- | --- | --- |
-| F-C-MXFP4-1 | 仅显式 v8 已核验的选中专家权重，T 为槽数 × K × N，K 按 32 分组。0 MAC、T FLOPs、T 次逻辑解码请求 | [F08 第 3.1 节](M2_F08_INTEGRATION_SPEC.md#31-专家格式精度与费用)。只计组缩放乘法，特殊请求不折算 FLOPs，packed 和 scale 的读取留在 gather |
+| F-C-MXFP4-1 | 显式 v8 和继承该条件的 v9 已核验的选中专家权重，T 为槽数 × K × N，K 按 32 分组。0 MAC、T FLOPs、T 次逻辑解码请求 | [F08 第 3.1 节](M2_F08_INTEGRATION_SPEC.md#31-专家格式精度与费用)。只计组缩放乘法，特殊请求不折算 FLOPs，packed 和 scale 的读取留在 gather |
 | F-C-CONTRACT-1 | MAC 为收缩表达式各独立索引维度之积；FLOPs 为两倍 MAC | 普通投影、MLA 四类乘法、动态专家乘法、KDA state matvec；核对所有索引维度及输出，不另乘层数或 top-k |
 | F-C-ELEMENT-1 | 加、减、乘、除、标量缩放各 `O` FLOPs，MAC=0 | 广播结果须与输出一致；平方是一次乘法；外积逐项乘，不另计 MAC；常量为 1 也不擅自优化掉逻辑节点 |
 | F-C-REDUCE-1 | sum 为 `N-G` FLOPs，mean 为 `N-G` 次加与 `G` 次除 | 轴须显式给出，核对 keepdim/去轴后的 shape；不是按某 kernel 的 padding/reduction 指令计数 |
 | F-C-SPECIAL-1 | exp、tanh、sigmoid、rsqrt 各 `O` 次；cast 为 `O` 个逻辑转换请求 | 单列 `special_operations`，不折算为普通 FLOPs；cast 不代表实际发生同样数量的机器转换指令 |
 | F-C-COMPARE-1 | reduce_max、greedy argmax 为 `N-G` 次逻辑比较 | 旧计划 Top-K 比较次数仍未知，v8 的 MAC 和 FLOPs 均为 0 |
-| F-C-COMPARE-2 | 显式 v8 的 92 个 CUDA 融合单组 896 选 16 叶，每个计 3072 + 32 + 80 × 31 = 5584 次顺序比较等价数 | [F08 第 3.3 节](M2_F08_INTEGRATION_SPEC.md#33-top-k)。仅写 special_operations，保留 INT32 输出已计的 64 B，排除相等与控制判断 |
+| F-C-COMPARE-2 | 显式 v8 和 v9 的 92 个 CUDA 融合单组 896 选 16 叶，每个计 3072 + 32 + 80 × 31 = 5584 次顺序比较等价数 | [F08 第 3.3 节](M2_F08_INTEGRATION_SPEC.md#33-top-k)。仅写 special_operations，保留 INT32 输出已计的 64 B，排除相等与控制判断 |
+| F-C-SLOT-1 | 显式 v9，单有效行的 4 个组各一次整除、取余、槽位乘和加，共 16 次 | [F09-B 第 4 节](M2_F09_ADDRESSING_REVIEW.md)。只计叶级特殊操作，长度加一不重复计入 |
+| F-C-PAGE-1 | 显式 v9，24 个 MLA 层各计 6(S+1) 次逻辑寻址操作，MAC 与 FLOPs 各 0 | [F09-B 第 4 节](M2_F09_ADDRESSING_REVIEW.md)。每行整除、取余、页号扩展、两次步长乘和一次偏移加。排除尾部掩码、头组重复及 V 复用 |
 | F-C-INTEGER-1 | 显式长度加一等整数操作按输出元素计次 | 放在该叶节点的 `special_operations`，不计入 FLOPs；不推断隐含地址运算次数 |
 | F-C-MOVE-1 | reshape、权重视图、identity、slice、stack、concat、查表/分发/状态写入的浮点运算为 0 | 仅指显式逻辑浮点算术；数据移动量另算，不能由 0 FLOPs 推出 0 字节或 0 延迟。加载期权重视图不计每 token GEMM |
 
