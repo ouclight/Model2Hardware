@@ -272,7 +272,32 @@ PROJECTION_PROFILES = {
         ),
     )
 }
+FFN_SPEC = "docs/M2_F09_FFN_REVIEW.md"
+FFN_CASE = "k3_eager_bf16_situ_v1"
+
+
+@dataclass(frozen=True)
+class FFNProfile(ProjectionProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.ffn_{self.mode}.v12"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.ffn_{self.mode}_v12"
+
+
+FFN_PROFILES = {
+    p.profile_id: p
+    for p in (
+        FFNProfile("fused", "892217b91038fbdc727e6eaca9e8a0810e4eeedebd4cb8d9979cc9eb9bce1a0c"),
+        FFNProfile(
+            "materialized", "d90d66fff314f6a0477652bffab2400141a52a5ee94bb84db6d356fae6fdca21"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **FFN_PROFILES,
     **ACTIVATION_PROFILES,
     **COUNTS_PROFILES,
     **ADDRESS_PROFILES,
@@ -297,6 +322,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["merge_storage_case"] = MERGE_CASE
         if isinstance(activation, ProjectionProfile):
             expected["projection_storage_case"] = PROJECTION_CASE
+        if isinstance(activation, FFNProfile):
+            expected["ffn_storage_case"] = FFN_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:

@@ -6,7 +6,12 @@ from typing import Any
 from model2hardware.checkpoint import Checkpoint, unique_json
 from model2hardware.contracts import Evidence, KnownText, Metric, Shape, Storage, Tensor
 from model2hardware.merge_storage import ROW, WIDTH
-from model2hardware.runtime_profile import PROJECTION_SPEC, ProjectionProfile, load_runtime_baseline
+from model2hardware.runtime_profile import (
+    PROJECTION_SPEC,
+    FFNProfile,
+    ProjectionProfile,
+    load_runtime_baseline,
+)
 from model2hardware.snapshots import _read_verified
 from model2hardware.source_ids import RUNTIME_COMMIT
 
@@ -47,7 +52,10 @@ def projection_evidence(root: Path, profile: ProjectionProfile) -> Evidence:
                 and b"torch==2.14.0" not in data.splitlines()
             ):
                 raise ValueError("unexpected CUDA dependency")
-    if not plans or any((WIDTH, k) in plans for *_, k in BRANCHES):
+    shapes = {(WIDTH, k) for *_, k in BRANCHES}
+    if isinstance(profile, FFNProfile):
+        shapes.update({(67584, WIDTH), (12288, WIDTH), (WIDTH, 33792), (3584, WIDTH)})
+    if not plans or not shapes.isdisjoint(plans):
         raise ValueError("unverified linear dispatch")
     return Evidence(
         status="conditional",

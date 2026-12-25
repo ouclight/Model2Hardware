@@ -1,6 +1,6 @@
 # M2-F09-E · KIMI 3 Decode 剩余 FFN 投影审阅
 
-2026-12-25，产品基线 `85fda37`，显式 v11。**建议保留 279 个逻辑输出，用 186 份激活存储表征它们。** 每对 Gate/Up 共用一个缓冲区，两个算子仍分别展示。第 4 节的 v12 接入方案待确认。本轮只做静态核验，未改动 v11 或生成新 HTML。
+2026-12-25，产品基线 `85fda37`，显式 v11。**建议保留 279 个逻辑输出，用 186 份激活存储表征它们。** 每对 Gate/Up 共用一个缓冲区，两个算子仍分别展示。第 4 节的五项建议已由用户整组采纳。第 1～5 节记录接入前的静态核验，第 6 节记录 v12 实施和独立图审范围。
 
 ## 1. 逐层结果
 
@@ -34,7 +34,7 @@ v11 已经将 Gate 和 Up 的权重绑定到同一份权重存储。两份输出
 - 路由降维输出每层已写 7168 B，选中专家 gate_proj 的激活读小计已含这 7168 B。第 0 层 Down 已写 14336 B，第 1 层 pre_attention.cast_back 读小计 43008 B 包含该 delta。不得再向 dispatch 或 residual.add 收取同一笔费用。
 - 对两案基准各做一次内存中的存储 ID 替换试验。每对移除两个旧占位，增加一个共同 ID。存储记录由 17683 降至 17590，原有 327 个未引用记录集合不变。两案均通过 WorkloadIR 结构和图校验。此试验只验证引用关系，不证明全图生命周期或分配器复用。
 
-## 4. 待确认的产品接入建议
+## 4. 已采纳的产品接入决策
 
 | 决策 | 建议 |
 |---|---|
@@ -60,3 +60,60 @@ v11 已经将 Gate 和 Up 的权重绑定到同一份权重存储。两份输出
 | outputs.csv | `7fd17c5313d2e9a39a4c47583dca53d35e07802dad5918a41d2048e9caa979d9` |
 | buffers.csv | `6f55460bc7d5647502d760cdbc371626a5253d72ede544515b81e3f200566703` |
 | summary.json | `c16d1825231dd9b89666190051ead5ace94477c6a1e5ca63dd5443c342eb8f74` |
+
+## 6. v12 接入与验收
+
+仅显式选择 `kimi3_runtime_ffn_fused.json` 或 `kimi3_runtime_ffn_materialized.json` 时启用 `k3_eager_bf16_situ_v1`，公式版本为 `m2-resource-24-ffn-storage`。两案沿用 v11 的 MLA sigmoid 差异。复用 F01 逐层条件链，校验固定来源、SiTU 参数、物理投影形状、权重头部、生产者与消费者以及已有计费。任一前提不满足则拒绝生成该案。
+
+`F-C-FFN-1` 仅给出每份激活的有效载荷。对宽度 d 的两个 BF16 切片，整行 4d B，前后半区依次为 [0, 2d) 和 [2d, 4d)。单独下投影宽度 n 对应 2n B。保留三维逻辑形状和二维存储形状。Gate 记整行写，Up 保留权重切片读取与未知写状态。每步已有写小计 3069952 B，新增计费 0 B。计算与累加类型、实际 HBM 流量和全图峰值均不能由载荷推得。
+
+### 6.1 复现
+
+在仓库根目录运行。使用新目录并保留第 5 节的 v11 输入与独立审计结果。
+
+```bash
+set -e
+D=outputs/m2f09/example-ffn
+.venv/bin/python -m model2hardware build-kimi3 \
+  --runtime-profile evals/m2/kimi3_runtime_ffn_fused.json \
+  --history-tokens 4096 --target-tokens-per-second 20 \
+  --output "$D/kimi3_decode.json" --nodes-csv "$D/kimi3_decode.nodes.csv"
+.venv/bin/python scripts/export_m3.py "$D/kimi3_decode.json" --output-dir "$D/report"
+.venv/bin/python -m pytest -q tests/test_f09_ffn_product.py tests/test_f09_ffn.py
+```
+
+完整矩阵沿用 [F09-D 第 6.2 节](M2_F09_CONTRACTIONS_REVIEW.md#62-复现)，配置前缀换为 ffn，新输出目录为 v12，兼容组追加 v11_fused 和 v11_materialized 两份 projection 基准。两案各保留重复构建和往返。六份离线报告、两份重复导出、浏览器与交付收据放入 ffn/acceptance。完成构建、导出与浏览器核验后执行以下命令。
+
+```bash
+set -e
+D=outputs/m2f09
+mkdir -p "$D/v12/audit"
+for mode in fused materialized; do
+  for name in baseline first history rate s5758 s5759 s5760 s5761; do
+    .venv/bin/python evals/m2/audit_f09_ffn_product.py "$D" "$mode" "$name" \
+      > "$D/v12/audit/$mode-$name.json"
+  done
+done
+.venv/bin/python evals/m2/audit_f09_delivery.py "$D" --version v12 \
+  > "$D/ffn/acceptance/acceptance.json"
+```
+
+### 6.2 结果与边界
+
+16 个场景共 1574704 行指标，按独立清单从 v11 还原预期结果，逐字段对账通过。CSV 仅分析计划及根节点来源改变。17 组旧版场景、分析 JSON 和节点 CSV 字节一致。两案基准重复构建、往返和重复导出一致。每组 18392 个节点，存储记录从 17683 减至 17590，未引用记录仍为 327。1738 个收缩输出的存储、计算和累加类型未知数分别为 906、1324、1462。保留 partial 和 not_verified。
+
+六份报告通过 Chromium 和 Firefox 离线数据与下载验证。每个基准每种浏览器核验 121 个详情样例，另检查三层 Gate → 存储 → Up → 存储 → Gate 导航。融合基准摘要如下。
+
+| 文件 | SHA-256 |
+|---|---|
+| analysis.json | `7a84b8aa987b5fff1b56cfbadda400b2005d0fdac2823a80899e158c476182f5` |
+| nodes.csv | `1fb86de2221d8a8f02d8bd0621d3d867befbdad325f2129a92e4a5989ad8e438` |
+| report.html | `ba824de58cfea36f47c9346a3425d02a6cafd70de6e391ef4e01cf4f5f70a50d` |
+
+### 6.3 人工审阅
+
+本批仅审阅 `outputs/m2f09/ffn/acceptance/fused/baseline/report.html`，S=4096、20 token/s。旧报告的审阅状态独立保留。
+
+1. 在记录检索选择 Tensor，输入 `kimi3.decode.baseline.decode.layer.092.ffn.shared.gate_proj.out`。确认三维逻辑形状、二维 BF16 存储形状、计算和累加未知。
+2. 点击关联的 gate_up_proj.out.storage，核对 24576 B 与两个别名。跳转 Up，检查后半区 [12288, 24576) B，返回 Gate 检查前半区。第 0 层去掉 shared，整行应为 135168 B。
+3. 对照第 92 层 routed_down_proj.out 的独立存储 7168 B，检查整行写入只归 Gate，Up 未知写未被显示为零。

@@ -50,6 +50,7 @@ from model2hardware.runtime_profile import (
     CONV_SCOPE,
     CONV_SPEC,
     COUNTS_SPEC,
+    FFN_SPEC,
     HYBRID_SPEC,
     INTEGRATION_SPEC,
     KDA_INTEGRATION_SCOPE,
@@ -60,6 +61,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_SPEC,
     AddressProfile,
     CountsProfile,
+    FFNProfile,
     MergeProfile,
     ProjectionProfile,
     RuntimeBaseline,
@@ -439,6 +441,7 @@ def _build_kimi3_decode(
                 ADDRESS_SPEC,
                 MERGE_SPEC,
                 PROJECTION_SPEC,
+                FFN_SPEC,
             )
         )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
@@ -637,8 +640,15 @@ def _build_kimi3_decode(
             from model2hardware.projection_storage import verify_parameters
 
             verify_parameters(config, sources.checkpoint)
-            apply_merge_storage(ir, analysis, phase, merge, projection=scenario.evidence[-1])
+            projection = next(e for e in scenario.evidence if e.reference == PROJECTION_SPEC)
+            apply_merge_storage(ir, analysis, phase, merge, projection=projection)
             analysis.formula_version = "m2-resource-23-moe-projection-storage"
+            if isinstance(runtime_profile.activation, FFNProfile):
+                from model2hardware.ffn_storage import apply_ffn_storage, verify_ffn_parameters
+
+                verify_ffn_parameters(config, sources.checkpoint)
+                apply_ffn_storage(ir, analysis, phase, scenario.evidence[-1])
+                analysis.formula_version = "m2-resource-24-ffn-storage"
         else:
             apply_merge_storage(ir, analysis, phase, merge)
             analysis.formula_version = "m2-resource-22-merge-storage"

@@ -40,6 +40,7 @@ from model2hardware.runtime_profile import (
     WEIGHTS_SPEC,
     AddressProfile,
     CountsProfile,
+    FFNProfile,
     MergeProfile,
     ProjectionProfile,
     RuntimeBaseline,
@@ -290,6 +291,10 @@ def _make_kimi3_decode_scenario(
                     from model2hardware.projection_storage import projection_evidence
 
                     scenario.evidence.append(projection_evidence(sources_root, activation))
+                if isinstance(activation, FFNProfile):
+                    from model2hardware.ffn_storage import ffn_evidence
+
+                    scenario.evidence.append(ffn_evidence(sources_root, activation))
 
     return scenario
 

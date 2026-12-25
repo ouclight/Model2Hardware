@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    projection_storage = version == "m2-resource-23-moe-projection-storage"
+    ffn_storage = version == "m2-resource-24-ffn-storage"
+    projection_storage = ffn_storage or version == "m2-resource-23-moe-projection-storage"
     merge_storage = projection_storage or version == "m2-resource-22-merge-storage"
     address = merge_storage or version == "m2-resource-21-active-addresses"
     if artifact["purpose"] != "synthetic_contract_test":
@@ -595,6 +596,32 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                             ("storage", tid + ".storage", ["14336 B", "F-C-MOE-PROJ-1"]),
                         ]
                     )
+        if ffn_storage:
+            result["ffn_alias_navigation"] = []
+            for i in (0, 1, 92):
+                prefix = f"{phase}.layer.{i:03d}.ffn."
+                pair = prefix + ("shared." if i else "")
+                d = 6144 if i else 33792
+                sid = pair + "gate_up_proj.out.storage"
+                down = prefix + ("routed_down_proj.out" if i else "down_proj.out")
+                samples.extend(
+                    [
+                        ("tensor", pair + "gate_proj.out", ["Gate 前半区", f"[0, {2 * d}) B"]),
+                        ("tensor", pair + "up_proj.out", ["Up 后半区", f"[{2 * d}, {4 * d}) B"]),
+                        ("storage", sid, [f"{4 * d} B", "F-C-FFN-1", "Gate/Up 共享"]),
+                        ("tensor", down, ["独立下投影", "BF16"]),
+                        ("storage", down + ".storage", ["7168 B" if i else "14336 B", "F-C-FFN-1"]),
+                    ]
+                )
+                gate, up = pair + "gate_proj.out", pair + "up_proj.out"
+                assert inspect("tensor", gate)["storage_id"] == sid
+                for dest in (sid, up, sid, gate):
+                    detail.locator("details").evaluate_all(
+                        "nodes => nodes.forEach(n => n.open = true)"
+                    )
+                    detail.get_by_role("button", name=dest, exact=True).click()
+                    ready(dest)
+                result["ffn_alias_navigation"].append(sid)
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -636,7 +663,12 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         assert actual[name]["formula_ref"] == original["formula_ref"]
             elif kind == "tensor" and family == "f09":
                 assert shown["storage_dtype"]["value"] == "BF16"
-                assert list(map(int, shown["stored_shape"]["value"])) == [1, 7168]
+                width = 7168
+                if key.endswith(".routed_down_proj.out"):
+                    width = 3584
+                elif key.endswith((".gate_proj.out", ".up_proj.out")):
+                    width = 6144 if ".shared." in key else 33792
+                assert list(map(int, shown["stored_shape"]["value"])) == [1, width]
                 assert (
                     shown["compute_dtype"]["value"] is shown["accumulation_dtype"]["value"] is None
                 )

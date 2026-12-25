@@ -1,4 +1,4 @@
-"""Verify v9 through v11 product, legacy, export and offline browser receipts together."""
+"""Verify v9 through v12 product, legacy, export and offline browser receipts together."""
 
 import argparse
 import json
@@ -16,10 +16,12 @@ def legacy(root, version="v9"):
     old = root / "integration"
     new = root / version / "compatibility"
     names = ["default", "c5", "v2", "v3", "v4", "v5", "v6", *MODES, "v8_fused", "v8_materialized"]
-    if version in ("v10", "v11"):
+    if version in ("v10", "v11", "v12"):
         names.extend(["v9_fused", "v9_materialized"])
-    if version == "v11":
+    if version in ("v11", "v12"):
         names.extend(["v10_fused", "v10_materialized"])
+    if version == "v12":
+        names.extend(["v11_fused", "v11_materialized"])
     for name in names:
         prior = old / "compatibility"
         case = name
@@ -29,8 +31,8 @@ def legacy(root, version="v9"):
         if name.startswith("v9_"):
             prior = root / "v9" / name[3:]
             case = "baseline"
-        if name.startswith("v10_"):
-            prior = root / "v10" / name[4:]
+        if name.startswith(("v10_", "v11_")):
+            prior = root / name[:3] / name[4:]
             case = "baseline"
         for a, b in [
             (f"scenario-{name}.json", f"scenario-{case}.json"),
@@ -44,7 +46,7 @@ def legacy(root, version="v9"):
 def details(path, version="v9"):
     ui = read(path)
     n = sum(len(value) for key, value in ui.items() if key.endswith("_boundary_checks"))
-    if version in ("v10", "v11"):
+    if version in ("v10", "v11", "v12"):
         expected = []
         for i in ("001", "011", "092"):
             key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.merge.out"
@@ -54,7 +56,7 @@ def details(path, version="v9"):
                     ("storage", key + ".storage", ["14336 B", "F-C-MERGE-1"]),
                 ]
             )
-        if version == "v11":
+        if version in ("v11", "v12"):
             for i in ("001", "011", "092"):
                 for branch in ("shared.down_proj", "routed_up_proj"):
                     key = f"kimi3.decode.baseline.decode.layer.{i}.ffn.{branch}.out"
@@ -64,13 +66,37 @@ def details(path, version="v9"):
                             ("storage", key + ".storage", ["14336 B", "F-C-MOE-PROJ-1"]),
                         ]
                     )
+        if version == "v12":
+            aliases = []
+            for i in ("000", "001", "092"):
+                prefix = f"kimi3.decode.baseline.decode.layer.{i}.ffn."
+                dense = i == "000"
+                pair = prefix if dense else prefix + "shared."
+                half = 67584 if dense else 12288
+                sid = pair + "gate_up_proj.out.storage"
+                aliases.append(sid)
+                down = prefix + ("down_proj.out" if dense else "routed_down_proj.out")
+                expected.extend(
+                    [
+                        ("tensor", pair + "gate_proj.out", ["Gate 前半区", f"[0, {half}) B"]),
+                        ("tensor", pair + "up_proj.out", ["Up 后半区", f"[{half}, {2 * half}) B"]),
+                        ("storage", sid, [f"{2 * half} B", "F-C-FFN-1", "Gate/Up 共享"]),
+                        ("tensor", down, ["独立下投影", "BF16"]),
+                        (
+                            "storage",
+                            down + ".storage",
+                            ["14336 B" if dense else "7168 B", "F-C-FFN-1"],
+                        ),
+                    ]
+                )
+            require(ui["ffn_alias_navigation"] == aliases, "FFN navigation")
         require(
             [(r["kind"], r["id"], r["checked_text"]) for r in ui["f09_boundary_checks"]]
             == expected,
             "merge details",
         )
     require(
-        n == {"v9": 88, "v10": 94, "v11": 106}[version]
+        n == {"v9": 88, "v10": 94, "v11": 106, "v12": 121}[version]
         and ui["visual_acceptance"] == "requires_human_review",
         "interaction",
     )
@@ -97,7 +123,12 @@ def audit(root, version="v9"):
     product = root / version
     bundle = (
         root
-        / {"v9": "acceptance", "v10": "merge/acceptance", "v11": "contractions/acceptance"}[version]
+        / {
+            "v9": "acceptance",
+            "v10": "merge/acceptance",
+            "v11": "contractions/acceptance",
+            "v12": "ffn/acceptance",
+        }[version]
     )
     rows = 0
     reports = {}
@@ -111,7 +142,7 @@ def audit(root, version="v9"):
                 record["name"] == case
                 and record["mode"] == mode
                 and record["nodes"] == 18392
-                and record["changed"] == {"v9": 177, "v10": 92, "v11": 184}[version]
+                and record["changed"] == {"v9": 177, "v10": 92, "v11": 184, "v12": 279}[version]
                 and record["unsupported"] == 0
                 and record["sha256"] == digest(base / case / JSON)
                 and record["csv_sha256"] == digest(base / case / CSV),
@@ -164,6 +195,6 @@ def audit(root, version="v9"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--version", choices=("v9", "v10", "v11"), default="v9")
+    parser.add_argument("--version", choices=("v9", "v10", "v11", "v12"), default="v9")
     args = parser.parse_args()
     print(json.dumps(audit(args.root, args.version), sort_keys=True, indent=2))

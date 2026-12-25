@@ -6130,3 +6130,29 @@ outputs/m2f09/ffn/verified/ 下的 outputs.csv 和 buffers.csv 分别记录 279 
 
 每对 Gate/Up 共享一份底层缓冲，Gate 在前，Up 在后，整行写已归 Gate。保留 Up 权重切片读和未知写状态。3069952 B 是每步已有投影逻辑写小计，不能当作临时峰值。未改 v11 和旧报告，未执行 GPU 推理或新增图审，不关闭 M2。
 ---
+
+### 2026-12-25 | F09-E v12 FFN 存储接入与离线核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+用户整组采纳 F09-E-D01～D05。在两份显式 v12 配置接入 279 个条件 BF16 输出，按 Gate 在前、Up 在后的顺序共享 93 份缓冲，保留 93 份独立结果。检查 F01 条件、固定来源、权重、生产消费关系与既有计费。
+
+#### 改动的文件
+
+新增 ffn_storage.py、两案运行配置、audit_f09_ffn_product.py 和 test_f09_ffn_product.py。调整 runtime_profile、scenarios、kimi3、projection_storage、验收汇总与浏览器测试。更新 F09-E、M2 规格与 AGENTS.md。
+
+#### 当前状态
+
+正式数据在 outputs/m2f09/v12/，验收汇总在 outputs/m2f09/ffn/acceptance/acceptance.json。仅本批 fused/baseline/report.html（ba824de5）单独待图审。旧版本和 previews 保持不变。
+
+#### 验收情况
+
+分组全量 2196 项测试、Ruff、mypy、311 份来源与 695/695 元数据检查通过。16 个场景逐字段核验，17 组兼容检查及重复构建、往返、导出通过。六份报告通过双浏览器离线验证，基准每浏览器 121 个详情样例及三层别名双向导航通过。浏览器沙箱启动和下载受限，隔离环境复测成功。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+存储未知降至 906，计算和累加未知仍为 1324、1462。3069952 B 已由原写小计覆盖，Up 写状态保留未知。未估计峰值、未执行 GPU 推理，不关闭 M2。
+---
