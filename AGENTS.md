@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-25 F09-I 独立核验见 `docs/M2_F09_MLA_BMM_REVIEW.md`，产物在 outputs/m2f09/mla-bmm/verified/。48 个 MLA BMM 输出与 24 个 flatten 视图有条件 BF16 存储证据。v_expand 直接写入预分配目标，不读取 192 B LSE。F03 原有读写不叠加。第 4 节 F09-I-D01～D05 待确认，v16 尚未接入。未改 v15、历史图审或预览，M2 保持开放。
+
 - 2026-12-25 用户整组采纳 F09-H-D01～D05。显式 v15 已接入 24 层 MLA 线性投影与下游视图，见 `docs/M2_F09_MLA_LINEAR_REVIEW.md` 第 5 节。Q/KV 共享 4224 B，门单独输出，q_nope 和 q_shared 按头交错。存储类型未知剩 326 个。本批仅 `outputs/m2f09/mla-linear/acceptance/fused/baseline/report.html`（d0818c47）待人工审阅，旧图审独立保留，未更新 previews，M2 仍开放。
 
 - 2026-12-25 用户整组采纳 F09-G-D01～D05。显式 v14 已接入 92 层专家 Gate/Up 的 184 个交错 BF16 视图，见 `docs/M2_F09_EXPERT_WORKSPACE_REVIEW.md` 第 6 节。带权 Down 复用 workspace2 前缀，加权前 Down 存储仍未知。304 KiB 仅为单次工作区请求，总峰值未知。存储类型未知剩 446 个。仅 `outputs/m2f09/expert-workspace/acceptance/fused/baseline/report.html`（c43446f9）待人工审阅，不继承旧审阅，不改 previews，M2 保持开放。

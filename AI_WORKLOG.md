@@ -6312,3 +6312,29 @@ combine 同时依赖 weighted 和 top-k 索引，后者只作控制。SiTU 读�
 
 Q/KV 共用 4224 B，门独立输出。q_nope、q_shared 每头跨度 384 B，共用 q_b_proj 的 36864 B，切片不另计。未执行 GPU 推理，真实后端和峰值未知。下一步建议核验 MLA 的 48 个 q_absorb、v_expand 批量矩阵乘输出及其已有访问归属。
 ---
+
+### 2026-12-25 | F09-I MLA 批量矩阵乘输出与目标布局核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+以 v15 两案、F03 的冷加载权重和固定 vLLM、PyTorch 实现为依据，核对 24 层的 48 个 BMM 输出及 24 个 flatten 视图。检查 ATen 输入准备、目标步长、LSE 归属、权重共享与原有费用。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f09_mla_bmm.py、evals/m2/f09i_v15_inputs.json、tests/test_f09_mla_bmm.py 和 docs/M2_F09_MLA_BMM_REVIEW.md。同步 M2 规格与 AGENTS.md。
+
+#### 当前状态
+
+正式结果在 outputs/m2f09/mla-bmm/verified/。F09-I-D01～D05 待确认，v16 未接入。未改产品、UI、历史报告或图审状态。
+
+#### 验收情况
+
+16 个场景两轮核验，三份文件逐字节一致。两案基准在内存中试填类型、形状与容量后通过 WorkloadIR 校验，存储类型未知数预计从 326 降至 278。新增 23 项测试，分组全量 2349 项通过。Ruff、mypy、311 份基础来源和 695/695 元数据检查通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+q_absorb 独立输出 98304 B，v_expand 按头写入预分配的 24576 B，与 flatten 共用。pv 的写入包含额外 192 B LSE，不能计入 v_expand 读取。24 层已有读写 606928896 / 2949120 B，不再叠加。未执行 GPU 推理，不从库请求类型推断实际累加精度或峰值。M2 保持开放。
+---
