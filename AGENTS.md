@@ -1,5 +1,7 @@
 # AGENTS.md
 
+- 2026-12-25 F09-B 独立审计见 `docs/M2_F09_ADDRESSING_REVIEW.md`，结果在 `outputs/m2f09/addressing/verified/`。16 组 v8 已对账。第 4 节 F09-B-D01～D05 为待审建议，未写入产品。生产端四组槽位与消费端 KDA 第 0 列分开，MLA 每行一次逻辑地址，勿重收 length、插入或六组重复访问。25 个占位保持 unsupported，M2 未关闭。
+
 - 2026-12-24 F09-A 集成审阅记录见 `docs/M2_F09_INTEGRATION_REVIEW.md`。原始数据 `outputs/m2f09/integration/`。16 组 v8、9 组兼容、全部节点驻留去重和 F01～F08 留存证据已对账。25 个未支持叶、92 个 MoE 合并出口的存储字段及完整访问/临时峰值仍待处理。保持 partial、not_verified，不扩大 F08 签核范围。
 
 - 2026-12-24 用户确认 F08-I05 融合基准人工审阅通过，SHA-256 `1d4c82223aa9e183111383791d291334dc2a0f82ca427a7afc23a7ef8a004548`。以 `docs/M2_F08_INTEGRATION_SPEC.md` 第 11.4 节为准。F08 在显式 v8 范围内关闭，原回执保持不变。M2 仍开放，下一步 F09 集成核验。

@@ -5948,3 +5948,29 @@ F09-A 核验记录待审。M2 保持 partial / not_verified。
 
 优先核对 24 个 MLA cache_read 与 metadata.addressing 的控制、索引及掩码语义。已有部分费用，不可重复叠加。92 个 merge.out 的物化与存储字段、其余精度、访问和临时峰值仍未闭合。
 ---
+
+### 2026-12-25 | F09-B 有效行寻址核验
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+核对 v8 确定的 16 个输入，对照 93 条控制边、224 条有效字段、metadata.addressing 与 24 个 cache_read。模拟非连续页、跨页写入、分段掩码、无效槽位、重复页及未用行。逐节点列出候选整数操作，独立校验 F09-A 台账。
+
+#### 改动的文件
+
+新增 evals/m2/audit_f09_addressing.py、evals/m2/audit_f09_addressing_matrix.py、tests/test_f09_addressing.py 与 docs/M2_F09_ADDRESSING_REVIEW.md。更新 M2 清单及 AGENTS.md。
+
+#### 当前状态
+
+正式结果 outputs/m2f09/addressing/verified/，summary.json 摘要前缀 2b37dc22。第 4 节 F09-B-D01～D05 待审，产品和 UI 未变。25 个叶仍 unsupported，M2 保持开放。
+
+#### 验收情况
+
+两轮结果逐字节一致，400 条节点记录、3584 条字段、1488 条控制边核验通过。五项故障注入均拒绝。预检 2024 项既有测试与随后单独运行的 24 项新增测试均通过。Ruff、mypy、元数据 695/695 和 311 份来源哈希通过。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+KDA 消费第 0 列，槽位另由生产端生成。MLA 每行统一计算地址，不能将页表唯一字节数、分段数或六组重复加载乘入逻辑行数。length 和 cache_append 保持原归属。第 4 节口径待确认后再接入，精度、物化和峰值另行核验。
+---
