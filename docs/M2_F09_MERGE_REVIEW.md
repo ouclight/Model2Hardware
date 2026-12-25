@@ -111,7 +111,11 @@ done
   > outputs/m2f09/merge/acceptance/acceptance.json
 ```
 
-### 6.3 人工审阅
+<a id="63-人工审阅"></a>
+
+### 6.3 人工审阅（已通过）
+
+2026-12-25，用户确认本节指定的融合基准报告通过人工审阅（SHA-256 前缀 `6e7bc47f`）。以下保留原核验范围。
 
 请仅审阅 `outputs/m2f09/merge/acceptance/fused/baseline/report.html`，SHA-256 为 `6e7bc47f6cae49088a67666e3ab9954af5bd716793c880596e94ed4399937e72`。场景为 S=4096、20 token/s。可从第 1、11、92 层分别查看普通路径、跨块保存和最终消费。
 

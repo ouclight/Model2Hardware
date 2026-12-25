@@ -65,7 +65,9 @@ cast_back、output_gated 与 flatten 仍共享原 IR 存储引用。逻辑引用
 | tiles.csv | `c5b1c899768ef32875af7864a538bdff74c86da3aef375ac62ce14c0c323d664` |
 | summary.json | `34fa28f8a79cbcb3e04d530f713a515baddd08a7524142a528e6087c2f76f04b` |
 
-## 4. v18 接入建议（待确认）
+## 4. v18 接入建议（审阅通过）
+
+2026-12-25，用户确认过往待审内容均通过。以下为审阅通过的接入方案，v18 尚未实施，后续报告单独验收。
 
 | 决策 | 建议 |
 |---|---|

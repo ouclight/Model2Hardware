@@ -122,9 +122,13 @@ done
   > outputs/m2f09/contractions/acceptance/acceptance.json
 ```
 
-### 6.3 人工审阅
+<a id="63-人工审阅"></a>
 
-仅本批 `outputs/m2f09/contractions/acceptance/fused/baseline/report.html` 申请图审，SHA-256 为 `44306a273661aff7b748c7d47ee7d7941e3d59cf624e900b95078807a786df9f`。S=4096、20 token/s。旧报告保留各自审阅状态。
+### 6.3 人工审阅（已通过）
+
+2026-12-25，用户确认本节指定的融合基准报告通过人工审阅（SHA-256 前缀 `44306a27`）。以下保留原核验范围。
+
+仅本批 `outputs/m2f09/contractions/acceptance/fused/baseline/report.html` 通过本批图审，SHA-256 为 `44306a273661aff7b748c7d47ee7d7941e3d59cf624e900b95078807a786df9f`。S=4096、20 token/s。旧报告保留各自审阅状态。
 
 1. 在记录检索中选择 tensor，分别输入 `kimi3.decode.baseline.decode.layer.092.ffn.routed_up_proj.out` 和 `kimi3.decode.baseline.decode.layer.092.ffn.shared.down_proj.out`。核对三维逻辑形状和二维 BF16 存储形状，计算与累加均未知。
 2. 选择 storage，在上述 ID 后加 `.storage`。核对每份 14336 B、F-C-MOE-PROJ-1 和条件说明。

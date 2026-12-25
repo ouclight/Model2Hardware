@@ -124,9 +124,13 @@ done
 
 19 组旧配置的场景、JSON 和 CSV 均与历史结果字节一致。两案基准重复构建、往返和重复导出一致。六份离线报告通过 Chromium 和 Firefox 功能及下载核验。每案基准每种浏览器检查 154 个详情样例，在第 0、46、90 层各验证三组投影与别名双向导航。
 
-### 6.3 人工审阅
+<a id="63-人工审阅"></a>
 
-仅本批 `outputs/m2f09/remaining/acceptance/fused/baseline/report.html` 申请图审。S=4096，20 token/s。旧报告审阅状态独立保留。
+### 6.3 人工审阅（已通过）
+
+2026-12-25，用户确认本节指定的融合基准报告通过人工审阅（SHA-256 前缀 `6ffc3ba8`）。以下保留原核验范围。
+
+仅本批 `outputs/m2f09/remaining/acceptance/fused/baseline/report.html` 通过本批图审。S=4096，20 token/s。旧报告审阅状态独立保留。
 
 1. 记录检索选择 Tensor，输入 `kimi3.decode.baseline.decode.layer.090.attention.f_a_proj.out`。核对逻辑形状 [1,1,128]、存储形状 [1,128]、BF16 及 [98304,98560) B。
 2. 点击关联的存储，核对 98752 B 和 7 个引用。跳转 b_proj.out，检查 [98560,98752) B。回到同一存储检查 g_proj.out 与 output_gate_heads.out。

@@ -135,7 +135,11 @@ done
 
 25 组旧配置的场景、JSON 和 CSV 与原件逐字节相同。两案基准重复生成、往返和重复导出一致。六份离线报告通过 Chromium 和 Firefox 功能与下载测试，两案基准在每种浏览器各核对 211 个详情样例，包括第 3、91、92 层的共享存储双向导航。汇总收据见 `outputs/m2f09/mla-bmm/acceptance/acceptance.json`。
 
-### 5.3 待人工审阅
+<a id="53-待人工审阅"></a>
+
+### 5.3 人工审阅（已通过）
+
+2026-12-25，用户确认本节指定的融合基准报告通过人工审阅（SHA-256 前缀 `d81b0425`）。以下保留原核验范围。
 
 只审阅 `outputs/m2f09/mla-bmm/acceptance/fused/baseline/report.html`，历史长度 4096，单请求目标 20 token/s。旧报告的审阅状态独立保留。
 

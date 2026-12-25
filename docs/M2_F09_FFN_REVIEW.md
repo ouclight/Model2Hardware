@@ -110,7 +110,11 @@ done
 | nodes.csv | `1fb86de2221d8a8f02d8bd0621d3d867befbdad325f2129a92e4a5989ad8e438` |
 | report.html | `ba824de58cfea36f47c9346a3425d02a6cafd70de6e391ef4e01cf4f5f70a50d` |
 
-### 6.3 人工审阅
+<a id="63-人工审阅"></a>
+
+### 6.3 人工审阅（已通过）
+
+2026-12-25，用户确认本节指定的融合基准报告通过人工审阅（SHA-256 前缀 `ba824de5`）。以下保留原核验范围。
 
 本批仅审阅 `outputs/m2f09/ffn/acceptance/fused/baseline/report.html`，S=4096、20 token/s。旧报告的审阅状态独立保留。
 

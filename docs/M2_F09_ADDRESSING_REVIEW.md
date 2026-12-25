@@ -77,7 +77,11 @@ D=outputs/m2f09
 
 先由 F06 检查 14 条生产字段、210 条消费字段和 93 条控制边，F08 检查 NoPE、BF16、Triton MLA、剩余占位及各项既有费用。`address_counts.py` 再验证输入顺序、length 的整数加法、形状及 qk 和 latent_values 两个消费者。只在整组通过后将一个节点改为 active_slot_mapping，24 个改为 paged_kv_read。另行保留 25 个节点及祖先的额外驻留未知条件。没有生成新存储、张量或边。
 
-### 6.1 结果和人工审阅
+<a id="61-结果和人工审阅"></a>
+
+### 6.1 结果和人工审阅（已通过）
+
+2026-12-25，用户确认本节指定的融合基准报告通过人工审阅（SHA-256 前缀 `4fdd5d1a`）。以下保留原核验范围。
 
 两案各 8 组，完整 JSON 与 1574704 行 CSV 对账。每组 18392 个节点，16195 个算子叶全部 represented。每组 177 条算术指标状态改变，25 个叶各 3 条从未知变为已知，51 个祖先各 2 条从不完整变为已知。容量、逻辑读写的数值、状态与精度字段保持不变。特殊操作仅在叶级给出。全局保持 partial 和 not_verified，未验证全量运行时语义、累加精度、真实物化或临时峰值。
 
@@ -89,7 +93,7 @@ D=outputs/m2f09
 - `metadata.addressing` 为有效行块表与槽位生成，16 次，读写小计 100 / 60 B。`metadata.length` 仍为一次。
 - `layer.003.attention.cache_read` 和 `layer.092.attention.cache_read` 均为 24582 次，读小计 4719752 B，写 0 B，页号扩展与 V 复用有说明。
 
-基准 JSON SHA-256 `6d0e3bb1fce1bd0822c299d65ff971e269579098fbe489dd387899094cbdf370`，CSV SHA-256 `4fea62931788b3664c9b9e7403d859617a2a90f8bb761dd456cbe278787a9c9e`。两案 baseline、history、rate 共六份 HTML 的摘要、两种浏览器离线核验及重复导出结果见 `outputs/m2f09/acceptance/acceptance.json`。每个基准每种浏览器检查 16 项通用交互及 88 个详情样例。图形审阅待用户确认。
+基准 JSON SHA-256 `6d0e3bb1fce1bd0822c299d65ff971e269579098fbe489dd387899094cbdf370`，CSV SHA-256 `4fea62931788b3664c9b9e7403d859617a2a90f8bb761dd456cbe278787a9c9e`。两案 baseline、history、rate 共六份 HTML 的摘要、两种浏览器离线核验及重复导出结果见 `outputs/m2f09/acceptance/acceptance.json`。每个基准每种浏览器检查 16 项通用交互及 88 个详情样例。图形审阅已通过。
 
 ### 6.2 最小复现
 

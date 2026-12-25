@@ -119,7 +119,11 @@ done
 
 融合基准的 254 个存储类型未知输出包括 69 个 KDA prediction、69 个 KDA readout、92 个专家 down_proj 和 24 个 QK。此统计包含未独立物化的逻辑结果，不能按数量推算额外容量。
 
-### 5.3 待人工审阅
+<a id="53-待人工审阅"></a>
+
+### 5.3 人工审阅（已通过）
+
+2026-12-25，用户确认本节指定的融合基准报告通过人工审阅（SHA-256 前缀 `956edb16`）。以下保留原核验范围。
 
 本批只审阅 `outputs/m2f09/mla-attention/acceptance/fused/baseline/report.html`。历史长度 4096，单请求目标 20 token/s。旧版审阅状态独立保留。
 
