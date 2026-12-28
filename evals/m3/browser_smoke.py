@@ -198,6 +198,9 @@ def main():
                 "() => document.getElementById('status').textContent.includes('已加载')",
                 timeout=120000,
             )
+            if page.locator("#mode-engineer").is_visible():
+                page.locator("#mode-engineer").click()
+                page.wait_for_selector("#workspace", state="visible")
             result["startup_seconds"] = round(time.perf_counter() - start, 4)
 
             def inspect(kind, key):

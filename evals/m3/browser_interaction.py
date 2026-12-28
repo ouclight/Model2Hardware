@@ -1207,6 +1207,9 @@ def main():
             "() => document.getElementById('status').textContent.includes('M3 B 已加载')",
             timeout=120000,
         )
+        if page.locator("#mode-engineer").is_visible():
+            page.locator("#mode-engineer").click()
+            page.wait_for_selector("#workspace", state="visible")
         result = {
             "browser": args.browser,
             "browser_version": browser.version,

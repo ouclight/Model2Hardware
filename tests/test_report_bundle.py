@@ -395,3 +395,18 @@ def test_rounded_path_uses_quadratic_corners():
     assert d.startswith("M0 0")
     assert "Q" in d
     assert d.endswith("L100 100")
+
+
+def test_optional_learning_block_is_data_only(payload, monkeypatch):
+    plain = bundle(payload)
+    assert "learning_block" not in decode_report(plain["report.html"])[1]
+    data = {"title": "</script><script>alert(1)</script>"}
+    monkeypatch.setattr("model2hardware.report_bundle.learning_home", lambda _: data)
+    enriched = bundle(payload)
+    assert enriched == bundle(payload)
+    for name in ("analysis.json", "nodes.csv"):
+        assert plain[name] == enriched[name]
+    parsed, bootstrap, raw, _, _ = decode_report(enriched["report.html"])
+    assert parsed.executables == [SCRIPT]
+    assert data["title"].encode() not in enriched["report.html"]
+    assert json.loads(raw[bootstrap["learning_block"]]) == data

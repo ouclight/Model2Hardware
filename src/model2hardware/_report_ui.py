@@ -1,6 +1,9 @@
 """Fixed M3 B UI resources, embedded into the same offline and HTTP report."""
 
-CSS = """
+from ._learning_ui import LEARN_CSS, LEARN_HTML, LEARN_SCRIPT, MODE_HTML
+
+CSS = (
+    """
 :root { color-scheme: light; font-family: system-ui, sans-serif; color: #182b40;
   background: #eef3f7; font-size: 14px; }
 * { box-sizing: border-box; }
@@ -66,7 +69,7 @@ details > summary { cursor: pointer; padding: 5px 0; }
 @media (max-width: 1180px) {
   #workspace { grid-template-columns: 230px minmax(300px, 1fr); }
   #workspace.detail-closed { grid-template-columns: 230px minmax(300px, 1fr); }
-  #detail-panel { position: fixed; right: 0; top: 0; bottom: 0; z-index: 5;
+  #detail-panel { position: fixed; right: 0; top: 0; bottom: 0; z-index: 12;
     width: min(460px, 96vw); max-height: 100vh; border-radius: 0;
     box-shadow: -6px 0 24px #132c4530; }
 }
@@ -208,14 +211,15 @@ body.focus-mode main { border: 0; box-shadow: none; padding: 8px; }
 body.focus-mode #canvas { height: calc(100vh - 150px); }
 @media (max-width: 1180px) {
   #workspace, #workspace.detail-closed { grid-template-columns: 230px minmax(0, 1fr); }
-  #detail-panel { position: fixed; right: 0; top: 0; bottom: 0; z-index: 5;
+  #detail-panel { position: fixed; right: 0; top: 0; bottom: 0; z-index: 12;
     width: min(460px, 96vw); max-height: 100vh; border-radius: 0;
     box-shadow: -6px 0 24px rgba(15,23,42,.18); }
 }
 @media (max-width: 700px) {
   #workspace, #workspace.detail-closed { grid-template-columns: 1fr; }
   #navigation { max-height: 40vh; }
-  header { padding: 12px; }
+  header { position: static; padding: 12px; }
+  #scenario-summary, #scope { overflow-wrap: anywhere; }
   #canvas { height: 55vh; }
   .header-main { flex-direction: column; }
 }
@@ -245,13 +249,19 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
   .splitter { display: none; }
 }
 """
+    + LEARN_CSS
+)
 
-HTML_BODY = """
+HTML_BODY = (
+    """
 <header>
 <div class="header-main">
 <div class="brand"><span class="brand-mark">M2H</span><div>
 <h1>Model2Hardware · Decode 工作负载分析</h1>
 <div id="report-status"></div></div></div>
+"""
+    + MODE_HTML
+    + """
 <div class="toolbar" aria-label="数据下载">
 <button id="download-html" disabled>保存完整 HTML</button>
 <button id="download-json" disabled>下载数值 JSON</button>
@@ -261,7 +271,11 @@ HTML_BODY = """
 <p id="scenario-summary"></p>
 <div id="summary-cards" class="summary-cards" aria-label="报告摘要"></div>
 <div id="status" role="status" aria-live="polite">等待本地解压与完整性检查…</div>
+<div id="learning-warning" role="alert"></div>
 </header>
+"""
+    + LEARN_HTML
+    + """
 <div id="workspace">
 <aside id="navigation" class="panel" aria-label="层级与检索">
 <h2>层级导航</h2><div id="tree"></div>
@@ -337,8 +351,11 @@ CSV 含来源文本，电子表格导入时请按文本处理。界面只读，�
 <pre id="detail"></pre><details><summary>原始报告摘要</summary><pre id="summary"></pre></details>
 </details><noscript>需要启用 JavaScript；数值亦可读取随附 JSON/CSV。</noscript>
 """
+)
 
-UI_SCRIPT = r"""
+UI_SCRIPT = (
+    LEARN_SCRIPT
+    + r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
   var zoom = 1, graphWidth = 600, graphHeight = 200, history = [], historyPosition = -1;
   var selection = null, detailReturnFocus = null, splitterState = null;
@@ -1335,6 +1352,7 @@ UI_SCRIPT = r"""
       setFocusMode(!document.body.classList.contains("focus-mode"));
     });
     document.addEventListener("keydown", function (event) {
+      if (document.body.classList.contains("learning")) return;
       var target = event.target;
       if (target && target.closest && target.closest("input, select, textarea")) return;
       if (event.key === "Escape") {
@@ -1377,8 +1395,18 @@ UI_SCRIPT = r"""
       "overview-toggle", "toggle-details", "show-details", "report-info", "download-json",
       "download-csv", "download-html", "inspect"].forEach(
       function (id) { el(id).disabled = false; });
+    var home = null;
+    if (bootstrap.learning_block) {
+      try { home = await jsonBlock(bootstrap.learning_block); }
+      catch (_) { say("learning-warning", "学习内容校验失败，保留工程模式。"); }
+    }
     await renderSummaryCards();
     await navigate(index.root_id, 0);
     if (window.matchMedia("(max-width: 1180px)").matches) closeDetails();
+    if (home) {
+      try { initLearning(home); }
+      catch (_) { say("learning-warning", "暂无匹配的讲解，保留工程模式。"); }
+    }
   }
 """
+)

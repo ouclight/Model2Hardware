@@ -49,6 +49,7 @@ def example(payload, monkeypatch):
         nodes.append(
             Obj(
                 id=key,
+                label=key,
                 parent_id=parent,
                 kind=kind,
                 operator=op,
@@ -207,3 +208,26 @@ def test_invalid_projection_is_local(example, field):
     assert chapters[LAYER]["status"] == "bound"
     if field == "unsupported":
         assert "no evidence" in chapters[Q]["reason"]
+
+
+def test_home_uses_only_bound_overview_and_real_node_labels(example):
+    from model2hardware.report_bundle import learning_home
+
+    home = learning_home(example)
+    assert home["version"] == "kimi3-learn-1"
+    assert [s["template"] for s in home["steps"]] == [
+        "decode",
+        "embedding",
+        "layers",
+        "final",
+        "head",
+        "greedy",
+    ]
+    assert "17 个历史" in home["steps"][0]["text"]
+    assert home["steps"][2]["node_ids"][1] == LAYER
+    assert home["labels"][LAYER] == "第 2 层 · " + LAYER
+    assert len(home["steps"][2]["node_ids"]) == 93
+    assert Q not in home["labels"]
+    assert "chapters" not in home
+    example.ir.nodes = [n for n in example.ir.nodes if n.id != PHASE + ".lm_head"]
+    assert learning_home(example) is None

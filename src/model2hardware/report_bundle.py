@@ -15,6 +15,7 @@ from model2hardware._report_assets import CSS, HTML_BODY, SCRIPT
 from model2hardware.cli import json_text
 from model2hardware.contracts import Artifact
 from model2hardware.exports import nodes_csv
+from model2hardware.learning import build_lessons
 from model2hardware.presentation import (
     EDGE_LIMIT,
     PAGE_SIZE,
@@ -95,6 +96,31 @@ def _view_blocks(presentation: Presentation, blocks: Blocks) -> str:
     return blocks.add(compact_json(presentation.index))
 
 
+def learning_home(artifact: Artifact) -> dict[str, Any] | None:
+    """Ship only the validated overview and its targets, never the full lesson tree."""
+    lessons = build_lessons(artifact)
+    chapter = lessons.get("chapters", {}).get("decode")
+    if not chapter or chapter["status"] != "bound":
+        return None
+    steps = chapter["steps"]
+    targets = {key for step in steps for key in step["node_ids"]}
+    labels = {
+        node.id: (
+            f"第 {node.layer_indices[0] + 1} 层 · {node.label}"
+            if node.kind == "layer_group"
+            else node.label
+        )
+        for node in artifact.ir.nodes
+        if node.id in targets
+    }
+    return {
+        "version": lessons["version"],
+        "steps": steps,
+        "labels": labels,
+        "glossary": lessons["glossary"],
+    }
+
+
 def build_bundle(artifact: Artifact, *, input_sha256: str) -> dict[str, bytes]:
     """Export existing normalized JSON/CSV bytes alongside a lazy presentation."""
     if len(input_sha256) != 64 or any(c not in "0123456789abcdef" for c in input_sha256):
@@ -123,6 +149,9 @@ def build_bundle(artifact: Artifact, *, input_sha256: str) -> dict[str, bytes]:
         "downloads": downloads,
         "max_block_bytes": MAX_BLOCK_BYTES,
     }
+    home = learning_home(artifact)
+    if home is not None:
+        bootstrap["learning_block"] = blocks.add(compact_json(home))
     script_hash = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()
     style_hash = base64.b64encode(hashlib.sha256(CSS.encode()).digest()).decode()
     csp = (
