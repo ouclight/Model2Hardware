@@ -1,5 +1,6 @@
 """Fixed M3 B UI resources, embedded into the same offline and HTTP report."""
 
+from ._data_ui import DATA_CSS, DATA_HTML, DATA_SCRIPT
 from ._learning_ui import LEARN_CSS, LEARN_HTML, LEARN_SCRIPT, MODE_HTML
 from ._module_ui import MODULE_CSS, MODULE_HTML, MODULE_SCRIPT
 from ._node_lessons import NODE_CSS, NODE_HTML, NODE_SCRIPT
@@ -254,6 +255,7 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
     + LEARN_CSS
     + NODE_CSS
     + MODULE_CSS
+    + DATA_CSS
 )
 
 HTML_BODY = (
@@ -281,6 +283,7 @@ HTML_BODY = (
     + LEARN_HTML
     + NODE_HTML
     + MODULE_HTML
+    + DATA_HTML
     + """
 <div id="workspace">
 <aside id="navigation" class="panel" aria-label="层级与检索">
@@ -362,6 +365,7 @@ CSV 含来源文本，电子表格导入时请按文本处理。界面只读，�
 UI_SCRIPT = (
     NODE_SCRIPT
     + MODULE_SCRIPT
+    + DATA_SCRIPT
     + LEARN_SCRIPT
     + r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
@@ -531,6 +535,7 @@ UI_SCRIPT = (
     if (note) parent.appendChild(element("p", note, "list-note"));
     return paged(parent, ids, async function (list, id) {
       var tensor = await record("tensor", id), row = element("div", undefined, "entry");
+      dataBadge(row, tensor.id, false);
       row.appendChild(button(id, function () { return inspect("tensor", id); }));
       row.appendChild(element("p", "逻辑 shape " + prettyKnown(tensor.shape) +
         " · 存储形状 " + prettyKnown(tensor.stored_shape) +
@@ -635,6 +640,7 @@ UI_SCRIPT = (
     await evidenceList(block(parent, "依据与限制", null, true), node.evidence);
   }
   async function tensorDetails(parent, tensor) {
+    dataBadge(parent, tensor.id, true);
     fields(block(parent, "Tensor 身份与形状"), [["ID", tensor.id], ["角色", tensor.role],
       ["逻辑 shape", prettyKnown(tensor.shape)], ["stored shape", prettyKnown(tensor.stored_shape)],
       ["存储 dtype", prettyKnown(tensor.storage_dtype)], ["计算 dtype",

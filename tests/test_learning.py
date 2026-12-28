@@ -106,6 +106,7 @@ def example(payload, monkeypatch):
     def tensor(key, shape, stored, producer, consumer):
         return Obj(
             id=key,
+            storage_id=key + ".storage",
             shape=Obj(value=shape),
             stored_shape=Obj(value=stored),
             producer=producer,
@@ -128,7 +129,14 @@ def example(payload, monkeypatch):
     ]
     return Obj(
         scenario=sc,
-        ir=Obj(nodes=nodes, tensors=tensors),
+        ir=Obj(
+            nodes=nodes,
+            tensors=tensors,
+            storages=[
+                Obj(id=t.storage_id, category="weight" if t.role == "weight" else "activation")
+                for t in tensors
+            ],
+        ),
         purpose="model_analysis",
         semantic_coverage="not_verified",
         snapshot=Obj(
@@ -324,3 +332,39 @@ def test_invalid_module_anchor_disables_only_one_path(example, field):
     setattr(target, field, "unsupported")
     updated = learning_home(example)["modules"][LAYER]
     assert updated["MoE"] == [] and updated["KDA"] == guide["KDA"]
+
+
+def test_data_guide_binds_tensor_ids_without_copying_values(example):
+    from model2hardware.report_bundle import learning_home
+
+    data = learning_home(example)["data"]
+    x, w, y = example.ir.tensors
+    assert data["tags"] == {x.id: "feature", w.id: "weight", y.id: "work"}
+    assert [key for _, key in data["layers"][LAYER]] == [x.id, w.id, y.id]
+    assert not data["overview"]
+    example.ir.storages[1].category = "workspace"
+    invalid = learning_home(example)["data"]
+    assert w.id not in invalid["tags"]
+    assert [key for _, key in invalid["layers"][LAYER]] == [x.id, y.id]
+
+
+@pytest.mark.parametrize(
+    ("role", "suffix", "category", "op", "expected"),
+    [
+        ("intermediate", "w_uk.out", "weight", "weight_view", "view"),
+        ("intermediate", "w_uk.out", "weight", "matmul", None),
+        ("intermediate", "copy.out", "activation", "block_write", "block"),
+        ("state_input", "latent_kv.before", "persistent_state", None, "kv"),
+        ("state_output", "recurrent_write.out", "persistent_state", "state_write", "recurrent"),
+        ("state_input", "conv_history.before", "persistent_state", None, "conv"),
+        ("state_output", "unknown_write.out", "persistent_state", "state_write", None),
+        ("intermediate", "topk.out", "activation", "topk_indices", "index"),
+        ("intermediate", "topk.out", "activation", None, None),
+        ("output", "argmax.out", "activation", "argmax", "output"),
+    ],
+)
+def test_data_guide_separates_usage_and_storage(role, suffix, category, op, expected):
+    from model2hardware._data_guide import _classify
+
+    t = Obj(id=LAYER + ".attention." + suffix, role=role, producer=None if not op else "producer")
+    assert _classify(t, category, op) == expected

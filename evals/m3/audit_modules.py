@@ -11,7 +11,7 @@ from pathlib import Path
 from audit_delivery import MAX_BLOCK_BYTES, DataParser, digest
 
 
-def audit(folder: Path) -> dict:
+def read_learning(folder: Path) -> tuple[str, dict, dict]:
     parser = DataParser()
     html = (folder / "report.html").read_bytes()
     parser.feed(html.decode("utf-8"))
@@ -21,10 +21,15 @@ def audit(folder: Path) -> dict:
     with gzip.GzipFile(fileobj=io.BytesIO(packed)) as stream:
         raw = stream.read(MAX_BLOCK_BYTES + 1)
     assert len(raw) <= MAX_BLOCK_BYTES and digest(raw) == bootstrap["blocks"][key]["sha256"]
-    lessons = json.loads(raw)["modules"]
     data = (folder / "analysis.json").read_bytes()
     assert digest(data) == bootstrap["input_sha256"]
-    nodes = {n["id"]: n for n in json.loads(data)["ir"]["nodes"]}
+    return digest(html), json.loads(raw), json.loads(data)["ir"]
+
+
+def audit(folder: Path) -> dict:
+    sha, home, ir = read_learning(folder)
+    lessons = home["modules"]
+    nodes = {n["id"]: n for n in ir["nodes"]}
     layers = {k: n["layer_indices"][0] for k, n in nodes.items() if n["kind"] == "layer_group"}
     assert set(layers) == set(lessons) and set(layers.values()) == set(range(93))
     totals = Counter()
@@ -59,7 +64,7 @@ def audit(folder: Path) -> dict:
         if i:
             assert layer + ".ffn.router.topk" in paths["MoE"][0]["node_ids"]
             assert layer + ".ffn.merge" in paths["MoE"][3]["node_ids"]
-    return {"html_sha256": digest(html), "topics": totals, "steps": steps, "links": links}
+    return {"html_sha256": sha, "topics": totals, "steps": steps, "links": links}
 
 
 if __name__ == "__main__":

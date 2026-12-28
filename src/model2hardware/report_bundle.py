@@ -11,6 +11,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from model2hardware._data_guide import data_guide
 from model2hardware._learning_content import OPERATOR_NOTES
 from model2hardware._module_lessons import module_lessons
 from model2hardware._report_assets import CSS, HTML_BODY, SCRIPT
@@ -163,6 +164,7 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
     if not chapter or chapter["status"] != "bound":
         return None
     steps = chapter["steps"]
+    guide = _layer_guide(lessons)
     targets = {key for step in steps for key in step["node_ids"]}
     labels = {
         node.id: (
@@ -178,7 +180,8 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
         "steps": steps,
         "labels": labels,
         "glossary": lessons["glossary"],
-        "layer_guide": _layer_guide(lessons),
+        "layer_guide": guide,
+        "data": data_guide(artifact, guide),
         "operator_notes": dict(OPERATOR_NOTES),
         "projections": _projections(lessons),
         "modules": module_lessons(artifact, lessons),
