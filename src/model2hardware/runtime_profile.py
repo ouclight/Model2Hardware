@@ -197,8 +197,329 @@ COUNTS_PROFILES = {
 }
 
 
+ADDRESS_SPEC = "docs/M2_F09_ADDRESSING_REVIEW.md"
+ADDRESS_CASE = "k3_active_addresses_v1"
+
+
+@dataclass(frozen=True)
+class AddressProfile(CountsProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.address_{self.mode}.v9"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.address_{self.mode}_v9"
+
+
+ADDRESS_PROFILES = {
+    p.profile_id: p
+    for p in (
+        AddressProfile("fused", "1bd54ad59336ced591948a023216b1dd7aa8e1c97bec0155eddec8b6bce0c66d"),
+        AddressProfile(
+            "materialized", "3b2cd6b583b61be6133781c7b1b45bd5cfbd1f4e28cf43c1cb06a78d4ddf1571"
+        ),
+    )
+}
+MERGE_SPEC = "docs/M2_F09_MERGE_REVIEW.md"
+MERGE_CASE = "k3_eager_bf16_merge_v1"
+
+
+@dataclass(frozen=True)
+class MergeProfile(AddressProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.merge_{self.mode}.v10"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.merge_{self.mode}_v10"
+
+
+MERGE_PROFILES = {
+    p.profile_id: p
+    for p in (
+        MergeProfile("fused", "4ec17833b606e3b3177c7d8aea0ddab7b7efc6fbd545930fda419efe682b4465"),
+        MergeProfile(
+            "materialized", "a1d091712fd0dcf2d00c7803bda0c4487a11e0b66207e87706658776f2aaeac2"
+        ),
+    )
+}
+
+PROJECTION_SPEC = "docs/M2_F09_CONTRACTIONS_REVIEW.md"
+PROJECTION_CASE = "k3_eager_bf16_linear_v1"
+
+
+@dataclass(frozen=True)
+class ProjectionProfile(MergeProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.projection_{self.mode}.v11"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.projection_{self.mode}_v11"
+
+
+PROJECTION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        ProjectionProfile(
+            "fused", "33eec783786a08d21e99aba6bf07e1913fca237cbba4fa8bb4c4ba2c08bd8cab"
+        ),
+        ProjectionProfile(
+            "materialized", "07d6645e8536adf316bb152d32ffa54ea449189146d6507e9440f3e2a12a3eae"
+        ),
+    )
+}
+FFN_SPEC = "docs/M2_F09_FFN_REVIEW.md"
+FFN_CASE = "k3_eager_bf16_situ_v1"
+
+
+@dataclass(frozen=True)
+class FFNProfile(ProjectionProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.ffn_{self.mode}.v12"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.ffn_{self.mode}_v12"
+
+
+FFN_PROFILES = {
+    p.profile_id: p
+    for p in (
+        FFNProfile("fused", "892217b91038fbdc727e6eaca9e8a0810e4eeedebd4cb8d9979cc9eb9bce1a0c"),
+        FFNProfile(
+            "materialized", "d90d66fff314f6a0477652bffab2400141a52a5ee94bb84db6d356fae6fdca21"
+        ),
+    )
+}
+KDA_PROJECTION_SPEC = "docs/M2_F09_REMAINING_REVIEW.md"
+KDA_PROJECTION_CASE = "k3_eager_bf16_qkvgfab_v1"
+
+
+@dataclass(frozen=True)
+class KDAProjectionProfile(FFNProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.kda_projection_{self.mode}.v13"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.kda_projection_{self.mode}_v13"
+
+
+KDA_PROJECTION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        KDAProjectionProfile(
+            "fused", "09f65b896b31894d6feccf317dcbe861fdc5b545e2092111072790365d39a11b"
+        ),
+        KDAProjectionProfile(
+            "materialized", "1973f23df5e3a60965a38dcf5d67d025c95d342bf371e59cd5870fc87afb6968"
+        ),
+    )
+}
+EXPERT_WORKSPACE_SPEC = "docs/M2_F09_EXPERT_WORKSPACE_REVIEW.md"
+EXPERT_WORKSPACE_CASE = "k3_marlin_bf16_strided_v1"
+
+
+@dataclass(frozen=True)
+class ExpertWorkspaceProfile(KDAProjectionProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.expert_workspace_{self.mode}.v14"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.expert_workspace_{self.mode}_v14"
+
+
+EXPERT_WORKSPACE_PROFILES = {
+    p.profile_id: p
+    for p in (
+        ExpertWorkspaceProfile(
+            "fused", "95f1654a81545e4f963348dd28f1295dd5f5d3c2d4d6551593046f94c4ba74a5"
+        ),
+        ExpertWorkspaceProfile(
+            "materialized", "4917bb84f30289505a24ba5edf7969850a86fd7ade0b253035cb9ae50c0a4c25"
+        ),
+    )
+}
+MLA_LINEAR_SPEC = "docs/M2_F09_MLA_LINEAR_REVIEW.md"
+MLA_LINEAR_CASE = "k3_split_mla_bf16_v1"
+
+
+@dataclass(frozen=True)
+class MLALinearProfile(ExpertWorkspaceProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.mla_linear_{self.mode}.v15"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.mla_linear_{self.mode}_v15"
+
+
+MLA_LINEAR_PROFILES = {
+    p.profile_id: p
+    for p in (
+        MLALinearProfile(
+            "fused", "5f560816b0ba15b5032d29dd892eb19561fb2df8cb8d92f1cef363a78876e8fd"
+        ),
+        MLALinearProfile(
+            "materialized", "6480c29e19301166d8177da1e12479055f99553f03fddfb43a615a76f89e280a"
+        ),
+    )
+}
+MLA_BMM_SPEC = "docs/M2_F09_MLA_BMM_REVIEW.md"
+MLA_BMM_CASE = "k3_cold_mla_bmm_bf16_v1"
+
+
+@dataclass(frozen=True)
+class MLABMMProfile(MLALinearProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.mla_bmm_{self.mode}.v16"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.mla_bmm_{self.mode}_v16"
+
+
+MLA_BMM_PROFILES = {
+    p.profile_id: p
+    for p in (
+        MLABMMProfile("fused", "668c88a7d6c1991959fcd63c4db9b9a5ebc2c46acc3af49afce3af3b5ea24274"),
+        MLABMMProfile(
+            "materialized", "1c1993ea3c9d8a45d5499930fb3ff8c20b08ad7394bb934d9a7f9d2948ace0ef"
+        ),
+    )
+}
+MLA_ATTENTION_SPEC = "docs/M2_F09_MLA_ATTENTION_REVIEW.md"
+MLA_ATTENTION_CASE = "k3_grouped_triton_mla_bf16_v1"
+
+
+@dataclass(frozen=True)
+class MLAAttentionProfile(MLABMMProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.mla_attention_{self.mode}.v17"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.mla_attention_{self.mode}_v17"
+
+
+MLA_ATTENTION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        MLAAttentionProfile(
+            "fused", "342477590e90e82d8a2b864dfc41c6629767cca6fe3f71f5f77f202b04247724"
+        ),
+        MLAAttentionProfile(
+            "materialized", "bbd6b353a464d97c1af38f06d22dfa67e147eac8d534a14f3d39d73e250bbc4a"
+        ),
+    )
+}
+KDA_RECURRENCE_SPEC = "docs/M2_F09_KDA_RECURRENCE_REVIEW.md"
+KDA_RECURRENCE_CASE = "k3_packed_kda_internal_v1"
+
+
+@dataclass(frozen=True)
+class KDARecurrenceProfile(MLAAttentionProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.kda_recurrence_{self.mode}.v18"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.kda_recurrence_{self.mode}_v18"
+
+
+KDA_RECURRENCE_PROFILES = {
+    p.profile_id: p
+    for p in (
+        KDARecurrenceProfile(
+            "fused", "5b4a3b7d7301c794ccb60a9aeeaa9f1ff3d0758834708f324c5d0a3cc3e32391"
+        ),
+        KDARecurrenceProfile(
+            "materialized", "741bbbbdc739266746df22bcf5da4d91bb36b0b0c9da7e99920bf5b77e6b02cc"
+        ),
+    )
+}
+EXPERT_DOWN_SPEC = "docs/M2_F09_EXPERT_DOWN_REVIEW.md"
+EXPERT_DOWN_CASE = "k3_marlin_weighted_direct_v1"
+
+
+@dataclass(frozen=True)
+class ExpertDownProfile(KDARecurrenceProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.expert_down_{self.mode}.v19"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.expert_down_{self.mode}_v19"
+
+
+EXPERT_DOWN_PROFILES = {
+    p.profile_id: p
+    for p in (
+        ExpertDownProfile(
+            "fused", "dd87c2e805cb252995c3682efc1176e032b2ba8e297c213bd42f70a6ffd23c01"
+        ),
+        ExpertDownProfile(
+            "materialized", "96901dc396855c7f806c2227929aad56153ef5b3c4cb01e03fbdb5e269e3bcc8"
+        ),
+    )
+}
+FUSION_SPEC = "docs/M2_F09_FUSION_REVIEW.md"
+FUSION_CASE = "k3_attnres_situ_boundary_v1"
+
+
+@dataclass(frozen=True)
+class FusionProfile(ExpertDownProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.fusion_{self.mode}.v20"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.fusion_{self.mode}_v20"
+
+
+FUSION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        FusionProfile("fused", "f0474cd32ad81ac7c7106da1fea7ebc441125b9b33e84790daeb6d311ece4ffe"),
+        FusionProfile(
+            "materialized", "76fbbb2e0908a39cabdfcbf8068f24fa7a249713475993eb25ce903eab669d3b"
+        ),
+    )
+}
+ALL_ACTIVATIONS = {
+    **FUSION_PROFILES,
+    **EXPERT_DOWN_PROFILES,
+    **KDA_RECURRENCE_PROFILES,
+    **MLA_ATTENTION_PROFILES,
+    **MLA_BMM_PROFILES,
+    **MLA_LINEAR_PROFILES,
+    **EXPERT_WORKSPACE_PROFILES,
+    **KDA_PROJECTION_PROFILES,
+    **FFN_PROFILES,
+    **ACTIVATION_PROFILES,
+    **COUNTS_PROFILES,
+    **ADDRESS_PROFILES,
+    **MERGE_PROFILES,
+    **PROJECTION_PROFILES,
+}
+
+
 def _validate_settings(profile_id: str, settings: Any) -> None:
-    activation = ACTIVATION_PROFILES.get(profile_id) or COUNTS_PROFILES.get(profile_id)
+    activation = ALL_ACTIVATIONS.get(profile_id)
     if activation is not None:
         expected = {
             **HYBRID_SETTINGS,
@@ -207,6 +528,30 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
         }
         if isinstance(activation, CountsProfile):
             expected["operator_count_case"] = COUNTS_CASE
+        if isinstance(activation, AddressProfile):
+            expected["address_count_case"] = ADDRESS_CASE
+        if isinstance(activation, MergeProfile):
+            expected["merge_storage_case"] = MERGE_CASE
+        if isinstance(activation, ProjectionProfile):
+            expected["projection_storage_case"] = PROJECTION_CASE
+        if isinstance(activation, FFNProfile):
+            expected["ffn_storage_case"] = FFN_CASE
+        if isinstance(activation, KDAProjectionProfile):
+            expected["kda_projection_case"] = KDA_PROJECTION_CASE
+        if isinstance(activation, ExpertWorkspaceProfile):
+            expected["expert_workspace_case"] = EXPERT_WORKSPACE_CASE
+        if isinstance(activation, MLALinearProfile):
+            expected["mla_linear_case"] = MLA_LINEAR_CASE
+        if isinstance(activation, MLABMMProfile):
+            expected["mla_bmm_case"] = MLA_BMM_CASE
+        if isinstance(activation, MLAAttentionProfile):
+            expected["mla_attention_case"] = MLA_ATTENTION_CASE
+        if isinstance(activation, KDARecurrenceProfile):
+            expected["kda_recurrence_case"] = KDA_RECURRENCE_CASE
+        if isinstance(activation, ExpertDownProfile):
+            expected["expert_down_case"] = EXPERT_DOWN_CASE
+        if isinstance(activation, FusionProfile):
+            expected["fusion_case"] = FUSION_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:
@@ -260,11 +605,11 @@ class RuntimeBaseline:
     def activation(self) -> ActivationProfile | None:
         if not isinstance(self.profile_id, str):
             raise ValueError("invalid profile ID")
-        return ACTIVATION_PROFILES.get(self.profile_id) or COUNTS_PROFILES.get(self.profile_id)
+        return ALL_ACTIVATIONS.get(self.profile_id)
 
     def validate(self) -> None:
         if self.activation is not None and self.sha256 != self.activation.digest:
-            version = "v8" if isinstance(self.activation, CountsProfile) else "v7"
+            version = self.activation.profile_id.rsplit(".", 1)[1]
             raise ValueError(f"unexpected {version} profile digest")
         if self.profile_id == HYBRID_PROFILE_ID and self.sha256 != HYBRID_PROFILE_SHA256:
             raise ValueError("unexpected v6 profile digest")

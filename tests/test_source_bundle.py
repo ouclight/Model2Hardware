@@ -249,14 +249,19 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
         "addressing",
         "mla_activation",
         "expert_compute",
+        "ffn_situ",
     ):
         record = json.loads((REPO / f"evals/m2/{name}_sources.json").read_bytes())
         layout_files.update(
             "runtimes/vllm/" + record["commit"] + "/" + r["path"] for r in record["files"]
         )
+    merge = json.loads((REPO / "evals/m2/torch_merge_sources.json").read_bytes())
     f01_torch = json.loads((REPO / "evals/m2/torch_linear_sources.json").read_bytes())
+    cuda_mm = json.loads((REPO / "evals/m2/torch_cuda_mm_sources.json").read_bytes())
+    assert cuda_mm["commit"] == merge["commit"] == f01_torch["commit"]
     torch = {
-        "runtimes/pytorch/" + f01_torch["commit"] + "/" + r["path"] for r in f01_torch["files"]
+        "runtimes/pytorch/" + f01_torch["commit"] + "/" + r["path"]
+        for r in f01_torch["files"] + merge["files"] + cuda_mm["files"]
     }
     assert (
         expected
@@ -285,7 +290,7 @@ def test_source_git_allowlist_is_exactly_the_readable_receipt_subset(tmp_path):
         | layout_files
         | torch
     ) == allowed
-    assert len(allowed) == 353
+    assert len(allowed) == 362
     # Text membership alone misses later wildcard rules overriding negations.
     actual = git_ignore_patterns(["sources/" + name for name in allowed])
     assert len(actual) == len(allowed)

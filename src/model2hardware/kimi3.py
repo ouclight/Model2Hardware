@@ -46,16 +46,40 @@ from model2hardware.routing_access import apply_routing
 from model2hardware.runtime_layout import plan_kimi3_runtime
 from model2hardware.runtime_profile import (
     ACTIVATION_SPEC,
+    ADDRESS_SPEC,
     CONV_SCOPE,
     CONV_SPEC,
     COUNTS_SPEC,
+    EXPERT_DOWN_SPEC,
+    EXPERT_WORKSPACE_SPEC,
+    FFN_SPEC,
+    FUSION_SPEC,
     HYBRID_SPEC,
     INTEGRATION_SPEC,
     KDA_INTEGRATION_SCOPE,
+    KDA_PROJECTION_SPEC,
+    KDA_RECURRENCE_SPEC,
+    MERGE_SPEC,
+    MLA_ATTENTION_SPEC,
+    MLA_BMM_SPEC,
+    MLA_LINEAR_SPEC,
     MLA_SPEC,
+    PROJECTION_SPEC,
     SEMANTICS_SPEC,
     WEIGHTS_SPEC,
+    AddressProfile,
     CountsProfile,
+    ExpertDownProfile,
+    ExpertWorkspaceProfile,
+    FFNProfile,
+    FusionProfile,
+    KDAProjectionProfile,
+    KDARecurrenceProfile,
+    MergeProfile,
+    MLAAttentionProfile,
+    MLABMMProfile,
+    MLALinearProfile,
+    ProjectionProfile,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -423,7 +447,26 @@ def _build_kimi3_decode(
             item.model_copy(deep=True)
             for item in scenario.evidence
             if item.reference
-            in (MLA_SPEC, SEMANTICS_SPEC, WEIGHTS_SPEC, HYBRID_SPEC, ACTIVATION_SPEC, COUNTS_SPEC)
+            in (
+                MLA_SPEC,
+                SEMANTICS_SPEC,
+                WEIGHTS_SPEC,
+                HYBRID_SPEC,
+                ACTIVATION_SPEC,
+                COUNTS_SPEC,
+                ADDRESS_SPEC,
+                MERGE_SPEC,
+                PROJECTION_SPEC,
+                FFN_SPEC,
+                EXPERT_WORKSPACE_SPEC,
+                MLA_LINEAR_SPEC,
+                MLA_BMM_SPEC,
+                MLA_ATTENTION_SPEC,
+                FUSION_SPEC,
+                EXPERT_DOWN_SPEC,
+                KDA_RECURRENCE_SPEC,
+                KDA_PROJECTION_SPEC,
+            )
         )
     phase = graph.node(root + ".decode", root, "Decode 单步", "phase")
     token = graph.tensor(root + ".token_id", [1, 1], None, role="input", category="input_output")
@@ -613,7 +656,96 @@ def _build_kimi3_decode(
             else ()
         ),
     )
-    if runtime_profile is not None and isinstance(runtime_profile.activation, CountsProfile):
+    if runtime_profile is not None and isinstance(runtime_profile.activation, MergeProfile):
+        from model2hardware.merge_storage import apply_merge_storage
+
+        merge = next(e for e in scenario.evidence if e.reference == MERGE_SPEC)
+        if isinstance(runtime_profile.activation, ProjectionProfile):
+            from model2hardware.projection_storage import verify_parameters
+
+            verify_parameters(config, sources.checkpoint)
+            projection = next(e for e in scenario.evidence if e.reference == PROJECTION_SPEC)
+            apply_merge_storage(ir, analysis, phase, merge, projection=projection)
+            analysis.formula_version = "m2-resource-23-moe-projection-storage"
+            if isinstance(runtime_profile.activation, FFNProfile):
+                from model2hardware.ffn_storage import apply_ffn_storage, verify_ffn_parameters
+
+                verify_ffn_parameters(config, sources.checkpoint)
+                ffn_proof = next(e for e in scenario.evidence if e.reference == FFN_SPEC)
+                apply_ffn_storage(ir, analysis, phase, ffn_proof)
+                analysis.formula_version = "m2-resource-24-ffn-storage"
+                if isinstance(runtime_profile.activation, KDAProjectionProfile):
+                    from model2hardware.kda_projection_storage import apply_kda_projections
+
+                    apply_kda_projections(
+                        ir,
+                        analysis,
+                        phase,
+                        next(e for e in scenario.evidence if e.reference == KDA_PROJECTION_SPEC),
+                        config,
+                        sources.checkpoint,
+                    )
+                    analysis.formula_version = "m2-resource-25-kda-projection-storage"
+                if isinstance(runtime_profile.activation, ExpertWorkspaceProfile):
+                    from model2hardware.expert_workspace import apply_expert_workspace
+
+                    apply_expert_workspace(
+                        ir,
+                        analysis,
+                        phase,
+                        next(e for e in scenario.evidence if e.reference == EXPERT_WORKSPACE_SPEC),
+                    )
+                    analysis.formula_version = "m2-resource-26-expert-workspace"
+                if isinstance(runtime_profile.activation, MLALinearProfile):
+                    from model2hardware.mla_linear_storage import apply_mla_linear
+
+                    proof = next(e for e in scenario.evidence if e.reference == MLA_LINEAR_SPEC)
+                    apply_mla_linear(
+                        ir,
+                        analysis,
+                        phase,
+                        proof,
+                        config,
+                        sources.checkpoint,
+                        runtime_profile.activation.mode,
+                    )
+                    analysis.formula_version = "m2-resource-27-mla-linear"
+                if isinstance(runtime_profile.activation, MLABMMProfile):
+                    from model2hardware.mla_bmm_storage import apply_mla_bmm
+
+                    proof = next(e for e in scenario.evidence if e.reference == MLA_BMM_SPEC)
+                    apply_mla_bmm(ir, analysis, phase, proof, sources.checkpoint)
+                    analysis.formula_version = "m2-resource-28-mla-bmm"
+                if isinstance(runtime_profile.activation, MLAAttentionProfile):
+                    from model2hardware.mla_attention_storage import apply_mla_attention
+
+                    proof = next(e for e in scenario.evidence if e.reference == MLA_ATTENTION_SPEC)
+                    apply_mla_attention(ir, analysis, phase, proof, scenario.history_tokens)
+                    analysis.formula_version = "m2-resource-29-mla-attention"
+                if isinstance(runtime_profile.activation, KDARecurrenceProfile):
+                    from model2hardware.kda_recurrence_storage import apply_kda_recurrence
+
+                    proof = next(e for e in scenario.evidence if e.reference == KDA_RECURRENCE_SPEC)
+                    apply_kda_recurrence(ir, analysis, phase, proof, config)
+                    analysis.formula_version = "m2-resource-30-kda-recurrence"
+                if isinstance(runtime_profile.activation, ExpertDownProfile):
+                    from model2hardware.expert_down_storage import apply_expert_down
+
+                    proof = next(e for e in scenario.evidence if e.reference == EXPERT_DOWN_SPEC)
+                    apply_expert_down(ir, analysis, phase, proof)
+                    analysis.formula_version = "m2-resource-31-expert-down"
+                if isinstance(runtime_profile.activation, FusionProfile):
+                    from model2hardware.fusion_storage import apply_fusion
+
+                    proof = next(e for e in scenario.evidence if e.reference == FUSION_SPEC)
+                    apply_fusion(ir, analysis, phase, proof)
+                    analysis.formula_version = "m2-resource-32-fusion"
+        else:
+            apply_merge_storage(ir, analysis, phase, merge)
+            analysis.formula_version = "m2-resource-22-merge-storage"
+    elif runtime_profile is not None and isinstance(runtime_profile.activation, AddressProfile):
+        analysis.formula_version = "m2-resource-21-active-addresses"
+    elif runtime_profile is not None and isinstance(runtime_profile.activation, CountsProfile):
         analysis.formula_version = COUNTS_FORMULA_VERSION
     elif runtime_profile is not None and runtime_profile.activation is not None:
         analysis.formula_version = ACTIVATION_FORMULA_VERSION

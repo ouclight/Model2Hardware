@@ -245,8 +245,27 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 page.screenshot(path=str(screenshot_dir / filename))
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
+    version = (artifact["analysis"] or {}).get("formula_version")
+    fusion = version == "m2-resource-32-fusion"
+    expert_down = fusion or version == "m2-resource-31-expert-down"
+    kda_recurrence = expert_down or version == "m2-resource-30-kda-recurrence"
+    mla_attention = kda_recurrence or version == "m2-resource-29-mla-attention"
+    mla_bmm = mla_attention or version == "m2-resource-28-mla-bmm"
+    mla_linear = mla_bmm or version == "m2-resource-27-mla-linear"
+    expert_workspace = mla_linear or version == "m2-resource-26-expert-workspace"
+    kda_projection = expert_workspace or version == "m2-resource-25-kda-projection-storage"
+    ffn_storage = kda_projection or version == "m2-resource-24-ffn-storage"
+    projection_storage = ffn_storage or version == "m2-resource-23-moe-projection-storage"
+    merge_storage = projection_storage or version == "m2-resource-22-merge-storage"
+    address = merge_storage or version == "m2-resource-21-active-addresses"
     if artifact["purpose"] != "synthetic_contract_test":
-        detail_samples = [("node", next(n["id"] for n in nodes if n["support"] == "unsupported"))]
+        if address:
+            assert all(n["support"] == "represented" for n in nodes)
+            detail_samples = [("node", root + ".decode.metadata.addressing")]
+        else:
+            detail_samples = [
+                ("node", next(n["id"] for n in nodes if n["support"] == "unsupported"))
+            ]
         for role in ("state_input", "state_output", "weight"):
             tensor = next((t for t in artifact["ir"]["tensors"] if t["role"] == role), None)
             if tensor:
@@ -262,8 +281,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 page.screenshot(path=str(screenshot_dir / filename))
                 item["screenshot"] = filename
             result["review_details"].append(item)
-    version = (artifact["analysis"] or {}).get("formula_version")
-    counts = version == "m2-resource-20-decode-counts"
+    counts = address or version == "m2-resource-20-decode-counts"
     activation = counts or version == "m2-resource-17-activation-attention"
     hybrid = activation or version == "m2-resource-14-addressing-consumer"
     weights = hybrid or version == "m2-resource-11-weight-reads"
@@ -414,6 +432,7 @@ def exercise(page, artifact, screenshot_dir, browser_name):
         if hybrid:
             result["f06_boundary_checks"] = []
             phase = root + ".decode"
+            status_tag = "represented" if address else "unsupported"
             samples.extend(
                 [
                     ("node", phase, ["null 块", "不计入请求", "整池块数和容量未知"]),
@@ -423,17 +442,17 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     (
                         "node",
                         phase + ".metadata.addressing",
-                        ["有效行", "持久表更新", "incomplete", "unsupported"],
+                        ["有效行", "持久表更新", "incomplete", status_tag],
                     ),
                     (
                         "node",
                         phase + ".layer.003.attention.cache_read",
-                        ["input_block_tables", "seq_lens", "incomplete", "unsupported"],
+                        ["input_block_tables", "seq_lens", "incomplete", status_tag],
                     ),
                     (
                         "node",
                         phase + ".layer.092.attention.cache_read",
-                        ["input_block_tables", "seq_lens", "incomplete", "unsupported"],
+                        ["input_block_tables", "seq_lens", "incomplete", status_tag],
                     ),
                 ]
             )
@@ -488,7 +507,11 @@ def exercise(page, artifact, screenshot_dir, browser_name):
             result["f08_boundary_checks"] = []
             samples.extend(
                 [
-                    ("node", root, ["F08-I04", "总量未知；已知小计"]),
+                    (
+                        "node",
+                        root,
+                        ["分页 KV 逻辑寻址" if address else "F08-I04", "总量未知；已知小计"],
+                    ),
                     (
                         "node",
                         router + "topk",
@@ -512,12 +535,16 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                     (
                         "node",
                         prefix + ".cache_read",
-                        ["unsupported", "V 复用", "scale 加载", "incomplete"],
+                        ["paged_kv_read", "24582 count", "F-C-PAGE-1", "V 复用", "incomplete"]
+                        if address
+                        else ["unsupported", "V 复用", "scale 加载", "incomplete"],
                     ),
                     (
                         "node",
                         phase + ".metadata.addressing",
-                        ["unsupported", "93 条控制边", "224 条有效字段记录", "不重复计入"],
+                        ["active_slot_mapping", "16 count", "F-C-SLOT-1", "长度加法归 length"]
+                        if address
+                        else ["unsupported", "93 条控制边", "224 条有效字段记录", "不重复计入"],
                     ),
                 ]
             )
@@ -556,6 +583,301 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         ),
                     ]
                 )
+        merge_start = len(samples)
+        if merge_storage:
+            result["f09_boundary_checks"] = []
+            for layer in ("001", "011", "092"):
+                tid = phase + ".layer." + layer + ".ffn.merge.out"
+                samples.extend(
+                    [
+                        ("tensor", tid, ["BF16", "单份有效载荷", "view"]),
+                        ("storage", tid + ".storage", ["14336 B", "F-C-MERGE-1"]),
+                    ]
+                )
+        if projection_storage:
+            for layer in ("001", "011", "092"):
+                for branch in ("shared.down_proj", "routed_up_proj"):
+                    tid = f"{phase}.layer.{layer}.ffn.{branch}.out"
+                    samples.extend(
+                        [
+                            ("tensor", tid, ["BF16 操作数", "库请求 FP32", "内部归约精度未知"]),
+                            ("storage", tid + ".storage", ["14336 B", "F-C-MOE-PROJ-1"]),
+                        ]
+                    )
+        if ffn_storage:
+            result["ffn_alias_navigation"] = []
+            for i in (0, 1, 92):
+                prefix = f"{phase}.layer.{i:03d}.ffn."
+                pair = prefix + ("shared." if i else "")
+                d = 6144 if i else 33792
+                sid = pair + "gate_up_proj.out.storage"
+                down = prefix + ("routed_down_proj.out" if i else "down_proj.out")
+                samples.extend(
+                    [
+                        ("tensor", pair + "gate_proj.out", ["Gate 前半区", f"[0, {2 * d}) B"]),
+                        ("tensor", pair + "up_proj.out", ["Up 后半区", f"[{2 * d}, {4 * d}) B"]),
+                        ("storage", sid, [f"{4 * d} B", "F-C-FFN-1", "Gate/Up 共享"]),
+                        ("tensor", down, ["独立下投影", "BF16"]),
+                        ("storage", down + ".storage", ["7168 B" if i else "14336 B", "F-C-FFN-1"]),
+                    ]
+                )
+                gate, up = pair + "gate_proj.out", pair + "up_proj.out"
+                assert inspect("tensor", gate)["storage_id"] == sid
+                for dest in (sid, up, sid, gate):
+                    detail.locator("details").evaluate_all(
+                        "nodes => nodes.forEach(n => n.open = true)"
+                    )
+                    detail.get_by_role("button", name=dest, exact=True).click()
+                    ready(dest)
+                result["ffn_alias_navigation"].append(sid)
+        projection_widths = {}
+        if kda_projection:
+            result["kda_projection_navigation"] = []
+            for index in (0, 46, 90):
+                prefix = f"{phase}.layer.{index:03d}.attention."
+                sid = prefix + "in_proj_qkvgfab.out.storage"
+                for role, start, end in (
+                    ("q", 0, 24576),
+                    ("k", 24576, 49152),
+                    ("v", 49152, 73728),
+                    ("g", 73728, 98304),
+                    ("f_a", 98304, 98560),
+                    ("b", 98560, 98752),
+                    ("f_b", 0, 24576),
+                    ("o", 0, 14336),
+                ):
+                    tid = prefix + role + "_proj.out"
+                    projection_widths[tid] = (end - start) // 2
+                    samples.append(("tensor", tid, [f"[{start}, {end}) B", "BF16"]))
+                fb = prefix + "f_b_proj.out.storage"
+                for storage, size in [
+                    (sid, 98752),
+                    (fb, 24576),
+                    (prefix + "o_proj.out.storage", 14336),
+                ]:
+                    samples.append(("storage", storage, [f"{size} B", "F-C-KDA-PROJ-1"]))
+                for src, storage, peer in [
+                    ("f_a_proj", sid, "b_proj"),
+                    ("g_proj", sid, "output_gate_heads"),
+                    ("f_b_proj", fb, "gate_heads"),
+                ]:
+                    src_id = prefix + src + ".out"
+                    peer_id = prefix + peer + ".out"
+                    assert inspect("tensor", src_id)["storage_id"] == storage
+                    for target in (storage, peer_id, storage, src_id):
+                        detail.locator("details").evaluate_all(
+                            "nodes => nodes.forEach(n => n.open = true)"
+                        )
+                        detail.get_by_role("button", name=target, exact=True).click()
+                        ready(target)
+                    result["kda_projection_navigation"].append([src_id, storage, peer_id])
+        if expert_workspace:
+            result["expert_workspace_navigation"] = []
+            for index in (1, 11, 92):
+                base = f"{phase}.layer.{index:03d}.ffn.selected_experts."
+                gate, up = base + "gate_proj.out", base + "up_proj.out"
+                sid = base + "gate_up_proj.out.storage"
+                for tid, offset in [(gate, 0), (up, 6144)]:
+                    samples.append(
+                        (
+                            "tensor",
+                            tid,
+                            [
+                                "非连续视图",
+                                "行跨度 12288 B",
+                                f"[{offset}, {offset + 6144}) B",
+                                f"[{offset + 184320}, {offset + 190464}) B",
+                                "复用前 114688 B",
+                            ],
+                        )
+                    )
+                samples.append(("storage", sid, ["196608 B", "F-C-EXPERT-PROJ-1", "总峰值未知"]))
+                assert inspect("tensor", gate)["storage_id"] == sid
+                for target in (sid, up, sid, gate):
+                    detail.locator("details").evaluate_all(
+                        "nodes => nodes.forEach(n => n.open = true)"
+                    )
+                    detail.get_by_role("button", name=target, exact=True).click()
+                    ready(target)
+                result["expert_workspace_navigation"].append([gate, sid, up])
+        mla_shapes = {}
+        if mla_linear:
+            result["mla_linear_navigation"] = []
+            for i in ("003", "091", "092"):
+                base = f"{phase}.layer.{i}.attention."
+                qkv = base + "fused_qkv_a_proj.out.storage"
+                q = base + "q_b_proj.out.storage"
+                for role, rows, width, start, stride in [
+                    ("q_a_proj", 1, 1536, 0, 4224),
+                    ("kv_a_proj", 1, 576, 3072, 4224),
+                    ("kv_latent", 1, 512, 3072, 4224),
+                    ("kv_shared", 1, 64, 4096, 4224),
+                    ("q_heads", 96, 192, 0, 384),
+                    ("q_nope", 96, 128, 0, 384),
+                    ("q_shared", 96, 64, 256, 384),
+                ]:
+                    tid = base + role + ".out"
+                    mla_shapes[tid] = ([rows, width], qkv if rows == 1 else q)
+                    last = start + (rows - 1) * stride
+                    samples.append(
+                        (
+                            "tensor",
+                            tid,
+                            [
+                                f"行跨度 {stride} B",
+                                f"首行 [{start}, {start + width * 2}) B",
+                                f"末行 [{last}, {last + width * 2}) B",
+                            ],
+                        )
+                    )
+                for sid, size in [
+                    (qkv, 4224),
+                    (q, 36864),
+                    (base + "g_proj.out.storage", 24576),
+                    (base + "o_proj.out.storage", 14336),
+                ]:
+                    samples.append(("storage", sid, [f"{size} B", "F-C-MLA-LINEAR-1"]))
+                for src, sid, peer in [("q_a_proj", qkv, "kv_shared"), ("q_nope", q, "q_shared")]:
+                    first = base + src + ".out"
+                    second = base + peer + ".out"
+                    assert inspect("tensor", first)["storage_id"] == sid
+                    for target in (sid, second, sid, first):
+                        detail.locator("details").evaluate_all(
+                            "nodes => nodes.forEach(n => n.open = true)"
+                        )
+                        detail.get_by_role("button", name=target, exact=True).click()
+                        ready(target)
+                    result["mla_linear_navigation"].append([first, sid, second])
+        if mla_bmm:
+            result["mla_bmm_navigation"] = []
+            for i in ("003", "091", "092"):
+                base = f"{phase}.layer.{i}.attention."
+                qid = base + "q_absorb.out"
+                vid = base + "v_expand.out"
+                flat = base + "flatten.out"
+                sid = vid + ".storage"
+                samples.extend(
+                    [
+                        (
+                            "tensor",
+                            qid,
+                            ["调用 [96,1,512]", "输入头跨度 384 B", "输出头跨度 1024 B"],
+                        ),
+                        ("tensor", vid, ["调用 [96,1,128]", "不读 LSE", "预分配 attn_out"]),
+                        ("tensor", flat, ["共享", "24576 B"]),
+                        ("storage", qid + ".storage", ["98304 B", "F-C-MLA-BMM-1"]),
+                        ("storage", sid, ["24576 B", "F-C-MLA-BMM-1"]),
+                    ]
+                )
+                mla_shapes[qid] = ([96, 512], qid + ".storage")
+                mla_shapes[vid] = ([96, 128], sid)
+                mla_shapes[flat] = ([1, 12288], sid)
+                assert inspect("tensor", vid)["storage_id"] == sid
+                for target in (sid, flat, sid, vid):
+                    detail.locator("details").evaluate_all(
+                        "nodes => nodes.forEach(n => n.open = true)"
+                    )
+                    detail.get_by_role("button", name=target, exact=True).click()
+                    ready(target)
+                result["mla_bmm_navigation"].append([vid, sid, flat])
+        if mla_attention:
+            for i in ("003", "091", "092"):
+                base = f"{phase}.layer.{i}.attention."
+                qk = base + "qk.out"
+                pv = base + "pv.out"
+                samples.extend(
+                    [
+                        ("tensor", qk, ["完整分数矩阵未独立写出", "片上用量与溢出未知"]),
+                        ("storage", qk + ".storage", ["未知", "完整分数矩阵未独立写出"]),
+                        (
+                            "tensor",
+                            pv,
+                            ["BF16 latent O 98304 B", "独立 LSE 192 B", "V 扩展只读 O 和权重"],
+                        ),
+                        ("storage", pv + ".storage", ["98304 B", "F-C-MLA-ATTENTION-1"]),
+                    ]
+                )
+                mla_shapes[pv] = ([1, 96, 512], pv + ".storage")
+        if kda_recurrence:
+            for i in ("000", "045", "090"):
+                base = f"{phase}.layer.{i}.attention."
+                r = base + "recurrence."
+                for role, label in (("prediction", "更新前预测"), ("readout", "更新后读出")):
+                    tid = r + role + ".out"
+                    samples.append(("tensor", tid, [label, "未独立写出", "tl.sum"]))
+                    samples.append(("storage", tid + ".storage", [label, "未知", "溢出未知"]))
+                samples.extend(
+                    [
+                        ("node", base + "recurrent_write", ["region=", "6291456 B"]),
+                        ("node", r + "cast_back", ["runtime.copy_to_core", "49152 B"]),
+                    ]
+                )
+        if expert_down:
+            for i in ("001", "046", "092"):
+                base = f"{phase}.layer.{i}.ffn.selected_experts."
+                samples.extend(
+                    [
+                        ("tensor", base + "down_proj.out", ["加权前投影", "未独立写出"]),
+                        ("storage", base + "down_proj.out.storage", ["未知", "写小计 114688 B"]),
+                        ("tensor", base + "weight_view.out", ["FP32"]),
+                        (
+                            "tensor",
+                            base + "weighted.out",
+                            ["复用 workspace2", "写入已归 down_proj"],
+                        ),
+                        (
+                            "storage",
+                            base + "weighted.out.storage",
+                            ["114688 B", "F-C-EXPERT-WEIGHTED-1"],
+                        ),
+                        ("tensor", base + "combine.out", ["FP32 累加", "控制依赖"]),
+                        (
+                            "storage",
+                            base + "combine.out.storage",
+                            ["7168 B", "F-C-EXPERT-COMBINE-1"],
+                        ),
+                        ("node", base + "down_proj", ["98304 B", "114688 B"]),
+                        ("node", base + "weighted", ["未知"]),
+                        ("node", base + "combine", ["114688 B", "7168 B", "无 finalize 复制"]),
+                    ]
+                )
+        fusion_shapes = {}
+        if fusion:
+            for suffix, terms, rows, width in [
+                ("layer.000.pre_attention", ["首层 native", "28672 B"], 1, 7168),
+                ("layer.012.pre_attention", ["1 个历史块", "43008 B"], 1, 7168),
+                ("layer.012.pre_ffn", ["前缀引用替换", "2 个历史块"], 1, 7168),
+                ("final_attnres", ["8 个历史块", "143360 B"], 1, 7168),
+                ("layer.000.ffn.situ", ["Gate/Up", "67584 B"], 1, 33792),
+                ("layer.012.ffn.shared.situ", ["Gate/Up", "12288 B"], 1, 6144),
+                ("layer.092.ffn.selected_experts.situ", ["复用 workspace13", "98304 B"], 16, 3072),
+            ]:
+                key = phase + "." + suffix + ".cast_back"
+                tid = key + ".out"
+                fusion_shapes[tid] = [rows, width]
+                amount = f"{2 * rows * width} B"
+                rule = "F-C-SITU-1" if suffix.endswith("situ") else "F-C-ATTNRES-1"
+                samples.extend(
+                    [
+                        ("tensor", tid, terms),
+                        ("storage", tid + ".storage", [amount, rule]),
+                        ("node", key, [amount]),
+                    ]
+                )
+            for suffix, term in [
+                ("layer.000.pre_attention.prefix_only", "融合内部视图"),
+                ("layer.012.pre_attention.score_product", "保留权重读取 14336 B"),
+                ("layer.012.pre_attention.weights_view", "融合内部视图"),
+                ("layer.012.attention_prefix.reset", "前缀引用替换"),
+                ("layer.012.block_write.copy", "保存更新后的前缀"),
+                ("layer.092.residual.add", "final_attnres.cast_back"),
+                ("layer.000.ffn.situ.gate_mul", "融合内部计算"),
+                ("layer.012.ffn.shared.situ.up_float", "融合内部计算"),
+                ("layer.092.ffn.selected_experts.situ.multiply", "融合内部计算"),
+            ]:
+                tid = phase + "." + suffix + ".out"
+                fusion_shapes[tid] = None
+                samples.append(("tensor", tid, [term, "激活读写归"]))
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -566,6 +888,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 family = "f07"
             if number >= counts_start:
                 family = "f08"
+            if number >= merge_start:
+                family = "f09"
             shown = inspect(kind, key)
             content = page.locator("#detail-content")
             content.locator("details").evaluate_all("nodes => nodes.forEach(n => n.open = true)")
@@ -593,6 +917,116 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         assert actual[name]["value"] == (None if value is None else str(value))
                         assert actual[name]["status"] == original["status"]
                         assert actual[name]["formula_ref"] == original["formula_ref"]
+            elif (
+                expert_workspace
+                and kind == "tensor"
+                and key.endswith(
+                    (".selected_experts.gate_proj.out", ".selected_experts.up_proj.out")
+                )
+            ):
+                assert shown["storage_dtype"]["value"] == shown["compute_dtype"]["value"] == "BF16"
+                assert shown["accumulation_dtype"]["value"] == "FP32"
+                assert list(map(int, shown["stored_shape"]["value"])) == [16, 3072]
+                assert shown["storage_id"] == key.rsplit(".", 2)[0] + ".gate_up_proj.out.storage"
+            elif (
+                kda_recurrence
+                and kind == "tensor"
+                and key.endswith((".recurrence.prediction.out", ".recurrence.readout.out"))
+            ):
+                assert (
+                    shown["storage_id"] == key + ".storage"
+                    and shown["compute_dtype"]["value"] == "FP32"
+                )
+                for field in ("storage_dtype", "stored_shape", "accumulation_dtype"):
+                    assert shown[field]["value"] is None
+            elif (
+                kda_recurrence
+                and kind == "storage"
+                and key.endswith(
+                    (".recurrence.prediction.out.storage", ".recurrence.readout.out.storage")
+                )
+            ):
+                cap = shown["storage"]["capacity"]
+                assert cap["status"] == "unknown" and cap["value"] is None
+            elif mla_attention and kind == "tensor" and key.endswith(".attention.qk.out"):
+                assert shown["storage_id"] == key + ".storage"
+                for field in (
+                    "storage_dtype",
+                    "stored_shape",
+                    "compute_dtype",
+                    "accumulation_dtype",
+                ):
+                    assert shown[field]["value"] is None
+            elif mla_attention and kind == "storage" and key.endswith(".attention.qk.out.storage"):
+                cap = shown["storage"]["capacity"]
+                assert cap["status"] == "unknown" and cap["value"] is None
+            elif kind == "tensor" and key in mla_shapes:
+                shape, sid = mla_shapes[key]
+                assert list(map(int, shown["stored_shape"]["value"])) == shape
+                assert shown["storage_id"] == sid and shown["storage_dtype"]["value"] == "BF16"
+            elif (
+                expert_down
+                and kind == "tensor"
+                and key.endswith(".selected_experts.weight_view.out")
+            ):
+                assert shown["storage_dtype"]["value"] == "FP32"
+                assert (
+                    shown["storage_id"]
+                    == key.split("selected_experts.")[0] + "router.runtime_routing.out.storage"
+                )
+            elif (
+                expert_down and kind == "tensor" and key.endswith(".selected_experts.down_proj.out")
+            ):
+                assert shown["storage_dtype"]["value"] is shown["stored_shape"]["value"] is None
+                assert (
+                    shown["compute_dtype"]["value"] == "BF16"
+                    and shown["accumulation_dtype"]["value"] == "FP32"
+                )
+            elif (
+                expert_down
+                and kind == "storage"
+                and key.endswith(".selected_experts.down_proj.out.storage")
+            ):
+                cap = shown["storage"]["capacity"]
+                assert cap["status"] == "unknown" and cap["value"] is None
+            elif (
+                expert_down
+                and kind == "tensor"
+                and key.endswith(
+                    (".selected_experts.weighted.out", ".selected_experts.combine.out")
+                )
+            ):
+                combined = key.endswith(".combine.out")
+                assert list(map(int, shown["stored_shape"]["value"])) == [
+                    1 if combined else 16,
+                    3584,
+                ]
+                assert (
+                    shown["storage_id"] == key + ".storage"
+                    and shown["storage_dtype"]["value"] == "BF16"
+                )
+                assert shown["compute_dtype"]["value"] == (None if combined else "BF16")
+                assert shown["accumulation_dtype"]["value"] == ("FP32" if combined else None)
+            elif kind == "tensor" and key in fusion_shapes:
+                shape = fusion_shapes[key]
+                if shape:
+                    assert shown["storage_dtype"]["value"] == "BF16"
+                    assert list(map(int, shown["stored_shape"]["value"])) == shape
+                else:
+                    assert shown["storage_dtype"]["value"] is shown["stored_shape"]["value"] is None
+                sid = key.replace(".weights_view.out", ".softmax.divide.out") + ".storage"
+                assert shown["storage_id"] == sid
+            elif kind == "tensor" and family == "f09":
+                assert shown["storage_dtype"]["value"] == "BF16"
+                width = projection_widths.get(key, 7168)
+                if key.endswith(".routed_down_proj.out"):
+                    width = 3584
+                elif key.endswith((".gate_proj.out", ".up_proj.out")):
+                    width = 6144 if ".shared." in key else 33792
+                assert list(map(int, shown["stored_shape"]["value"])) == [1, width]
+                assert (
+                    shown["compute_dtype"]["value"] is shown["accumulation_dtype"]["value"] is None
+                )
             elif kind == "tensor":
                 assert shown["compute_dtype"]["value"] == "BF16"
                 assert shown["accumulation_dtype"]["value"] == (
