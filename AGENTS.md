@@ -1,6 +1,8 @@
 # AGENTS.md
 
-- 2026-12-28 已采纳 M2 规格中的 F09-N～Q 收尾清单。F09-N 独立核验见 `docs/M2_F09_LIFETIME_REVIEW.md`，结果在 `outputs/m2f09/lifetime/verified/`。120 条时序只描述已列对象的条件峰值，勿加到常驻量或推断实际设备峰值。F09-N 文档 35460679 与 v20 融合基准 b07b61ea 分别待审。下一步 F09-O 精度核验，M2 保持开放。
+- 2026-12-28 F09-O 独立核验见 `docs/M2_F09_PRECISION_REVIEW.md`，结果在 `outputs/m2f09/precision/verified/`。v20 的 1738 个收缩输出分 32 族。切勿把 BF16 操作数、FP32 库请求或外层变量直接填入计算或累加字段。F09-O 审阅文档 9eeb9370 待确认，N 与 v20 图审仍独立保留。下一步 F09-P 资源对账，M2 保持开放。
+
+- 2026-12-28 已采纳 M2 规格中的 F09-N～Q 收尾清单。F09-N 独立核验见 `docs/M2_F09_LIFETIME_REVIEW.md`，结果在 `outputs/m2f09/lifetime/verified/`。120 条时序只描述已列对象的条件峰值，勿加到常驻量或推断实际设备峰值。F09-N 文档 35460679 与 v20 融合基准 b07b61ea 分别待审。F09-O 进度见上条，M2 保持开放。
 
 - 2026-12-25 F09-M 独立核验见 `docs/M2_F09_FUSION_REVIEW.md`，结果在 `outputs/m2f09/fusion/verified/`。187 次 AttnRes、185 次 SiTU 的激活读写归各自 cast_back。保留 558 笔权重读取，勿将内部输出视为零开销。2026-12-28 用户整组采纳 F09-M-D01～D05，显式 v20 已接入 372 个出口和融合内部说明。仅 v20 融合基准 b07b61ea 待人工图审，入口见第 5 节。M2 开放。
 
