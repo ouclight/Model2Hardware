@@ -96,8 +96,41 @@ def _view_blocks(presentation: Presentation, blocks: Blocks) -> str:
     return blocks.add(compact_json(presentation.index))
 
 
+def _layer_guide(lessons: dict[str, Any]) -> dict[str, Any] | None:
+    """Group only verified D02 steps; never infer types by parsing translated labels."""
+    chapters = lessons["chapters"]
+    rows = chapters["layers"]["steps"]
+    expected = ["A", "B", "B", "C"] + ["B", "B", "B", "C"] * 22 + ["C"]
+    if [r["node_ids"][0] for r in rows] != chapters["decode"]["steps"][2]["node_ids"]:
+        return None
+    kinds = {("kda", "dense"): "A", ("kda", "moe"): "B", ("mla", "moe"): "C"}
+    descriptions: dict[str, Any] = {}
+    layers = []
+    for row in rows:
+        key, attention, ffn, *boundary = row["node_ids"]
+        chapter = chapters[key]
+        if chapter["status"] != "bound":
+            return None
+        steps = chapter["steps"]
+        att, feed = steps[1], steps[4]
+        kind = kinds.get((att["template"], feed["template"]))
+        if not kind or att["node_ids"] != [attention] or feed["node_ids"] != [ffn]:
+            return None
+        concept = "MLA" if att["template"] == "mla" else "KDA"
+        shared = {
+            "attention": lessons["glossary"][concept] + att["text"],
+            "ffn": feed["text"],
+        }
+        if descriptions.setdefault(kind, shared) != shared:
+            return None
+        layers.append({"id": key, "kind": kind, "block": bool(boundary)})
+    if [layer["kind"] for layer in layers] != expected:
+        return None
+    return {"layers": layers, "types": descriptions}
+
+
 def learning_home(artifact: Artifact) -> dict[str, Any] | None:
-    """Ship only the validated overview and its targets, never the full lesson tree."""
+    """Ship the validated overview and optional layer guide without the full lesson tree."""
     lessons = build_lessons(artifact)
     chapter = lessons.get("chapters", {}).get("decode")
     if not chapter or chapter["status"] != "bound":
@@ -118,6 +151,7 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
         "steps": steps,
         "labels": labels,
         "glossary": lessons["glossary"],
+        "layer_guide": _layer_guide(lessons),
     }
 
 

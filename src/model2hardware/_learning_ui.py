@@ -1,6 +1,10 @@
-"""D03 Decode overview. All dynamic strings are assigned via textContent."""
+"""Decode overview and layer guide. All dynamic strings are assigned via textContent."""
 
-LEARN_CSS = """
+from ._layer_guide import LAYER_CSS, LAYER_HTML, LAYER_SCRIPT
+
+LEARN_CSS = (
+    LAYER_CSS
+    + """
 #mode-switch:not([hidden]) { display: flex; border-radius: 12px; padding: 3px;
   background: #e8eef2; align-self: center; gap: 3px; }
 #mode-switch button { border: 0; background: transparent; font-weight: 600;
@@ -51,6 +55,7 @@ body.learning header { position: static; }
   #learn-explain { scroll-margin-top: 12px; }
 }
 """
+)
 
 MODE_HTML = """
 <div id="mode-switch" role="group" aria-label="报告模式" hidden>
@@ -59,8 +64,10 @@ MODE_HTML = """
 </div>
 """
 
-LEARN_HTML = """
+LEARN_HTML = (
+    """
 <main id="learn" aria-labelledby="learn-title" hidden>
+<div id="learn-home">
 <div class="kicker">KIMI 3　/　DECODE 单步</div>
 <h2 id="learn-title">模型如何选出下一个 Token？</h2>
 <p>Token 是分词器划分的文本单位。上文已经处理完，现在只送入一个新编号。</p>
@@ -81,10 +88,17 @@ LEARN_HTML = """
 <p>不会。93 层共同处理当前位置，直到最后才选出下一个编号。</p></details>
 <details><summary>场景与依据</summary><p id="learn-scenario"></p><small id="learn-source"></small>
 <p>本页是逻辑讲解，未运行模型。工程模式保留不支持项、未知原因和不完整小计。</p></details>
-</article></div></main>
+</article></div></div>
 """
+    + LAYER_HTML
+    + """
+</main>
+"""
+)
 
-LEARN_SCRIPT = r"""
+LEARN_SCRIPT = (
+    LAYER_SCRIPT
+    + r"""
   function initLearning(home) {
     var stages = [
       ["embedding", "输入编号 → 查表", "Embedding · 词嵌入", "7,168 维特征",
@@ -151,6 +165,7 @@ LEARN_SCRIPT = r"""
       if (!learn) {
         el("canvas").scrollLeft = savedCanvas[0]; el("canvas").scrollTop = savedCanvas[1];
       }
+      if (learn && guide) guide(active === 1 ? targets.value : null, false);
       window.scrollTo(0, learn ? 0 : savedScroll);
     }
     stages.forEach(function (stage, i) {
@@ -165,6 +180,12 @@ LEARN_SCRIPT = r"""
       var copy = element("span");
       copy.appendChild(element("b", stage[1])); copy.appendChild(element("small", stage[2]));
       card.appendChild(copy); cards.push(card); el("learn-steps").appendChild(card);
+      if (i === 1 && home.layer_guide) {
+        var enter = button("查看 93 层结构 →", function () {
+          showStep(1); guide(targets.value, true);
+        });
+        enter.id = "learn-layers"; el("learn-steps").appendChild(enter);
+      }
       if (stage[3]) el("learn-steps").appendChild(element("div", "↓　" + stage[3], "flow"));
     });
     ["历史 " + scenario.history_tokens + " 个 Token", "当前 " + scenario.current_tokens +
@@ -178,17 +199,21 @@ LEARN_SCRIPT = r"""
     el("learn-next").onclick = function () { showStep((active+1)%5); };
     el("mode-learn").onclick = function () { run(function () { mode(true); }); };
     el("mode-engineer").onclick = function () { run(function () { mode(false); }); };
-    el("learn-jump").onclick = function () {
-      var id = targets.value;
+    function jump(id) {
       run(async function () {
         mode(false);
         el("mode-learn").focus();
         await locateNode(id);
         el("canvas").scrollIntoView({block:"nearest"});
       });
-    };
+    }
+    el("learn-jump").onclick = function () { jump(targets.value); };
+    var guide = home.layer_guide && initLayerGuide(home.layer_guide, function (id) {
+      targets.value = id; chosen[1] = id;
+    }, jump);
     showStep(0);
     el("mode-switch").hidden = false;
     mode(true);
   }
 """
+)

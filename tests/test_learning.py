@@ -231,3 +231,37 @@ def test_home_uses_only_bound_overview_and_real_node_labels(example):
     assert "chapters" not in home
     example.ir.nodes = [n for n in example.ir.nodes if n.id != PHASE + ".lm_head"]
     assert learning_home(example) is None
+
+
+def test_guide_order_types_and_block_boundaries(example):
+    from model2hardware.report_bundle import learning_home
+
+    guide = learning_home(example)["layer_guide"]
+    rows = guide["layers"]
+    assert [r["id"] for r in rows] == [f"{PHASE}.layer.{i:03}" for i in range(93)]
+    assert "".join(r["kind"] for r in rows) == "ABBC" + "BBBC" * 22 + "C"
+    assert [i for i, r in enumerate(rows) if r["block"]] == list(range(0, 93, 12))
+    types = guide["types"]
+    assert set(types) == {"A", "B", "C"}
+    assert types["A"]["attention"] == types["B"]["attention"] != types["C"]["attention"]
+    assert types["A"]["ffn"] != types["B"]["ffn"] == types["C"]["ffn"]
+    assert "16" in types["C"]["ffn"] and "压缩" in types["C"]["attention"]
+
+
+def test_layer_guide_does_not_depend_on_display_labels(example):
+    from model2hardware.report_bundle import learning_home
+
+    expected = learning_home(example)["layer_guide"]
+    for node in example.ir.nodes:
+        node.label = "unknown"
+    example.ir.nodes.reverse()
+    assert learning_home(example)["layer_guide"] == expected
+
+
+def test_unavailable_layer_preserves_decode_home(example):
+    from model2hardware.report_bundle import learning_home
+
+    example.ir.nodes = [n for n in example.ir.nodes if n.id != LAYER + ".residual"]
+    home = learning_home(example)
+    assert home["layer_guide"] is None
+    assert home["steps"][2]["node_ids"][1] == LAYER
