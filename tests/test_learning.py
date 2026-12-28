@@ -1,0 +1,209 @@
+"""D02 unit probes use minimal records. evals/m3/audit_lessons.py checks full Artifacts."""
+
+import hashlib
+from types import SimpleNamespace as Obj
+
+import pytest
+
+from model2hardware import learning
+from model2hardware._learning_content import GLOSSARY, KIMI3, OPERATORS
+from model2hardware.contracts import Artifact, KnownText, Scenario
+
+ROOT = "example"
+PHASE = ROOT + ".decode"
+LAYER = PHASE + ".layer.001"
+Q = LAYER + ".attention.q_proj"
+
+
+def test_existing_fixture_does_not_acquire_model_claims(payload):
+    result = learning.build_lessons(Artifact.model_validate(payload))
+    assert result["status"] == "unavailable" and not result["steps"]
+    assert "chapters" not in result
+
+
+def test_terms_and_missing_slot():
+    for template in [*KIMI3.values(), *OPERATORS.values()]:
+        assert set(template.terms) <= GLOSSARY.keys()
+    with pytest.raises(KeyError):
+        OPERATORS["matmul"].render({"width": "1"})
+
+
+@pytest.fixture
+def example(payload, monkeypatch):
+    # Deliberately register only this test scenario's empty condition set.
+    monkeypatch.setitem(learning.CONDITIONS, "test", hashlib.sha256(b"{}").hexdigest())
+    sc = Scenario.model_validate(payload["scenario"]).model_copy(
+        update={
+            "analysis_plan": "test",
+            "formats_and_conditions": {},
+            "output_boundary": "greedy_argmax",
+            "id": ROOT,
+            "history_tokens": 17,
+            "target_tokens_per_second": 12.5,
+        }
+    )
+    nodes = []
+
+    def add(key, kind="module", op=None, indices=None):
+        parent = PHASE if indices else key.rpartition(".")[0] or None
+        nodes.append(
+            Obj(
+                id=key,
+                parent_id=parent,
+                kind=kind,
+                operator=op,
+                layer_indices=indices,
+                support="represented",
+                unsupported_reason=None,
+            )
+        )
+
+    add(ROOT, "scenario")
+    add(PHASE, "phase")
+    for name in (
+        "metadata",
+        "embedding",
+        "final_attnres",
+        "output",
+        "lm_head",
+        "logits_processing",
+        "sampling",
+    ):
+        add(PHASE + "." + name)
+    for i in range(93):
+        key = f"{PHASE}.layer.{i:03}"
+        add(key, "layer_group", indices=[i])
+        for part in (
+            "pre_attention",
+            "attention",
+            "attention_prefix",
+            "pre_ffn",
+            "ffn",
+            "residual",
+        ):
+            add(key + "." + part)
+        if i in (0, 12, 24, 36, 48, 60, 72, 84):
+            add(key + ".block_write")
+        add(key + (".ffn.routed_down_proj" if i else ".ffn.gate_proj"), "operator", "matmul")
+        mla = i in [*range(3, 92, 4), 92]
+        add(key + (".attention.q_a_proj" if mla else ".attention.q_proj"), "operator", "matmul")
+    add(LAYER + ".pre_attention.cast_back", "operator", "cast")
+    for part in ("convolution", "recurrence", "recurrence.q_l2", "recurrence.k_l2", "output_norm"):
+        add(LAYER + ".attention." + part)
+    for name, op in {
+        "convolution.qkv_stack": "stack",
+        "conv_history_write": "state_write",
+        "recurrent_write": "state_write",
+        "recurrence.prediction": "state_matvec",
+        "recurrence.error": "subtract",
+        "recurrence.update": "add",
+        "recurrence.readout": "state_matvec",
+        **{n + "_proj": "matmul" for n in ("k", "v", "f_a", "f_b", "b", "g", "o")},
+    }.items():
+        add(LAYER + ".attention." + name, "operator", op)
+
+    def tensor(key, shape, stored, producer, consumer):
+        return Obj(
+            id=key,
+            shape=Obj(value=shape),
+            stored_shape=Obj(value=stored),
+            producer=producer,
+            consumers=[consumer],
+            storage_dtype=Obj(value="BF16"),
+            role="weight" if producer is None else "intermediate",
+        )
+
+    before = LAYER + ".pre_attention.cast_back"
+    tensors = [
+        tensor(before + ".out", [1, 1, 7168], [1, 7168], before, Q),
+        tensor(Q + ".weight", [7168, 12288], [12288, 7168], None, Q),
+        tensor(
+            Q + ".out", [1, 1, 12288], [1, 12288], Q, LAYER + ".attention.convolution.qkv_stack"
+        ),
+    ]
+    metrics = [
+        Obj(node_id=Q, name=n)
+        for n in ("macs", "flops", "resident_capacity", "logical_read", "logical_write")
+    ]
+    return Obj(
+        scenario=sc,
+        ir=Obj(nodes=nodes, tensors=tensors),
+        purpose="model_analysis",
+        semantic_coverage="not_verified",
+        snapshot=Obj(
+            repository="moonshotai/Kimi-K3",
+            commit=learning.MODEL,
+            code_sources=[Obj(repository="vllm-project/vllm", commit=learning.RUNTIME)],
+        ),
+        analysis=Obj(
+            formula_version="m2-resource-32-fusion", completeness="partial", metrics=metrics
+        ),
+    )
+
+
+def test_live_values_and_layer_exceptions(example):
+    index = learning.build_lessons(example)
+    chapters = index["chapters"]
+    assert index["route"][-1] == Q
+    overview = chapters["decode"]["steps"][0]["text"]
+    assert "17 个历史" in overview and "12.5 Token/s" in overview
+    layers = chapters["layers"]["steps"]
+    assert "Dense" in layers[0]["text"] and "MoE" in layers[1]["text"]
+    assert all("MLA" in row["text"] for row in layers[-2:])
+    assert sum(len(row["node_ids"]) == 4 for row in layers) == 8
+    assert PHASE + ".layer.003.attention.q_proj" not in chapters
+    assert chapters[Q]["status"] == "bound"
+    assert chapters[Q]["steps"][0]["metric_names"] == [m.name for m in example.analysis.metrics]
+    assert chapters[PHASE + ".layer.002.attention"]["status"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "field", ["snapshot", "runtime", "plan", "formula", "conditions", "layer", "parent", "block"]
+)
+def test_no_cross_version_or_structural_reuse(example, field):
+    nodes = {n.id: n for n in example.ir.nodes}
+    if field == "snapshot":
+        example.snapshot.commit = "a" * 40
+    elif field == "runtime":
+        example.snapshot.code_sources[0].commit = "b" * 40
+    elif field == "plan":
+        example.scenario.analysis_plan = "other"
+    elif field == "formula":
+        example.analysis.formula_version = "future"
+    elif field == "conditions":
+        example.scenario.formats_and_conditions["new"] = KnownText(value="changed", reason=None)
+    elif field == "layer":
+        nodes[LAYER].layer_indices = [2]
+    elif field == "parent":
+        nodes[Q].parent_id = PHASE
+    elif field == "block":
+        example.ir.nodes.remove(nodes[PHASE + ".layer.000.block_write"])
+    assert learning.build_lessons(example)["status"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "field", ["shape", "stored", "dtype", "consumer", "producer", "duplicate", "unsupported"]
+)
+def test_invalid_projection_is_local(example, field):
+    x, w, y = example.ir.tensors
+    if field == "shape":
+        w.shape.value.reverse()
+    elif field == "stored":
+        w.stored_shape.value = None
+    elif field == "dtype":
+        y.storage_dtype.value = "FP32"
+    elif field == "consumer":
+        x.consumers.clear()
+    elif field == "producer":
+        y.producer = None
+    elif field == "duplicate":
+        example.analysis.metrics.append(example.analysis.metrics[0])
+    elif field == "unsupported":
+        node = next(n for n in example.ir.nodes if n.id.endswith(".001.pre_attention.cast_back"))
+        node.support = "unsupported"
+        node.unsupported_reason = "no evidence"
+    chapters = learning.build_lessons(example)["chapters"]
+    assert chapters[Q]["status"] == "unavailable" and not chapters[Q]["steps"]
+    assert chapters[LAYER]["status"] == "bound"
+    if field == "unsupported":
+        assert "no evidence" in chapters[Q]["reason"]
