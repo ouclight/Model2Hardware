@@ -96,8 +96,14 @@ def reconcile(data):
         if s["capacity"]["status"] != "known"
         or s["capacity"]["formula_ref"].startswith("docs/M2_F05_")
     }
-    gaps = {n["id"] for n in ir["nodes"] if n["support"] == "unsupported"}
-    blocked = propagate(parents, {"unsupported": gaps})
+    # F09-B resolved addressing arithmetic only. Extra residency is still unverified.
+    gaps = {
+        n["id"]
+        for n in ir["nodes"]
+        if n["support"] == "unsupported"
+        or n["operator"] in ("active_slot_mapping", "paged_kv_read")
+    }
+    blocked = propagate(parents, {"unresolved": gaps})
     metrics = {
         r["node_id"]: r["metric"]
         for r in data["analysis"]["metrics"]
