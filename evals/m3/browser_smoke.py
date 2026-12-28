@@ -118,7 +118,13 @@ def descend_to(page, nodes, key):
             )
         if not target.count():
             raise AssertionError(f"node {node_id} not visible after paging")
-        target.first.dblclick()
+        # Firefox may leave an SVG group outside the clipped canvas. Scroll the
+        # painted rectangle into view and use a real pointer at its visible center.
+        card = target.first.locator("rect.node-card")
+        card.evaluate("node => node.scrollIntoView({block: 'center', inline: 'center'})")
+        box = card.bounding_box()
+        assert box, f"missing card bounds for {node_id}"
+        page.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
         page.wait_for_function(
             "key => document.getElementById('scope').textContent.endsWith(' · ' + key)",
             arg=node_id,

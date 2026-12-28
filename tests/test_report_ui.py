@@ -139,6 +139,8 @@ def test_detail_panel_has_no_descend_button_or_duplicate_metric_grid():
 
 def test_node_cards_show_only_label():
     assert '" · " + nav.support' not in SCRIPT
+    assert "悬停提示指标" in HTML_BODY
+    assert "双击进入子级" in HTML_BODY
     assert "cardMetricFull(value)" in SCRIPT
     assert "compact(metric, 26)" not in SCRIPT
     assert "compact(nav.label, 30)" in SCRIPT

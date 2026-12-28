@@ -298,7 +298,7 @@ HTML_BODY = """
 <option value="unsupported">尚不支持</option><option value="unknown">含未知指标</option>
 <option value="incomplete">含不完整小计</option></select></label><button
   id="reset-filter">恢复全部</button>
-<label>卡片指标 <select id="metric-select"><option value="flops">FLOPs</option>
+<label>悬停提示指标 <select id="metric-select"><option value="flops">FLOPs</option>
 <option value="resident_capacity">驻留容量</option><option value="logical_read">逻辑读取</option>
 <option value="logical_write">逻辑写入</option><option value="allocated_budget">分配预算</option>
 </select></label>
@@ -312,7 +312,8 @@ HTML_BODY = """
   aria-label="当前子图"></svg></div>
 <p id="filter-notice" class="muted"></p>
 <p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
-入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。拖动空白处平移，Ctrl+滚轮缩放。</p>
+入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。
+单击查看详情，双击进入子级，也可用目录树。拖动空白处平移，Ctrl+滚轮缩放。</p>
 <p id="edge-notice" class="muted"></p>
 <details id="edge-list"><summary>完整依赖列表（包含未绘制边）</summary><div
   id="edges"></div></details>
