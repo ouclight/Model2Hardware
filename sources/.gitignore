@@ -385,3 +385,28 @@
 # F07-E fixed MLA fused Q/KV RMSNorm dispatch and implementation
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/common/ops/__init__.py
 !/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/models/common/ops/fused_qk_rmsnorm.py
+
+# F08-B MoE Marlin native compute
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/CMakeLists.txt
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/kernel.h
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/marlin_template.h
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/moe/marlin_moe_wna16/ops.cu
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/dequant.h
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/generate_kernels.py
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_dtypes.cuh
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/quantization/marlin/marlin_mma.h
+
+# F09-C PyTorch add, view and slice evidence. Reuse pinned LICENSE.
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/BinaryOps.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/TensorIterator.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/TensorShape.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/native_functions.yaml
+
+# F09-D PyTorch CUDA mm and BLAS interfaces. Reuse pinned LICENSE.
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/cuda/Blas.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/cuda/CUDABlas.cpp
+!/runtimes/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/cuda/detail/CublasLtUtils.h
+
+# F09-E ordinary SiTU binding and CUDA kernel, same vLLM LICENSE.
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/activation_kernels.cu
+!/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/torch_bindings.cpp

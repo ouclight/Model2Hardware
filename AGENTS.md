@@ -1,5 +1,67 @@
 # AGENTS.md
 
+- 2026-12-28 F09-Q 技术核验通过，验收记录见 `docs/M2_F09_FINAL_REVIEW.md`，回执 `outputs/m2f09/final/acceptance.json`（3592277b）。v20 融合图 b07b61ea、N/O/P 三份文档和 Q 关闭范围 b60ba02d 尚待用户确认。M2 仍开放，不更新历史回执。任何范围签核均不得自动消除 partial、not_verified 或未知总量。
+
+- 2026-12-28 F09-P 资源总表见 `docs/M2_F09_RESOURCE_REVIEW.md`，结果在 `outputs/m2f09/resources/verified/`。16 组计费与存储归属技术对账通过。寻址算术已知，额外驻留仍未知。必要权重读已在逻辑读内，有效状态已在请求块内。F09-P 文档 1e734645 待审，v20 图审和 N/O 审阅仍独立保留。F09-Q 进度见上条，M2 未关闭。
+
+- 2026-12-28 F09-O 独立核验见 `docs/M2_F09_PRECISION_REVIEW.md`，结果在 `outputs/m2f09/precision/verified/`。v20 的 1738 个收缩输出分 32 族。切勿把 BF16 操作数、FP32 库请求或外层变量直接填入计算或累加字段。F09-O 审阅文档 9eeb9370 待确认，N 与 v20 图审仍独立保留。F09-P 进度见上条，M2 保持开放。
+
+- 2026-12-28 已采纳 M2 规格中的 F09-N～Q 收尾清单。F09-N 独立核验见 `docs/M2_F09_LIFETIME_REVIEW.md`，结果在 `outputs/m2f09/lifetime/verified/`。120 条时序只描述已列对象的条件峰值，勿加到常驻量或推断实际设备峰值。F09-N 文档 35460679 与 v20 融合基准 b07b61ea 分别待审。F09-O 进度见上条，M2 保持开放。
+
+- 2026-12-25 F09-M 独立核验见 `docs/M2_F09_FUSION_REVIEW.md`，结果在 `outputs/m2f09/fusion/verified/`。187 次 AttnRes、185 次 SiTU 的激活读写归各自 cast_back。保留 558 笔权重读取，勿将内部输出视为零开销。2026-12-28 用户整组采纳 F09-M-D01～D05，显式 v20 已接入 372 个出口和融合内部说明。仅 v20 融合基准 b07b61ea 待人工图审，入口见第 5 节。M2 开放。
+
+- 2026-12-25 F09-L 独立核验见 `docs/M2_F09_EXPERT_DOWN_REVIEW.md`，结果在 `outputs/m2f09/expert-down/verified/`。加权前 Down 仍无独立存储证据，weighted 的 114688 B 已归 down_proj 写入，combine 按 FP32 累加并写回 BF16。用户整组采纳 F09-L-D01～D05。显式 v19 已接入，保留原存储 ID 和计费。2026-12-28 用户确认融合基准报告 80f33e30 人工图审通过，入口见第 5 节。M2 保持开放。
+
+- 2026-12-25 用户确认过往待审内容均通过。M3-C A12（887352aa）与 F09-B～J 的 9 份融合基准（v9～v17）均已按各自规格中的报告摘要签核。旧条目的待审描述为历史记录。新报告仍需独立审阅，M2 仍开放。
+
+- 2026-12-25 F09-K 独立核验见 `docs/M2_F09_KDA_RECURRENCE_REVIEW.md`，产物在 outputs/m2f09/kda-recurrence/verified/。69 层 prediction 和 readout 是 packed Decode 内部归约，FP32 逻辑计算，未独立写出。保持存储与累加精度未知。不要重复收取 cast_back 复制和同级 recurrent_write。F09-K-D01～D05 已在显式 v18 接入。用户已确认融合基准报告 0818f0fc 人工图审通过，入口见第 5 节。未改 v17、预览或历史图审，M2 开放。
+
+- 2026-12-25 F09-J 独立核验见 `docs/M2_F09_MLA_ATTENTION_REVIEW.md`，产物在 outputs/m2f09/mla-attention/verified/。24 个 QK 的分块结果没有完整矩阵独立写出，不能推断零片上开销。24 个 PV 条件 BF16 输出每层 98304 B，另有 LSE 192 B，分片工作区单列。用户整组采纳 F09-J-D01～D05，显式 v17 已接入，公式 m2-resource-29-mla-attention。仅第 5 节融合基准（956edb16）已通过人工审阅。未改 v16、预览或历史图审，M2 开放。
+
+- 2026-12-25 F09-I 独立核验见 `docs/M2_F09_MLA_BMM_REVIEW.md`，产物在 outputs/m2f09/mla-bmm/verified/。48 个 MLA BMM 输出与 24 个 flatten 视图有条件 BF16 存储证据。v_expand 直接写入预分配目标，不读取 192 B LSE。F03 原有读写不叠加。用户整组采纳 F09-I-D01～D05，显式 v16 已接入，公式 m2-resource-28-mla-bmm。仅第 5 节融合基准（d81b0425）已通过人工审阅。未改 v15、历史图审或预览，M2 保持开放。
+
+- 2026-12-25 用户整组采纳 F09-H-D01～D05。显式 v15 已接入 24 层 MLA 线性投影与下游视图，见 `docs/M2_F09_MLA_LINEAR_REVIEW.md` 第 5 节。Q/KV 共享 4224 B，门单独输出，q_nope 和 q_shared 按头交错。存储类型未知剩 326 个。本批仅 `outputs/m2f09/mla-linear/acceptance/fused/baseline/report.html`（d0818c47）已通过人工审阅，旧图审独立保留，未更新 previews，M2 仍开放。
+
+- 2026-12-25 用户整组采纳 F09-G-D01～D05。显式 v14 已接入 92 层专家 Gate/Up 的 184 个交错 BF16 视图，见 `docs/M2_F09_EXPERT_WORKSPACE_REVIEW.md` 第 6 节。带权 Down 复用 workspace2 前缀，加权前 Down 存储仍未知。304 KiB 仅为单次工作区请求，总峰值未知。存储类型未知剩 446 个。仅 `outputs/m2f09/expert-workspace/acceptance/fused/baseline/report.html`（c43446f9）已通过人工审阅，不继承旧审阅，不改 previews，M2 保持开放。
+
+- 2026-12-25 F09-F 独立审计见 `docs/M2_F09_REMAINING_REVIEW.md`。v12 剩余 906 个收缩输出分 18 类，276 个 KDA 投影和 184 个选中专家 Gate/Up 有条件 BF16 证据。正式结果在 outputs/m2f09/remaining/final/。用户整组采纳 F09-F-D01～D05，显式 v13 已接入 KDA 投影，见第 6 节。正式结果在 outputs/m2f09/v13/，验收汇总在 outputs/m2f09/remaining/acceptance/acceptance.json。仅本批融合基准 6ffc3ba8 已通过人工审阅。专家行跨步与工作区复用另审。旧报告与预览不变，不关闭 M2。
+
+- 2026-12-25 F09-E 独立核验见 `docs/M2_F09_FFN_REVIEW.md`，结果在 `outputs/m2f09/ffn/verified/`。剩余 279 个 FFN 投影输出对应 93 份 Gate/Up 共用缓冲和 93 份独立结果，切片与整行不可重复收费。用户整组采纳 F09-E-D01～D05，显式 v12 已接入，见第 6 节。正式产物在 outputs/m2f09/v12/，验收汇总在 outputs/m2f09/ffn/acceptance/acceptance.json。仅本批融合基准 ba824de5 已通过人工审阅，旧图审状态和 previews 不变。M2 保持开放。
+
+- 2026-12-25 F09-D 已独立审计 v10 的 1738 个收缩输出及 184 个 MoE 合并前投影，见 `docs/M2_F09_CONTRACTIONS_REVIEW.md`。结果在 `outputs/m2f09/contractions/verified/`。普通 eager 二维线性输出条件 BF16，库请求 FP32 不证明内部计算和归约精度。用户随后采纳 F09-D-D01～D05，显式 v11 已接入，见第 6 节。结果在 `outputs/m2f09/v11/`，汇总在 `outputs/m2f09/contractions/acceptance/acceptance.json`。仅本批 fused/baseline/report.html（44306a27）已通过人工审阅。旧版和预览不变，不继承图审，不关闭 M2。
+
+- 2026-12-25 F09-C 已独立核对 16 组 v9 的 92 个 MoE 合并出口，见 `docs/M2_F09_MERGE_REVIEW.md`。限定普通 eager 单分片路径，合并后 BF16 [1, 7168] 有效载荷 14336 B，视图共享，既有读写不再叠加。正式结果 `outputs/m2f09/merge/verified/`。随后用户采纳 F09-C-D01～D05。显式 v10 接入见第 6 节，公式 m2-resource-22-merge-storage，两案结果在 `outputs/m2f09/v10/`，汇总见 `outputs/m2f09/merge/acceptance/acceptance.json`。仅新 fused/baseline/report.html（6e7bc47f）已通过人工审阅，不继承旧版签核，不刷新 previews。v9 存储字段仍未知，融合报告已通过人工审阅，M2 未关闭。
+
+- 2026-12-25 用户采纳 F09-B-D01～D05，显式 v9 见 `docs/M2_F09_ADDRESSING_REVIEW.md` 第 6 节。结果在 `outputs/m2f09/v9/`，独立汇总在 `outputs/m2f09/acceptance/acceptance.json`。仅 fused/baseline/report.html（4fdd5d1a）已通过人工审阅。v9 算子未支持数为 0，精度、额外驻留、访问及峰值仍未闭合。保留 partial/not_verified，M2 未关闭，v8 及预览不变。
+
+- 2026-12-25 F09-B 独立审计见 `docs/M2_F09_ADDRESSING_REVIEW.md`，结果在 `outputs/m2f09/addressing/verified/`。16 组 v8 已对账。该次审计先提出第 4 节 F09-B-D01～D05，后续 v9 接入见上条。生产端四组槽位与消费端 KDA 第 0 列分开，MLA 每行一次逻辑地址，勿重收 length、插入或六组重复访问。v8 的 25 个占位保持 unsupported，M2 未关闭。
+
+- 2026-12-24 F09-A 集成审阅记录见 `docs/M2_F09_INTEGRATION_REVIEW.md`。原始数据 `outputs/m2f09/integration/`。16 组 v8、9 组兼容、全部节点驻留去重和 F01～F08 留存证据已对账。25 个未支持叶、92 个 MoE 合并出口的存储字段及完整访问/临时峰值仍待处理。保持 partial、not_verified，不扩大 F08 签核范围。
+
+- 2026-12-24 用户确认 F08-I05 融合基准人工审阅通过，SHA-256 `1d4c82223aa9e183111383791d291334dc2a0f82ca427a7afc23a7ef8a004548`。以 `docs/M2_F08_INTEGRATION_SPEC.md` 第 11.4 节为准。F08 在显式 v8 范围内关闭，原回执保持不变。M2 仍开放，下一步 F09 集成核验。
+
+- 2026-12-24 F08-I05 离线数据与双浏览器技术核验通过，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 11 节。仅 `outputs/m2f08/integration/acceptance/fused/baseline/report.html` 待人工审阅，SHA-256 `1d4c82223aa9e183111383791d291334dc2a0f82ca427a7afc23a7ef8a004548`。F07 签核不继承，未更新 previews。F08/M2 未关闭，F09 仍需对照 25 个未支持叶及精度、访存和峰值缺口。
+
+- 2026-12-24 F08-I04 显式 v8 两案使用 `m2-resource-20-decode-counts`。92 个 Top-K 各计 5584 次条件顺序比较，仅列 special_operations。整图 16195 个算子剩余 25 个未支持叶，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 10 节。正式产物 `outputs/m2f08/integration/decode_counts/verified/`。I05 复用本批公式和原始数据，另建离线验收目录，不更新 previews。F07 签核不继承，F08/M2 未关闭。
+
+- 2026-12-24 F08-I03 已在显式 v8 两案将 48 个 MLA 格式叶接为同型透传，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 9 节。公式 `m2-resource-19-mla-format`，产物 `outputs/m2f08/integration/mla_format/verified/`。24 个 cache_read 与 1 个 metadata.addressing 保持 unsupported，消费端索引不重计。I04 从此基准接入 92 个 Top-K 条件比较和整图覆盖台账。I05 再审图，F08/M2 未关闭。
+
+- 2026-12-24 F08-I02 已在显式 v8 两案接入 276 个专家格式叶和投影条件精度，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 8 节。公式 `m2-resource-18-expert-format`，产物 `outputs/m2f08/integration/expert_format/verified/`。每步增加 48620371968 FLOPs 与同量解码请求，gather 和驻留字节不叠加。剩余 73 个未支持叶。I03 从本批基准处理 48 个 MLA 同型格式与寻址说明，保留原始校验顺序。Top-K 比较留 I04，I05 再审图，F08/M2 未关闭。
+
+- 2026-12-24 用户已整组采纳 F08-D01～D05，I01 配置与兼容层已实施，见 `docs/M2_F08_INTEGRATION_SPEC.md` 第 7 节。显式 v8 两案仍用第 17 版公式，正式产物在 `outputs/m2f08/integration/configuration/verified/`。16 组数据与 9 组旧版兼容通过。下一步 I02 单独接入 276 个专家格式叶及投影条件精度，保留 I01 基准。Top-K 计数留 I04，I05 再图审，F08/M2 仍开放。
+
+- 2026-12-24 F08-F 已完成产品接入规格草案，见 `docs/M2_F08_INTEGRATION_SPEC.md`。F08-D01～D05 待评审，v8 和 I01 尚未实施。拟接入 324 个格式叶，24 个 cache_read 与 1 个 addressing 仍需保留。组缩放 FLOPs、解码请求与 Top-K 条件比较均为待审口径。v7 和 F08-A～E 原样保留，不关闭 F08/M2。
+
+- 2026-12-24 F08-E 已核对 50 个小图计数样例、45 组规则和两案共八个场景，详见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 8 节，正式结果在 `outputs/m2f08/counts/verified/`。896 选 16 的固定 CUDA 条件下，每层 5584 次二元顺序比较等价操作，含填充，不含相等与控制判断。产品 92 个 Top-K 比较仍未知，349 个未支持叶只验证了未知传播。下一步 F08-F 先评审接入和缺口，F08/M2 仍开放。
+
+- 2026-12-24 F08-D 已核对显式 v7 每案 93 条控制边、14 条生产和 210 条消费记录，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 7 节。产物在 `outputs/m2f08/addressing/verified/`。基准元数据已知读写合计 1036 / 60 B，含 F08-C 页号和长度。勿重复计费。持久更新、暂存、填充和描述符单列，实际传输未知。产品 349 个未支持叶不变，下一步 F08-E 独立公式样例，F08/M2 开放。
+
+- 2026-12-24 F08-C 已完成 v7 两案四场景 MLA 格式与缓存读取独立审计，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 6 节。产物在 `outputs/m2f08/mla/verified/`。普通 NoPE BF16 条件下 48 个格式叶无额外浮点转换，24 个 cache_read 已计有效 KV、页号及长度，读仍 incomplete。实际 scale 读取及地址计算未知。未修改产品，下一步 F08-D 复核 metadata.addressing，F08/M2 保持开放。
+
+- 2026-12-24 F08-B 已完成显式 v7 两案四场景专家格式独立审计，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md` 第 5 节。产物在 `outputs/m2f08/experts/verified/`。276 对逻辑投影在所列 Marlin 条件下使用 BF16 操作数、FP32 MMA 累加、BF16 输出。选中权重和 scale 已在 gather 计入，勿叠加解码标量等价数或加载期重排。新增收据 `evals/m2/expert_compute_sources.json`，白名单 353 项。产品未更新，下一步 F08-C 核对 MLA 格式和 cache_read，F08/M2 仍开放。
+
+- 2026-12-24 F08-A 已完成 v7 两案四场景独立审计，见 `docs/M2_F08_OPERATOR_COVERAGE_SPEC.md`。正式产物在 `outputs/m2f08/inventory/verified/`。349 个未支持叶之外另有 92 个 Top-K 比较次数未知。测试索引仅登记计数样例。下一步建议 F08-B 核验 276 对专家格式与投影节点。保持未知值、旧产物和产品契约不变，F08/M2 未关闭。
+
 - 2026-12-24 用户确认 F07-I05 融合基准 116008df 人工审阅通过，完整摘要见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 11.4 节。此前待审记录已由本条更新。仅在显式 v7 范围内关闭 F07，其余五份仅自动核验。Q05 与 M2 仍开放。后续按 F08 核对全算子计数和覆盖。
 
 - 2026-12-24 F07-I05 两案离线技术核验完成，详见 `docs/M2_F07_INTEGRATION_SPEC.md` 第 11 节。仅 `outputs/m2f07/integration/acceptance/fused/baseline/report.html`（SHA-256 前缀 116008df）待人工审阅。不得继承 F06 审阅或扩大到其他五份报告。不自动更新 previews，F07、Q05、M2 仍开放。
@@ -154,7 +216,7 @@ Python 编写的大语言模型推理—硬件映射与分析工具，分析对�
 - C12 首批专家接口独立审计，入口 `scripts/audit_kimi3_experts.py`，正式产物 `outputs/m2c12/verified/`（早期 final 保留不覆盖），见 M2 SPEC。92 个 latent norm 头部核验；modular-finalized 以原始输入 dtype 分配并返回最终缓冲区，因此 BF16 输入前提下可条件化证明该出口存储 BF16。monolithic/deferred 不共享此证明，案例 selected=false，不自动选择后端或证明输入前提成立。RMSNorm forward 委托 ir.ops，下一步查其实现分派及实际 down/up GEMM 边界；92 个 MoE 输出仍未知，AttnRes dtype 条件闭合仍为 95/187。新增 3 份固定 Apache-2.0 源码、4 项收据 `evals/m2/expert_sources.json`（复用 LICENSE），白名单 258 项；`scripts/expert_sources.py` 离线核验/显式 fetch。产品、UI、旧报告与 previews 不改，不关闭 M2。
 - 交付形态：本地 Web 应用，并可导出可离线浏览的交互 HTML。
 - 2026-12-04 用户将本次 M3 B 范围限定为离线 HTML，本地服务顺延，不创建 `serve_m3.py`。本批导航/检索/历史、分类详情、Tensor/storage、缩放/平移/抽屉与下载实现及技术回归完成，见 `docs/M3B_INTERACTION_SPEC.md`。最终报告在 `outputs/m3b/kimi3_decode_m3b/`，内部分别为 `m3-view-2-experimental` / `m3-export-2-experimental`；导出脚本旧回执 scope 保持兼容，不用于判断模板版本。M3 C、HTTP 模式和人工图审未完成，不修改产品契约或将 C4 值混入 C3。旧报告/中间调试文件不覆盖。
-- 2026-12-04 M3 C 离线自动化技术核验完成，结果与人工签核入口见 `docs/M3C_ACCEPTANCE.md` / `docs/M3C_REVIEW_GUIDE.md`。新增开发审计 `evals/m3/audit_delivery.py`，产物在 `outputs/m3c/`；全字段、重复导出、双浏览器大小图与边界用例通过，工程检查 467 项通过。HTML 与当前 `previews/kimi3-decode.html` 字节相同，不改模板、产品契约或数值。A12 人工图审仍待 Reviewer，HTTP 顺延；不据此关闭 M0/M2/M4/M5。浏览器脚本增强了边界夹具断言，复跑请重新生成隔离夹具，不套用旧夹具。
+- 2026-12-04 M3 C 离线自动化技术核验完成，结果与人工签核入口见 `docs/M3C_ACCEPTANCE.md` / `docs/M3C_REVIEW_GUIDE.md`。新增开发审计 `evals/m3/audit_delivery.py`，产物在 `outputs/m3c/`；全字段、重复导出、双浏览器大小图与边界用例通过，工程检查 467 项通过。HTML 与当前 `previews/kimi3-decode.html` 字节相同，不改模板、产品契约或数值。A12 人工图审于 2026-12-25 经用户确认通过，HTTP 顺延；不据此关闭 M0/M2/M4/M5。浏览器脚本增强了边界夹具断言，复跑请重新生成隔离夹具，不套用旧夹具。
 - MVP 首个对外场景：KIMI 3 的 Decode 分析；Prefill 后续按需实现，不作为首版验收条件。对外支持声明须注明模型快照及 Decode 阶段。
 - 首个目标参照模型：KIMI 3；`KIMI-3.1-运算图.html` 用作展示、交互与差异核对参考。用户已确认该文件参照的模型权重为 KIMI 3，文件名及正文中的 K3.1 标注不得用来改写目标模型身份。实际采用的官方仓库、revision 和不可变 commit SHA 仍须通过快照核验，不得直接将示例中的 K3.1 仓库标注作为 KIMI 3 已核验来源。
 - 参考图来源：用户说明 `KIMI-3.1-运算图.html` 是借助大模型参照 `运算图的画法.html` 生成的，可能混入 DeepSeek 的执行路径。它不是独立的模型结构证据；必须从 KIMI 固定快照的官方配置、权重元数据及对应实现建立路径，再与图核对。不得仅因图中出现某节点就纳入 KIMI，也不得仅因模块与 DeepSeek 同名就将其删除。

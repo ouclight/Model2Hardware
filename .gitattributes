@@ -9,3 +9,4 @@ previews/SHA256SUMS text eol=lf
 # These two immutable upstream originals contain whitespace; do not rewrite their hashes.
 sources/models/moonshotai/Kimi-K3/c7945ea0e737dcaddd22c68ddb7639b1407c081c/LICENSE -whitespace
 sources/models/moonshotai/Kimi-K3/c7945ea0e737dcaddd22c68ddb7639b1407c081c/configuration_kimi_k3.py -whitespace
+sources/runtimes/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/CMakeLists.txt -whitespace

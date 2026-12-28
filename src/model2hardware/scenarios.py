@@ -10,14 +10,19 @@ from model2hardware.activation_conditions import (
 )
 from model2hardware.contracts import Evidence, KnownText, Scenario
 from model2hardware.conv_conditions import CASES, CASES_SHA256, case_definitions
+from model2hardware.counts_conditions import COUNTS_MANIFEST_SHA256, verify_counts_conditions
 from model2hardware.hybrid_conditions import HYBRID_MANIFEST_SHA256, verify_hybrid_conditions
 from model2hardware.mla_conditions import MLA_CASES, MLA_CASES_SHA256, verify_mla_conditions
 from model2hardware.runtime_profile import (
     ACTIVATION_SCOPE,
     ACTIVATION_SPEC,
+    ADDRESS_SPEC,
     CONV_PLAN,
     CONV_SCOPE,
     CONV_SPEC,
+    COUNTS_PROFILES,
+    COUNTS_SCOPE,
+    COUNTS_SPEC,
     HYBRID_PLAN,
     HYBRID_SCOPE,
     HYBRID_SPEC,
@@ -33,6 +38,19 @@ from model2hardware.runtime_profile import (
     WEIGHTS_PLAN,
     WEIGHTS_SCOPE,
     WEIGHTS_SPEC,
+    AddressProfile,
+    CountsProfile,
+    ExpertDownProfile,
+    ExpertWorkspaceProfile,
+    FFNProfile,
+    FusionProfile,
+    KDAProjectionProfile,
+    KDARecurrenceProfile,
+    MergeProfile,
+    MLAAttentionProfile,
+    MLABMMProfile,
+    MLALinearProfile,
+    ProjectionProfile,
     RuntimeBaseline,
     load_runtime_baseline,
 )
@@ -240,6 +258,84 @@ def _make_kimi3_decode_scenario(
                     ],
                 )
             )
+            if isinstance(activation, CountsProfile):
+                parent = activation
+                if isinstance(activation, AddressProfile):
+                    parent = COUNTS_PROFILES[f"kimi3.decode.unsharded.counts_{activation.mode}.v8"]
+                    path = Path(f"evals/m2/kimi3_runtime_counts_{activation.mode}.json")
+                    if load_runtime_baseline(path).activation != parent:
+                        raise ValueError("unexpected v8 parent")
+                scenario.formats_and_conditions["counts_manifest_sha256"] = KnownText(
+                    value=COUNTS_MANIFEST_SHA256, reason=None
+                )
+                scenario.evidence.append(
+                    Evidence(
+                        status="conditional",
+                        reference=COUNTS_SPEC,
+                        explanation=COUNTS_SCOPE
+                        if parent == activation
+                        else "沿用 F08 专家格式、Top-K 和 MLA 同型透传计数。",
+                        assumptions=verify_counts_conditions(sources_root, parent),
+                    )
+                )
+                if isinstance(activation, AddressProfile):
+                    scenario.evidence.append(
+                        Evidence(
+                            status="conditional",
+                            reference=ADDRESS_SPEC,
+                            explanation="有效槽位与分页 KV 逻辑寻址，完整访存及峰值未知。",
+                            assumptions=[
+                                f"{parent.profile_id} SHA-256={parent.digest}",
+                                "单真实行 CP=1，有效槽位，无滑窗、共享、拆块或投机。",
+                            ],
+                        )
+                    )
+
+                if isinstance(activation, MergeProfile):
+                    from model2hardware.merge_storage import merge_evidence
+
+                    scenario.evidence.append(merge_evidence(sources_root, activation))
+                if isinstance(activation, ProjectionProfile):
+                    from model2hardware.projection_storage import projection_evidence
+
+                    scenario.evidence.append(projection_evidence(sources_root, activation))
+                if isinstance(activation, FFNProfile):
+                    from model2hardware.ffn_storage import ffn_evidence
+
+                    scenario.evidence.append(ffn_evidence(sources_root, activation))
+                if isinstance(activation, KDAProjectionProfile):
+                    from model2hardware.kda_projection_storage import kda_projection_evidence
+
+                    scenario.evidence.append(kda_projection_evidence(activation))
+                if isinstance(activation, ExpertWorkspaceProfile):
+                    from model2hardware.expert_workspace import expert_workspace_evidence
+
+                    scenario.evidence.append(expert_workspace_evidence(sources_root, activation))
+                if isinstance(activation, MLALinearProfile):
+                    from model2hardware.mla_linear_storage import mla_linear_evidence
+
+                    scenario.evidence.append(mla_linear_evidence(sources_root, activation))
+                if isinstance(activation, MLABMMProfile):
+                    from model2hardware.mla_bmm_storage import mla_bmm_evidence
+
+                    scenario.evidence.append(mla_bmm_evidence(sources_root, activation))
+                if isinstance(activation, MLAAttentionProfile):
+                    from model2hardware.mla_attention_storage import mla_attention_evidence
+
+                    scenario.evidence.append(mla_attention_evidence(sources_root, activation))
+                if isinstance(activation, KDARecurrenceProfile):
+                    from model2hardware.kda_recurrence_storage import kda_recurrence_evidence
+
+                    scenario.evidence.append(kda_recurrence_evidence(sources_root, activation))
+                if isinstance(activation, ExpertDownProfile):
+                    from model2hardware.expert_down_storage import expert_down_evidence
+
+                    scenario.evidence.append(expert_down_evidence(sources_root, activation))
+                if isinstance(activation, FusionProfile):
+                    from model2hardware.fusion_storage import fusion_evidence
+
+                    scenario.evidence.append(fusion_evidence(sources_root, activation))
+
     return scenario
 
 

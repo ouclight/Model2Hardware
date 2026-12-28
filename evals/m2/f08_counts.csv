@@ -1,0 +1,51 @@
+id|operator|rule|inputs|output|axes|macs|flops|special
+linear|matmul|CONTRACT|2x1x3 3x4|2x1x4|abk,kn->abn|24|48|0
+absorb|batched_matmul|CONTRACT|1x1x2x3 2x3x4|1x1x2x4|bthk,hkn->bthn|24|48|0
+score|batched_matmul|CONTRACT|1x1x2x3 1x5x3|1x1x2x5|bthd,bsd->bths|30|60|0
+value|batched_matmul|CONTRACT|1x1x2x5 1x5x3|1x1x2x3|bths,bsr->bthr|30|60|0
+expert|expert_batched_matmul|CONTRACT|1x1x3x4 3x4x2|1x1x3x2|btek,ekn->bten|24|48|0
+state|state_matvec|CONTRACT|1x2x3x4 1x1x2x4|1x1x2x3|bhvk,bthk->bthv|24|48|0
+sum|reduce_sum|REDUCE|2x3|2x1|-1|0|4|0
+combine|reduce_sum|REDUCE|1x1x3x4|1x1x4|-2|0|8|0
+mean|reduce_mean|REDUCE|2x3|2x1|-1|0|6|0
+max|reduce_max|COMPARE|2x3|2x1|-1|0|0|4
+first|reduce_max|COMPARE|2x1|2x1|-1|0|0|0
+greedy|argmax|COMPARE|1x1x5|1x1|-1|0|0|4
+topk|topk_indices|COMPARE|1x1x5|1x1x2||0|0|?
+add|add|ELEMENT|2x3 3|2x3||0|6|0
+epsilon|add_scalar|ELEMENT|2x1|2x1||0|2|0
+length|add_scalar|INTEGER|1|1||0|0|1
+residual|elementwise_add|ELEMENT|2x3 2x3|2x3||0|6|0
+shift|subtract|ELEMENT|2x3 2x1|2x3||0|6|0
+product|multiply|ELEMENT|2x1 1x3|2x3||0|6|0
+square|multiply|ELEMENT|2x3|2x3||0|6|0
+divide|divide|ELEMENT|2x3 2x1|2x3||0|6|0
+scale|scale|ELEMENT|2x3|2x3||0|6|0
+outer|outer_product|ELEMENT|1x1x2x3 1x1x2x4|1x2x3x4||0|24|0
+exp|exp|SPECIAL|2x3|2x3||0|0|6
+tanh|tanh|SPECIAL|2x3|2x3||0|0|6
+sigmoid|sigmoid|SPECIAL|2x3|2x3||0|0|6
+rsqrt|rsqrt|SPECIAL|2x1|2x1||0|0|2
+cast|cast|SPECIAL|2x3|2x3||0|0|6
+identity|identity|MOVE|2x3|2x3||0|0|0
+reshape|reshape|MOVE|2x3|1x6||0|0|0
+weight|weight_view|MOVE|2x6|2x3||0|0|0
+mask|valid_prefix_mask|MOVE|2x3|2x3||0|0|0
+slice|slice|MOVE|2x3|2x1||0|0|0
+stack|stack|MOVE|3 3|2x3||0|0|0
+concat|concat|MOVE|2x3 2x1|2x4||0|0|0
+embedding|embedding_lookup|MOVE|1x1 5x3|1x1x3||0|0|0
+dispatch|dispatch|MOVE|1x1x3 1x1x2|1x1x2x3||0|0|0
+gather|gather|MOVE|1x1x5 1x1x2|1x1x2||0|0|0
+bank|gather_weights|MOVE|5x3x4 1x1x2|2x3x4||0|0|0
+append|cache_append|MOVE|1x0x3 1x1x3 1|1x1x3||0|0|0
+state_write|state_write|MOVE|2x3|2x3||0|0|0
+block_write|block_write|MOVE|2x3|2x3||0|0|0
+constant|scenario_constant|MOVE||1||0|0|0
+address|unexpanded.cache_addressing|UNKNOWN|1 1|1||?|?|?
+query|unexpanded.query_format|UNKNOWN|1x1x2x3|1x1x2x3||?|?|?
+cache|unexpanded.cache_format|UNKNOWN|1x1x3|1x1x3||?|?|?
+read|unexpanded.cache_read|UNKNOWN|1x2x3|1x2x3||?|?|?
+gate|unexpanded.gate_format|UNKNOWN|2x3x4|2x3x4||?|?|?
+up|unexpanded.up_format|UNKNOWN|2x3x4|2x3x4||?|?|?
+down|unexpanded.down_format|UNKNOWN|2x4x3|2x4x3||?|?|?

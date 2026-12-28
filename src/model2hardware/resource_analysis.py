@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from model2hardware.access_regions import VerifiedAccessRegion, compile_regions
 from model2hardware.activation_boundaries import apply_event, plan_boundaries
+from model2hardware.address_counts import resolve_addresses
 from model2hardware.addressing_consumer import apply_consumers
 from model2hardware.addressing_producer import compile_producer
 from model2hardware.attention_boundaries import (
@@ -22,14 +23,17 @@ from model2hardware.contracts import (
     NodeMetric,
     WorkloadIR,
 )
+from model2hardware.expert_format import apply_formats
 from model2hardware.expert_weights import SCOPE as EXPERT_SCOPE
 from model2hardware.expert_weights import apply_expert_weights
 from model2hardware.gated_norm_access import GatedNormPlan, compile_gated_norm
 from model2hardware.hybrid_capacity import apply_hybrid_capacity
 from model2hardware.mla_cache import MLACachePlan, compile_mla_cache
+from model2hardware.mla_identity import apply_mla_identities
 from model2hardware.moe_boundaries import plan_moe
 from model2hardware.moe_boundaries import verify_prior as verify_moe_prior
 from model2hardware.resource_rules import Counts, OperatorSpec, operator_counts
+from model2hardware.runtime_profile import AddressProfile, CountsProfile
 from model2hardware.weight_reads import WeightRead, add_expert_reads, check_coverage, resolve
 
 FORMULA_VERSION = "m2-resource-1"
@@ -234,6 +238,7 @@ def resource_analysis(
     attention_events = {}
     retained = {}
     activation_events = {}
+    addresses: dict[str, Counts] = {}
     mode = None
     if base_weights is not None and base_weights.profile.activation is not None:
         mode = base_weights.profile.activation.mode
@@ -258,11 +263,40 @@ def resource_analysis(
         ):
             raise ValueError("overlapping attention owners")
 
+        if isinstance(base_weights.profile.activation, CountsProfile):
+            apply_formats(
+                base_weights.phase,
+                nodes,
+                tensors,
+                specs,
+                weight_reads,
+                attached,
+                set(plans)
+                | set(region_metrics)
+                | set(weight_reads)
+                | set(extras)
+                | set(activation_events)
+                | set(attention_events),
+            )
+
+            apply_mla_identities(
+                base_weights.phase,
+                mla_cache,
+                base_weights.config["mla_use_nope"],
+                nodes,
+                tensors,
+                specs,
+                region_metrics,
+            )
+
+            if isinstance(base_weights.profile.activation, AddressProfile):
+                addresses = resolve_addresses(base_weights.phase, mla_cache, nodes, tensors, specs)
+
     persistent = {
         key for key, item in storages.items() if item.category in {"weight", "persistent_state"}
     }
     used: dict[str, set[str]] = {}
-    has_unsupported: dict[str, bool] = {}
+    unresolved_capacity: dict[str, bool] = {}
     calculated: dict[str, dict[str, Metric]] = {}
 
     def visit(key: str) -> None:
@@ -278,12 +312,14 @@ def resource_analysis(
         # An unreferenced persistent bank cannot disappear from whole-model capacity.
         if node.parent_id is None:
             used[key].update(persistent)
-        has_unsupported[key] = node.support == "unsupported" or any(
-            has_unsupported[child] for child in children[key]
+        unresolved_capacity[key] = (
+            key in addresses
+            or node.support == "unsupported"
+            or any(unresolved_capacity[child] for child in children[key])
         )
         values: dict[str, Metric] = {}
         if node.kind == "operator":
-            counts = (
+            counts = addresses.get(key) or (
                 operator_counts(node, specs[key], tensors)
                 if key in specs
                 else Counts(None, None, None, "F-C-UNKNOWN", "未提供算子计数元数据。")
@@ -295,7 +331,7 @@ def resource_analysis(
                 values[name] = metric(value, unit, counts.rule, counts.note)
             if counts.special != 0:
                 values["special_operations"] = metric(
-                    counts.special, "count", counts.rule, counts.note
+                    counts.special, "count", counts.special_rule or counts.rule, counts.note
                 )
             plan = plans.get(key)
             for name, accesses in (
@@ -358,9 +394,16 @@ def resource_analysis(
                 "按叶节点类型查看次数；契约尚不支持父级运算类别分项。",
             )
         capacities = [storages[name].capacity for name in sorted(used[key])]
-        if has_unsupported[key]:
+        if unresolved_capacity[key]:
             capacities.append(
-                metric(None, "B", "F-C-RESIDENT-1", "未支持区域的额外驻留存储尚未核验。")
+                metric(
+                    None,
+                    "B",
+                    "F-C-RESIDENT-1",
+                    "寻址相关的额外驻留存储尚未核验。"
+                    if addresses
+                    else "未支持区域的额外驻留存储尚未核验。",
+                )
             )
         notes = sorted({scope_notes[sid] for sid in used[key] if sid in scope_notes})
         if not base_ids.isdisjoint(used[key]):

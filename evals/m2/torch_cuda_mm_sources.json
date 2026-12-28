@@ -1,0 +1,38 @@
+{
+  "collected_on": "2026-12-25",
+  "commit": "2b3ec34829036a65cd9d1398ea72a0167dc37470",
+  "files": [
+    {
+      "bytes": 3464,
+      "git_blob_sha1": "c23172f7aff0254e4f0f163fb2e6e355cbaec5f4",
+      "path": "LICENSE",
+      "sha256": "bd018feef8825e88181c84eb7e3aa4eafb8f08a20d9fd6ef948569610c4a3e43",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/LICENSE"
+    },
+    {
+      "bytes": 45184,
+      "git_blob_sha1": "a1d96b3e2ca2f816d109f64933e44603c8857742",
+      "path": "aten/src/ATen/native/cuda/Blas.cpp",
+      "sha256": "237271bb965e49ac3f12f950609181f8c2d95a9afd646b4da362505e3044203a",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/native/cuda/Blas.cpp"
+    },
+    {
+      "bytes": 97546,
+      "git_blob_sha1": "bd91a55fa9a027a6fab7784937cb88bb699ffc1f",
+      "path": "aten/src/ATen/cuda/CUDABlas.cpp",
+      "sha256": "1d81d9e5e68ba45636e8635cb8e7905f24044e1f4eb1449ed26be505be6bbcee",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/cuda/CUDABlas.cpp"
+    },
+    {
+      "bytes": 10994,
+      "git_blob_sha1": "66960e93b924b484a160ad7360f0e6c135f4dba6",
+      "path": "aten/src/ATen/cuda/detail/CublasLtUtils.h",
+      "sha256": "ebedfaef84f6e8a7442ee2df50709b328b442ff118a38fd798d64e9a73ba129e",
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/2b3ec34829036a65cd9d1398ea72a0167dc37470/aten/src/ATen/cuda/detail/CublasLtUtils.h"
+    }
+  ],
+  "license": "PyTorch repository LICENSE retained",
+  "purpose": "f09d_torch_cuda_mm_sources",
+  "tag_url": "https://api.github.com/repos/pytorch/pytorch/git/ref/tags/v2.14.0",
+  "version": "2.14.0"
+}

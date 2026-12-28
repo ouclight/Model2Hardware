@@ -1,0 +1,30 @@
+{
+  "collected_on": "2026-12-25",
+  "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "files": [
+    {
+      "bytes": 11357,
+      "git_blob_sha1": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "path": "LICENSE",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/LICENSE"
+    },
+    {
+      "bytes": 65301,
+      "git_blob_sha1": "0341236f77007647ee2b7e5d0d99a3d57610fc39",
+      "path": "csrc/activation_kernels.cu",
+      "sha256": "27ba079b069fab4fa633b0ed23aad7fee6428c2a31330013dc98a1e2a6ef1e08",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/activation_kernels.cu"
+    },
+    {
+      "bytes": 53941,
+      "git_blob_sha1": "ed5723eef03a946e3019a2569e314f60359dcc3d",
+      "path": "csrc/torch_bindings.cpp",
+      "sha256": "90b23ad137b8bb88f4dad1b78aeb0efe113ede616a38e5b4e0307befa4f07c85",
+      "url": "https://raw.githubusercontent.com/vllm-project/vllm/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/csrc/torch_bindings.cpp"
+    }
+  ],
+  "license": "Apache-2.0 from repository LICENSE; native files have no separate SPDX notice",
+  "purpose": "f09e_ffn_situ_sources",
+  "tree_sha256": "385d4d7a55e83fc13be277dcb8e9716d44814cb6a8313e4bf4c29d60aa9de9ad"
+}

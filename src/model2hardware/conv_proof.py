@@ -14,7 +14,12 @@ from model2hardware.prepare_finalize_analysis import local_branch, pairing
 
 
 def verify_producers(
-    ir: WorkloadIR, phase: str, config: dict[str, Any], checkpoint: Checkpoint
+    ir: WorkloadIR,
+    phase: str,
+    config: dict[str, Any],
+    checkpoint: Checkpoint,
+    *,
+    merge: bool = False,
 ) -> None:
     """Called only after exact profile and pinned source checks. No deployment inference."""
     kinds = [kind for kind, _ in _layer_kinds(config)]
@@ -128,6 +133,10 @@ def verify_producers(
             ),
         }
         row = producer_row(mlp, expert, premises)
+        if merge:
+            from model2hardware.merge_storage import verify_stages
+
+            verify_stages(row["stages"])
         expected = phase + (f".layer.{i + 1:03d}.pre_attention" if i < 92 else ".final_attnres")
         if (
             row["node_id"] not in nodes

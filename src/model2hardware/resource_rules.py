@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from itertools import zip_longest
 
 from model2hardware.contracts import GraphNode, Tensor
+from model2hardware.selection_counts import selection_counts
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,8 @@ class OperatorSpec:
     reduction_axes: tuple[int, ...] | None = None
     integer: bool = False
     parameter_independent: bool = False
+    mxfp4_group_size: int | None = None
+    fused_topk: bool = False
 
 
 @dataclass(frozen=True)
@@ -26,6 +29,7 @@ class Counts:
     special: int | None
     rule: str
     note: str
+    special_rule: str | None = None
 
 
 def elements(shape: list[int]) -> int:
@@ -138,6 +142,22 @@ def operator_counts(node: GraphNode, spec: OperatorSpec, tensors: dict[str, Tens
     for shape in inputs:
         elements(shape)
     kind = node.operator
+    if kind == "mxfp4_group_decode":
+        if (
+            spec.mxfp4_group_size != 32
+            or inputs != [output]
+            or len(output) != 3
+            or not size
+            or output[1] % 32
+        ):
+            raise ValueError("expected complete MXFP4 groups of 32 along K")
+        return Counts(
+            0,
+            size,
+            size,
+            "F-C-MXFP4-1",
+            "每个选中权重计一次组缩放乘法及一次逻辑解码请求。指数修正、加载重排与重复解码不另计。",
+        )
     if kind in {"matmul", "batched_matmul", "expert_batched_matmul", "state_matvec"}:
         if spec.contraction is None:
             return Counts(None, None, None, "F-C-UNKNOWN", "未注册明确的收缩维度。")
@@ -183,6 +203,24 @@ def operator_counts(node: GraphNode, spec: OperatorSpec, tensors: dict[str, Tens
     if kind == "topk_indices":
         if len(inputs) != 1 or inputs[0][:-1] != output[:-1] or output[-1] > inputs[0][-1]:
             raise ValueError("invalid top-k shape")
+        if spec.fused_topk:
+            if (
+                inputs != [[1, 1, 896]]
+                or output != [1, 1, 16]
+                or tensors[spec.output].storage_dtype.value != "INT32"
+            ):
+                raise ValueError("invalid fused single-row Top-K")
+            parts = selection_counts(inputs[0][-1], output[-1])
+            return Counts(
+                0,
+                0,
+                parts["conditional_order_comparisons"],
+                "F-C-COMPARE-1",
+                "CUDA 融合单组 896 选 16，FP32 校正分数与索引组合键，有限同分取较小索引。"
+                "4 个工作 warp、1 个归并 warp，含 128 个填充位置。"
+                "二元顺序比较等价数 3072 + 32 + 80 × 31，不计相等及控制判断，不代表硬件指令数。",
+                special_rule="F-C-COMPARE-2",
+            )
         return Counts(0, 0, None, "F-C-COMPARE-1", "top-k 比较算法未核验，不套排序复杂度。")
     if kind in {
         "reshape",

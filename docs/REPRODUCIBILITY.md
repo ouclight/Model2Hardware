@@ -353,3 +353,57 @@ I03 历史版显式 v6 包含寻址生产端小计。按 [接入规格第 9 节]
 ### F07-I05 离线报告
 
 按 [接入规格第 11 节](M2_F07_INTEGRATION_SPEC.md) 对两案分别导出、验证离线浏览和下载。汇总脚本 `evals/m2/audit_f07_delivery.py` 核对两个历史起点、六份报告、重复基准与浏览器回执。人工审阅只绑定融合基准的完整摘要。
+
+### F08-A/B 算子清单与专家格式
+
+使用 F07-I04 两案原始 Artifact，按 [F08 规格第 4、5 节](M2_F08_OPERATOR_COVERAGE_SPEC.md) 重建。B 复用 F05 专家布局和 F07 激活来源，另用 `.venv/bin/python -m model2hardware.linear_path_sources --expert-compute` 核验固定的 8 份原生实现及 LICENSE。仅在缺失时追加 `--fetch` 恢复。无需编译或运行 vLLM。
+
+### F08-C MLA 格式与缓存读取
+
+复用 F03、F06、F07 的固定来源，无需新增下载。按 [F08 第 6 节](M2_F08_OPERATOR_COVERAGE_SPEC.md#6-f08-c) 从原始 F07-I04 数据重建，再与 F08-A 台账独立对账。
+
+### F08-D 寻址元数据
+
+复用固定 F06、F07 来源，按 [F08 第 7 节](M2_F08_OPERATOR_COVERAGE_SPEC.md#7-f08-d) 重建。独立复核同时需要 F08-A 和 F08-C 的八组台账。
+
+### F08-E 算子计数与 Top-K
+
+使用 F07-I04 原始数据、F08-A 台账与 F04 路由收据。按 [F08 第 8 节](M2_F08_OPERATOR_COVERAGE_SPEC.md#8-f08-e) 执行 50 个小图计数样例、条件选择模拟和八组场景复核，无需执行 CUDA。
+
+### F08-I01 显式计数配置
+
+在 v7 来源链和 F08-B 专家计算收据核验通过后，按 [F08 接入规格第 7 节](M2_F08_INTEGRATION_SPEC.md#7-i01-配置与兼容层) 分别选择两份 v8 profile。I01 保持 v7 公式。对账使用 F07-I04 对应模式的原始导出，禁止用旧版审计修改新产物。
+
+### F08-I02 专家解码与投影精度
+
+复用 I01 两份配置及收据，无新增来源或依赖。I02 构建命令保留在第 8 节。独立差分需要额外保留 I01 的原始 JSON 和 CSV，见 [接入规格第 8 节](M2_F08_INTEGRATION_SPEC.md#8-i02-专家格式与投影精度)。先确认历史输入的公式为第 17 版，I02 输出为第 18 版。
+
+### F08-I03 MLA 同型透传与寻址
+
+使用原有两份 v8 配置及 I01 来源链，无新增依赖。I03 构建方式留在接入规格第 9 节。独立对账还需要第 18 版公式的 I02 原始 JSON、CSV。按 [接入规格第 9 节](M2_F08_INTEGRATION_SPEC.md#9-i03-mla-同型透传与寻址) 核对第 19 版的同型节点、保留占位和跨页字节归属。
+
+### F08-I04 Top-K 与整图覆盖
+
+使用 I01 两份 v8 配置及原有固定来源链，无新增依赖。按 [开发说明](DEVELOPMENT.md#f08-i04-top-k-与整图覆盖) 可直接生成第 20 版 JSON 与 CSV。独立差分和台账导出还需要 I03 留存的第 19 版 JSON 与 CSV，详见 [接入规格第 10 节](M2_F08_INTEGRATION_SPEC.md#10-i04-top-k-与整图覆盖)。F08-A～E 继续使用原有 v7 数据。
+
+### F08-I05 离线报告
+
+单份导出见 [开发说明](DEVELOPMENT.md#f08-i05-离线报告)。[完整离线验收](M2_F08_INTEGRATION_SPEC.md#11-i05-离线验收) 复用 I03、I04 的历史数据与 I04 台账，另用隔离 Playwright 1.56.0 的 Chromium 和 Firefox。无需修改项目依赖。人工审阅仅针对融合 baseline 的单文件 HTML。
+
+### F09-C 合并出口独立核验
+
+在 F01 的固定 PyTorch 版本下新增四份 ATen 原文件，复用同一 LICENSE。五项路径、版本与哈希见 `evals/m2/torch_merge_sources.json`。文件随 Git 同步，缺失时从相同项目提交恢复对应路径。保留旧来源包和旧收据，无需安装 PyTorch。来源专项测试检查每个文件的长度与 SHA-256。
+
+先准备 F01 第四批的 chain.json、F09-B 第 6 节的 16 份 v9 JSON。独立对账另需 F07 留存的 moe 和 attnres 两组 first、baseline、history、rate 历史报告。执行步骤和结果摘要见 [F09-C 第 5 节](M2_F09_MERGE_REVIEW.md#5-复核入口)。这些 outputs 不随 Git 同步。
+
+### F09-D 收缩算子精度核验
+
+复用 F01 线性路径和 F09-C 来源，新增 PyTorch 2.14.0 同提交的 Blas.cpp、CUDABlas.cpp 和 CublasLtUtils.h。路径、URL、大小、Git blob、SHA-256 及原 LICENSE 见 `evals/m2/torch_cuda_mm_sources.json`。三份源码随 Git 同步，缺失时按同提交原路径恢复。只读静态核验，无需 CUDA、PyTorch 或 GPU。旧来源包不变。
+
+先准备 F01 第四批类型表及 F09-C 第 6 节的 v10 分析矩阵。使用 [F09-D 第 5 节](M2_F09_CONTRACTIONS_REVIEW.md#5-复核与交付范围) 的模块入口。输入摘要固定在 `evals/m2/f09d_v10_inputs.json`，历史 outputs 不入库。
+
+### F09-E 剩余 FFN 投影核验
+
+复用 F09-D 的固定线性来源和 F07 激活条件。新增 vLLM 同提交的 `csrc/activation_kernels.cu` 与 `csrc/torch_bindings.cpp`。文件无单独 SPDX 标记，保留原仓库 Apache-2.0 LICENSE。静态资料与收据 `evals/m2/ffn_situ_sources.json` 随 Git 同步，包含来源 URL、Git blob、长度、SHA-256 和采集日期。缺失时从相同项目提交恢复，无需编译或加载 CUDA。
+
+准备 F01 第四批类型表和 v11 两案矩阵。依照 [F09-E 第 5 节](M2_F09_FFN_REVIEW.md#5-复核入口) 从根目录运行模块入口。只接受 `evals/m2/f09e_v11_inputs.json` 记录的 16 份输入。历史 outputs 不入库。
