@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from model2hardware._learning_content import OPERATOR_NOTES
+from model2hardware._module_lessons import module_lessons
 from model2hardware._report_assets import CSS, HTML_BODY, SCRIPT
 from model2hardware.cli import json_text
 from model2hardware.contracts import Artifact
@@ -180,6 +181,7 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
         "layer_guide": _layer_guide(lessons),
         "operator_notes": dict(OPERATOR_NOTES),
         "projections": _projections(lessons),
+        "modules": module_lessons(artifact, lessons),
     }
 
 

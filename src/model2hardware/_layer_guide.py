@@ -61,6 +61,7 @@ LAYER_HTML = """
 <h4 id="guide-ffn"></h4><p id="guide-ffn-text"></p>
 <p class="tip" id="guide-note"></p>
 </div>
+<div id="guide-topics"></div>
 <div class="actions"><button id="guide-prev">← 上一层</button>
 <button id="guide-next">下一层 →</button>
 <button id="guide-q" hidden>看 Q 投影怎么算</button>
@@ -83,6 +84,7 @@ LAYER_SCRIPT = r"""
       currentIndex = i;
       var row = rows[i], kind = row.kind, info = types[kind];
       menu.value = row.id;
+      moduleGuide(row.id, i+1, jump);
       var projection = row.id + ".attention.q_proj";
       el("guide-q").hidden = !lessonData.projections[projection];
       el("guide-q").onclick = function () {

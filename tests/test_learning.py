@@ -281,3 +281,46 @@ def test_projection_guide_references_verified_records_only(example):
     fallback = learning_home(example)
     assert fallback["projections"] == {}
     assert fallback["layer_guide"] == home["layer_guide"]
+
+
+def test_module_guide_uses_selected_layer_only(example):
+    from model2hardware.report_bundle import learning_home
+
+    modules = learning_home(example)["modules"]
+    assert len(modules) == 93
+    assert "MoE" not in modules[PHASE + ".layer.000"]
+    for number in (4, 92, 93):
+        assert set(modules[f"{PHASE}.layer.{number - 1:03}"]) == {"AttnRes", "MLA", "MoE"}
+    steps = modules[LAYER]["KDA"]
+    assert len(steps) == 5
+    assert steps[3]["node_ids"][-1] == LAYER + ".attention.recurrent_write"
+    assert steps[4]["node_ids"][0] == LAYER + ".attention.recurrence.readout"
+    assert all(node.startswith(LAYER + ".attention.") for s in steps for node in s["node_ids"])
+
+
+@pytest.mark.parametrize("field", ["parent_id", "operator", "support"])
+def test_invalid_module_anchor_disables_only_one_path(example, field):
+    from model2hardware._module_lessons import MOE
+    from model2hardware.report_bundle import learning_home
+
+    for _, _, anchors in MOE:
+        for suffix, op in anchors.items():
+            key = LAYER + ".ffn." + suffix
+            if any(n.id == key for n in example.ir.nodes):
+                continue
+            example.ir.nodes.append(
+                Obj(
+                    id=key,
+                    label=key,
+                    parent_id=key.rpartition(".")[0],
+                    kind="operator",
+                    operator=op,
+                    support="represented",
+                )
+            )
+    guide = learning_home(example)["modules"][LAYER]
+    assert len(guide["MoE"]) == 4
+    target = next(n for n in example.ir.nodes if n.id == LAYER + ".ffn.router.topk")
+    setattr(target, field, "unsupported")
+    updated = learning_home(example)["modules"][LAYER]
+    assert updated["MoE"] == [] and updated["KDA"] == guide["KDA"]

@@ -1,6 +1,7 @@
 """Fixed M3 B UI resources, embedded into the same offline and HTTP report."""
 
 from ._learning_ui import LEARN_CSS, LEARN_HTML, LEARN_SCRIPT, MODE_HTML
+from ._module_ui import MODULE_CSS, MODULE_HTML, MODULE_SCRIPT
 from ._node_lessons import NODE_CSS, NODE_HTML, NODE_SCRIPT
 
 CSS = (
@@ -252,6 +253,7 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
 """
     + LEARN_CSS
     + NODE_CSS
+    + MODULE_CSS
 )
 
 HTML_BODY = (
@@ -278,6 +280,7 @@ HTML_BODY = (
 """
     + LEARN_HTML
     + NODE_HTML
+    + MODULE_HTML
     + """
 <div id="workspace">
 <aside id="navigation" class="panel" aria-label="层级与检索">
@@ -358,6 +361,7 @@ CSV 含来源文本，电子表格导入时请按文本处理。界面只读，�
 
 UI_SCRIPT = (
     NODE_SCRIPT
+    + MODULE_SCRIPT
     + LEARN_SCRIPT
     + r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
@@ -1358,7 +1362,8 @@ UI_SCRIPT = (
       setFocusMode(!document.body.classList.contains("focus-mode"));
     });
     document.addEventListener("keydown", function (event) {
-      if (el("q-lesson").open || document.body.classList.contains("learning")) return;
+      if (document.body.classList.contains("learning")) return;
+      if (el("module-lesson").open || el("q-lesson").open) return;
       var target = event.target;
       if (target && target.closest && target.closest("input, select, textarea")) return;
       if (event.key === "Escape") {
