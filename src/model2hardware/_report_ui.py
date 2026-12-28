@@ -119,15 +119,16 @@ a { color: var(--accent-ink); }
 .summary-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); padding: 8px 10px; min-width: 0; }
 .summary-value { display: block; font-size: 16px; font-weight: 600;
-  font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden;
-  text-overflow: ellipsis; }
+  font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere;
+  line-height: 1.25; }
+.summary-value.long { font-size: 13px; }
 .summary-label { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
 #workspace { grid-template-columns: 240px minmax(0, 1fr) 380px; gap: 12px; padding: 12px; }
 .panel { background: var(--surface); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: var(--shadow); }
 #navigation, #detail-panel { max-height: calc(100vh - 190px); }
 #workspace.detail-closed { grid-template-columns: 240px minmax(0, 1fr); }
-#canvas { height: clamp(360px, 62vh, 760px); background: #fbfdff;
+#canvas { height: clamp(380px, 68vh, 860px); background: #fbfdff;
   border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .zoom-pill { display: inline-flex; align-items: center; gap: 2px; padding: 3px;
   border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); }
@@ -191,13 +192,6 @@ svg text.bundle-label { font-size: 11px; fill: var(--accent-ink); paint-order: s
 .detail-summary { border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface-2); padding: 10px 12px; margin-bottom: 10px; }
 .detail-summary h2 { margin: 0 0 2px; font-size: 15px; }
-.metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 6px; margin-top: 8px; }
-.metric-card { border: 1px solid var(--line); border-radius: var(--radius-sm);
-  background: var(--surface); padding: 6px 8px; min-width: 0; }
-.metric-card .value { display: block; font-weight: 600; font-variant-numeric: tabular-nums;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.metric-card .label { display: block; color: var(--muted); font-size: 11px; }
 .detail-section { border-top-color: var(--line); }
 .detail-section > summary { font-weight: 600; font-size: 14px; padding: 4px 0; }
 .detail-section[open] > summary { margin-bottom: 4px; }
@@ -304,7 +298,7 @@ HTML_BODY = """
 <option value="unsupported">尚不支持</option><option value="unknown">含未知指标</option>
 <option value="incomplete">含不完整小计</option></select></label><button
   id="reset-filter">恢复全部</button>
-<label>卡片指标 <select id="metric-select"><option value="flops">FLOPs</option>
+<label>悬停提示指标 <select id="metric-select"><option value="flops">FLOPs</option>
 <option value="resident_capacity">驻留容量</option><option value="logical_read">逻辑读取</option>
 <option value="logical_write">逻辑写入</option><option value="allocated_budget">分配预算</option>
 </select></label>
@@ -314,12 +308,13 @@ HTML_BODY = """
 <option value="control">控制</option></select></label>
 <label>层 <select id="layer-filter"><option value="all">全部层</option></select></label>
 <button id="overview-toggle" disabled>概览</button></div>
-<p id="filter-notice" class="muted"></p>
-<p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
-入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。拖动空白处平移，Ctrl+滚轮缩放。</p>
-<p id="edge-notice" class="muted"></p>
 <div id="canvas" tabindex="0" aria-label="图画布，可滚动或拖动平移"><svg id="graph" role="group"
   aria-label="当前子图"></svg></div>
+<p id="filter-notice" class="muted"></p>
+<p class="legend">实线箭头：生产者 → 消费者；虚线箭头：前置 → 后继。
+入口/出口包括跨页关系。逻辑依赖不是 HBM 流量或执行时间线。
+单击查看详情，双击进入子级，也可用目录树。拖动空白处平移，Ctrl+滚轮缩放。</p>
+<p id="edge-notice" class="muted"></p>
 <details id="edge-list"><summary>完整依赖列表（包含未绘制边）</summary><div
   id="edges"></div></details>
 </main>
@@ -329,7 +324,7 @@ HTML_BODY = """
 <div class="toolbar"><h2 id="detail-title">详情</h2><button
   id="toggle-details" disabled>全部展开</button><button
   id="close-details">关闭详情</button></div>
-<button id="descend" disabled>进入所选节点子级</button><div id="detail-content"></div>
+<div id="detail-content"></div>
 </aside></div>
 <details id="advanced" class="panel"><summary>原始记录检查与导出说明</summary>
 <p>数值保持原始精度。未知不是零，known_subtotal 不是总量；预算不是预测时延。
@@ -541,20 +536,9 @@ UI_SCRIPT = r"""
     }, "尚未提供该节点静态映射；不表示已执行或无运行时开销");
   }
   function nodeSummary(value) {
-    var node = value.node, grid = element("div", undefined, "metric-grid");
-    ["flops", "resident_capacity", "logical_read", "logical_write"].forEach(function (name) {
-      var row = value.metrics.filter(function (item) { return item.name === name; })[0];
-      if (!row) return;
-      var card = element("div", undefined, "metric-card");
-      card.appendChild(element("span", metricBrief(row.metric), "value"));
-      card.title = metricText(row.metric);
-      card.appendChild(element("span", metricNames[name], "label"));
-      grid.appendChild(card);
-    });
-    var box = element("div", undefined, "detail-summary");
+    var node = value.node, box = element("div", undefined, "detail-summary");
     box.appendChild(element("h2", node.label));
     box.appendChild(element("p", node.id + " · " + node.kind + " · " + node.support, "muted"));
-    box.appendChild(grid);
     return box;
   }
   async function renderSummaryCards() {
@@ -573,8 +557,8 @@ UI_SCRIPT = r"""
       ["根写入", metricBrief((metric("logical_write") || {}).metric)]
     ].forEach(function (pair) {
       var card = element("div", undefined, "summary-card");
-      card.appendChild(element("span", pair[1] === undefined || pair[1] === null ? "—" :
-        String(pair[1]), "summary-value"));
+      var text = pair[1] === undefined || pair[1] === null ? "—" : String(pair[1]);
+      card.appendChild(element("span", text, "summary-value" + (text.length > 14 ? " long" : "")));
       card.appendChild(element("span", pair[0], "summary-label"));
       container.appendChild(card);
     });
@@ -667,7 +651,6 @@ UI_SCRIPT = r"""
     el("record-kind").value = kind; el("record-id").value = id;
     say("detail", JSON.stringify(value, null, 2));
     say("detail-title", kind + " · " + (kind === "node" ? value.node.label : id));
-    el("descend").disabled = !selected || !value.navigation.children.length;
     var content = el("detail-content"); clear(content);
     el("toggle-details").textContent = "全部展开";
     content.setAttribute("aria-busy", "true"); content.removeAttribute("data-record-id");
@@ -793,7 +776,7 @@ UI_SCRIPT = r"""
     if (nav.kind !== "layer_group") return true;
     return layerType(nav.label) === filter;
   }
-  function cardMetric(value) {
+  function cardMetricFull(value) {
     var name = el("metric-select").value;
     var metrics = value.metrics.filter(function (metric) { return metric.name === name; });
     return metrics.length ? metrics.map(function (row) {
@@ -801,7 +784,7 @@ UI_SCRIPT = r"""
     }).join(" | ") : "尚未提供该指标";
   }
   async function edgeDetails(edge) {
-    ++detailGeneration; selected = null; selection = null; el("descend").disabled = true;
+    ++detailGeneration; selected = null; selection = null;
     say("detail-title", "合并依赖 · " + edge.kind); clear(el("detail-content")); openDetails(true);
     var parent = el("detail-content");
     fields(parent, [["显示起点", edge.before || "入口 / 页外"], ["显示终点", edge.after ||
@@ -935,7 +918,7 @@ UI_SCRIPT = r"""
       " 条模块边；点击聚合边查看明细；完整列表共 " + currentView.edges.length + " 条。");
   }
   async function bundleDetails(bundle) {
-    ++detailGeneration; selected = null; selection = null; el("descend").disabled = true;
+    ++detailGeneration; selected = null; selection = null;
     say("detail-title", "聚合边 · " + bundle.beforeType + " → " + bundle.afterType);
     clear(el("detail-content")); openDetails(true);
     var parent = el("detail-content");
@@ -991,27 +974,23 @@ UI_SCRIPT = r"""
     }
     kept.forEach(function (pair) {
       var key = pair[0], value = pair[1], nav = value.navigation, p = visible.positions[key],
-        metric = cardMetric(value), family = nodeFamily(value);
+        family = nodeFamily(value);
       var group = svg("g", {tabindex: 0, role: "button", "aria-label": nav.label, "data-node-id":
         key});
       var clipId = "node-clip-" + key.replace(/[^A-Za-z0-9_-]/g, "_");
       var clip = svg("clipPath", {id: clipId});
-      clip.appendChild(svg("rect", {x: p.x + 8, y: p.y + 2, width: 234, height: 56}));
+      clip.appendChild(svg("rect", {x: p.x + 8, y: p.y + 2, width: 234, height: 40}));
       group.appendChild(clip);
-      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 60, rx: 8, "class":
+      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 250, height: 44, rx: 8, "class":
         "node-card " + nav.support + " family-" + family}));
-      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 4, height: 60, rx: 3, "class":
+      group.appendChild(svg("rect", {x: p.x, y: p.y, width: 4, height: 44, rx: 3, "class":
         "node-stripe family-" + family}));
       group.appendChild(svg("circle", {cx: p.x + 238, cy: p.y + 12, r: 4, "class":
         "node-status " + nav.support}));
-      group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" + metric));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 19, "class": "node-title",
-        "clip-path": "url(#" + clipId + ")"}, compact(nav.label, 20)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 36, "class": "node-meta",
-        "clip-path": "url(#" + clipId + ")"},
-        compact((value.node.operator || nav.kind) + " · " + nav.support, 24)));
-      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 52, "class": "node-metric",
-        "clip-path": "url(#" + clipId + ")"}, compact(metric, 24)));
+      group.appendChild(svg("title", {}, nav.label + "\n" + key + "\n" +
+        cardMetricFull(value)));
+      group.appendChild(svg("text", {x: p.x + 12, y: p.y + 27, "class": "node-title",
+        "clip-path": "url(#" + clipId + ")"}, compact(nav.label, 30)));
       group.addEventListener("click", function () { run(function () { return inspect("node",
         key); }); });
       group.addEventListener("dblclick", function () { if (nav.children.length) run(function () {
@@ -1152,7 +1131,7 @@ UI_SCRIPT = r"""
     }, "无匹配项");
   }
   async function reportInfo() {
-    ++detailGeneration; selected = null; selection = null; el("descend").disabled = true;
+    ++detailGeneration; selected = null; selection = null;
     say("detail-title", "报告、来源与导出清单"); clear(el("detail-content")); openDetails(true);
     var parent = el("detail-content");
     fields(parent, [["输入 SHA-256", bootstrap.input_sha256], ["契约",
@@ -1321,8 +1300,6 @@ UI_SCRIPT = r"""
         return navigate(current, page - 1); }); });
     el("next").addEventListener("click", function () { run(function () { return navigate(current,
       page + 1); }); });
-    el("descend").addEventListener("click", function () { run(function () {
-        return navigate(selected, 0); }); });
     el("inspect").addEventListener("click", function () { run(function () {
         return inspect(el("record-kind").value, el("record-id").value); }); });
     el("status-filter").addEventListener("change", function () { run(drawGraph); });

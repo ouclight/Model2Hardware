@@ -6702,3 +6702,227 @@ S=4096 融合基准中，必要权重读 136990262400 B 已含在逻辑读小计
 
 技术通过不等于人工签核。以实际报告摘要和用户确认的范围另行登记结论，保持原始回执、partial、not_verified、额外驻留、完整逻辑读写与实际峰值未知。独立的临时量和精度报告没有回填到产品。
 ---
+### 2026-12-24 | Fix 摘要卡截断与画布上方说明下移
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户查看 F07 v7 报告后反馈两点：(1) 摘要卡“总量未知 · 小计 …”被省略号截断；(2) 画布上方说明文字占用过多空间。修改 `_report_ui.py`：`.summary-value` 取消 nowrap/ellipsis 改为换行（长文本 13px），`#filter-notice`/图例/`#edge-notice` 移到 `#canvas` 之后，画布高度 62vh → 68vh（clamp 380–860px）。新增测试断言。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 摘要卡换行与 `.long` 样式；说明/图例移到画布下方；画布高度提升。
+- `tests/test_report_ui.py` — 新增 `test_summary_cards_wrap_and_notices_sit_below_graph`。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；重新导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui3/report.html`（24,485,088 B，SHA-256 `0cb2db9a…`）。原人工审阅报告 `116008df…` 未被覆盖。
+
+#### 验收情况
+
+- `make check`：1834 passed；Ruff / mypy 通过。
+- Chrome 实测（1440×1000）：长摘要卡 `scrollWidth==clientWidth`、无省略号；画布 680px（原 620px）；`#filter-notice` 位于画布下方（top 1152 > canvas bottom 1140）；控制台错误 0。
+- 数据未变：`analysis.json` / `nodes.csv` 与输入一致。
+- 未做人工图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 画布高度仍是固定 clamp，若再嫌小可调 `#canvas` 的 68vh。
+- 说明文字下移后仍在画布与完整依赖列表之间。
+- 导出必须指向不存在的目录，预先 mkdir 会报 `io_error`。
+
+---
+### 2026-12-24 | Simplify 节点卡片（去掉 meta 与冗长指标文本）
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求去掉画布节点卡片里的 “module · represented”“未知：逻辑核算…” 等内容信息。修改 `_report_ui.py`：删除卡片 `node-meta` 行（kind · support）；`cardMetric` 改为只显示数值/“小计 …”/“未知”/“尚不支持”，不再拼 `prettyKnown(precision)` 与原因；新增 `cardMetricFull` 仅用于 SVG `<title>` 提示，完整精度与未知原因仍可在悬停和详情中看到。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 删除卡片 meta 行；`cardMetric` 精简、新增 `cardMetricFull`；标题/指标两行重新排布。
+- `tests/test_report_ui.py` — 新增 `test_node_cards_show_only_label_and_concise_metric`。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui4/report.html`（24,485,508 B）。数据未变。
+
+#### 验收情况
+
+- `make check`：1835 passed；Ruff / mypy 通过。
+- Chrome 实测（Decode 100 卡片）：`node-meta` 0 个；卡片可见文本只剩标题与指标（如 `2352375911 FLOPs`、`小计 0 FLOPs`）；`<title>` 仍含完整精度与未知原因；控制台错误 0。
+- 未做人工图审。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 未知原因没有消失，只是从卡片移到 `<title>` 与详情，保持“未知必须显式”的边界。
+- 概览卡片仍保留原有说明文字，未改。
+
+---
+### 2026-12-24 | Remove 节点卡片指标行
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求去掉节点卡片的指标行。删除卡片 `node-metric` 文本与 `cardMetric` 函数；卡片只保留标题，标题垂直居中（y+35）；`<title>` 悬停仍显示完整精度/指标/未知原因（`cardMetricFull`）。概览卡片与详情未改。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 删除 `cardMetric`、卡片指标行；标题居中；保留 `cardMetricFull` 供 tooltip。
+- `tests/test_report_ui.py` — 测试改为 `test_node_cards_show_only_label`。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui5/report.html`（24,484,719 B，SHA-256 `078d12d9…`）。数据未变。
+
+#### 验收情况
+
+- Chrome 实测（Decode 100 卡片）：`node-title` 100、`node-meta` 0、`node-metric` 0；卡片可见文本只剩标题；`<title>` 仍含完整指标与原因；控制台错误 0。
+- `node --check` 通过；`pytest tests/test_report_ui.py tests/test_report_bundle.py` 54 passed。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- “卡片指标”下拉现在只影响悬停提示；如需可改名为“提示指标”。
+- 卡片几何仍为 250×60，边路由依赖该尺寸，未改动。
+
+---
+### 2026-12-24 | Compact 卡片高度、放宽标题、修复详情指标截断
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户反馈三点：卡片上下高度可缩减；标题被截断（如 Layer 0 · KDA + dense）；节点详情页“总量未知 · 小计”显示不全。修改：卡片 250×60 → 250×44，标题垂直居中（y+27）、截断上限 20 → 30 字符；行间距 120 → 100（`presentation._layout`）；边锚点与障碍高度同步改为 44/22/60；`.metric-card .value` 取消 nowrap/ellipsis 改为换行。相应更新 `tests/test_report_bundle.py` 的几何期望值。
+
+#### 改动的文件
+
+- `src/model2hardware/_report_ui.py` — 卡片几何、标题长度与位置、`.metric-card .value` 换行。
+- `src/model2hardware/_report_assets.py` — 边锚点/障碍高度 60→44、30→22、76→60。
+- `src/model2hardware/presentation.py` — 竖向行间距 120→100。
+- `tests/test_report_ui.py`、`tests/test_report_bundle.py` — 断言与几何期望更新。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui6/report.html`（24,484,120 B，SHA-256 `be0b553a…`）。数据未变。
+
+#### 验收情况
+
+- Chrome（1440×1000，Decode）：100 卡片高度均为 44；`Layer 0 · KDA + dense` 完整显示（宽 132 < 234），无超宽标题；详情 `.metric-card .value` 换行（`scrollWidth==clientWidth`，`总量未知 · 小计 …` 两行完整）；600 条边、30,180 采样点 0 次落入卡片；控制台错误 0。
+- `pytest tests/test_report_ui.py tests/test_report_bundle.py tests/test_presentation.py`：73 passed。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 卡片几何常量分布在 `_report_ui.py` 与 `_report_assets.py`（锚点 44/22、障碍 60），改高度需同时改两处与测试期望。
+- 行间距在 `presentation._layout`（70 + 100 * row），改它会影响所有视图坐标。
+- 旧 HTML 的哈希不再匹配新模板，属预期。
+
+---
+### 2026-12-24 | Narrow 卡片列间距
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求缩小两张卡片之间的横向间距。`presentation._layout` 列距 280 → 268（卡片 250，间距 30 → 18）；`_report_assets.py` 障碍框与 lane 同步：`{x: p.x - 8, w: 266, h: 60}` → `{x: p.x - 4, w: 258, h: 52}`，lane `p.x - 12 / p.x + 262` → `p.x - 9 / p.x + 259`。
+
+#### 改动的文件
+
+- `src/model2hardware/presentation.py` — 列距 280 → 268。
+- `src/model2hardware/_report_assets.py` — 障碍与 lane 偏移同步收窄。
+- `AI_WORKLOG.md` — 本条记录。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui7/report.html`（24,484,787 B，SHA-256 `293e05b0…`）。数据未变。
+
+#### 验收情况
+
+- Chrome（1440×1000，Decode）：列间隙 18px（原 30px）、行间隙 56px；600 条边、30,180 采样点 0 次落入卡片；控制台错误 0。
+- `pytest tests/test_report_ui.py tests/test_report_bundle.py tests/test_presentation.py`：73 passed。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 列距、障碍框、lane 偏移三者必须一起改，否则 lane 会落进障碍区导致回退到外侧绕行。
+- 若再缩小列距（如 < 16），需同步减小障碍 padding，否则通道过窄。
+
+---
+### 2026-12-24 | Remove 详情页“进入所选节点子级”与重复指标摘要
+
+**工具**：Cline
+**操作人**：未指定
+
+#### 做了什么
+
+用户要求去掉详情页的“进入所选节点子级”按钮，并询问是否还需在详情页保留“总量未知”摘要。评估：计算特征（macs/flops/special_operations）与访存特征（resident_capacity/logical_read/logical_write）已用 `showMetrics` 显示完整状态徽章、数值、原因、公式与证据，顶部摘要卡只是重复，故一并删除（保留标题 + id/kind/support）。进入子级改由图形双击/树完成。
+
+- `_report_ui.py`：删除 `#descend` 按钮及其 disabled/监听引用；`nodeSummary` 去掉 metric-grid/metric-card，删除对应 CSS。
+- `evals/m3/browser_smoke.py`：新增 `descend_to(page, nodes, key)`，用面包屑回根后沿祖先链双击进入（含分页查找）；替换两处 `#descend`。
+- `evals/m3/browser_interaction.py`：`descend` 改用 `descend_to`；键盘测试改为双击进入。
+- `tests/test_report_ui.py`：新增 `test_detail_panel_has_no_descend_button_or_duplicate_metric_grid`。
+
+#### 当前状态
+
+分支 `feat/m3-ui-report-fixes`；导出 `outputs/m2f07/integration/acceptance/replay/fused/baseline-report-ui8/report.html`（24,482,585 B，SHA-256 `e5144e38…`）。数据未变。
+
+#### 验收情况
+
+- Chrome（1440×1000）：`#descend` 不存在；`.metric-grid`/`.metric-card` 0；详情仍含“计算特征”“访存特征”“总量未知；已知小计”“公式”；双击 Decode 节点可进入；无控制台错误。
+- `descend_to` 实测：可经面包屑回根并逐级双击进入 `.layer.000.attention.convolution` 与 `.layer.003.attention`。
+- `pytest tests/test_report_ui.py tests/test_report_bundle.py tests/test_presentation.py`：74 passed；Ruff（含 evals/m3）通过。
+- `make check` 结果见后续记录。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+- 进入子级现在只有图形双击与左侧树；叶子节点双击无动作（无子级）。
+- 自动化脚本用 `descend_to`（browser_smoke.py），它先点面包屑回根，再按祖先链双击并处理分页。
+- 顶部摘要不再显示指标；未知/小计仍在计算特征与访存特征中，未丢失“未知必须显式”的约束。
+
+---
+
+### 2026-12-28 14:20 | M3 报告交互与 Firefox 下钻回归
+
+**工具**：Codex
+**操作人**：用户确认方案，Codex 实施，图审待 Reviewer
+
+#### 做了什么
+
+Firefox 在第 24 层对 SVG 组执行双击时报告目标在视口外。改为将实际卡片矩形滚到可见区域，对中心发送真实鼠标双击，仍校验目标层级。同步目录树、双击和指标提示的交互说明。
+
+#### 改动的文件
+
+- `evals/m3/browser_smoke.py` — 修复冒烟与完整交互共用的下钻操作。
+- `src/model2hardware/_report_ui.py`、`tests/test_report_ui.py` — 标明“悬停提示指标”，补充下钻提示并验证。
+- `docs/M3_INTERACTION_EXPORT_SPEC.md` — 明确标题卡片、详情状态文字和键盘操作。
+
+#### 当前状态
+
+技术验证通过。新版融合报告 SHA-256 为 `6fd567b744b4c43c95fd9516e4f5483f60640f854c15adc35920e48af458a6c5`，待独立人工图审。
+
+#### 验收情况
+
+- 数值断言：v20 融合与单独物化 baseline 各 98422 项指标交付核对通过，导出 JSON、CSV 均与原始文件逐字节一致。
+- 结构与可复现：pytest 按文件分批共 2590 项通过，Ruff 与 mypy 通过。结果位于 `outputs/m3-ui-review-1aca011/final/`。
+- 交互与图审：融合案 Chromium 141.0.7390.37、Firefox 142.0.1 离线冒烟及完整交互均通过，各 301 项边界核验，保留截图待审。
+- CI：以上为本地验证。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+保持完整未知原因和小计，切换提示指标仅影响悬停内容。浏览器验证仅覆盖融合基准，不继承其他报告的人工结论。未更新 previews，不改变 M2 验收状态。
+
+---

@@ -129,6 +129,35 @@ def test_nested_pagination_renders_before_fragment_is_connected():
     assert '"text":"nested evidence"' in result.stdout
 
 
+def test_detail_panel_has_no_descend_button_or_duplicate_metric_grid():
+    assert 'id="descend"' not in HTML_BODY
+    assert 'el("descend")' not in SCRIPT
+    assert "metric-grid" not in SCRIPT
+    assert 'block(parent, "计算特征")' in SCRIPT
+    assert 'block(parent, "访存特征")' in SCRIPT
+
+
+def test_node_cards_show_only_label():
+    assert '" · " + nav.support' not in SCRIPT
+    assert "悬停提示指标" in HTML_BODY
+    assert "双击进入子级" in HTML_BODY
+    assert "cardMetricFull(value)" in SCRIPT
+    assert "compact(metric, 26)" not in SCRIPT
+    assert "compact(nav.label, 30)" in SCRIPT
+    assert "width: 250, height: 44" in SCRIPT
+
+
+def test_summary_cards_wrap_and_notices_sit_below_graph():
+    block = CSS.split(".summary-value {")[1].split("}")[0]
+    assert "text-overflow: ellipsis" not in block
+    assert "white-space: normal" in block
+    assert ".summary-value.long" in CSS
+    canvas = HTML_BODY.index('id="canvas"')
+    assert canvas < HTML_BODY.index('id="filter-notice"')
+    assert canvas < HTML_BODY.index('id="edge-notice"')
+    assert canvas < HTML_BODY.index('class="legend"')
+
+
 @pytest.mark.parametrize(
     "label,expected",
     [

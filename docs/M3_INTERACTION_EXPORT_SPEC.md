@@ -70,7 +70,7 @@ M3 不要求先将 C4 独立 runtime profile 接入产品。现有 C3 Artifact �
 ### 3.2 导航与选择
 
 1. 初始展示场景摘要及其 Decode 子节点，不默认展开所有层。
-2. 单击节点选中并更新详情；有子级的节点提供明确的“进入”按钮，双击可作为同一动作的快捷方式。叶节点只查看详情。
+2. 单击画布节点或聚焦后按 Enter / 空格查看详情。双击有子级的节点进入子图，也可在目录树中单击节点名称或聚焦名称后按 Enter 进入。叶节点只查看详情。
 3. 面包屑、返回上一级和前进/后退保留所选节点与视口；支持缩放、平移、适应当前图。浏览历史属于页面状态，不修改 Artifact。
 4. 层级树按需展开，可按层号跳转；真实层号保持零基。模块嵌套按 `parent_id` 走，不假定固定五层深度，不根据节点 ID 的字符串格式推断结构。
 5. 全局检索覆盖节点 ID、标签、operator 及 Tensor ID；结果显示完整父路径、支持状态和匹配数，分页而非截断。选中结果定位其所属视图；Tensor 可从 producer/consumer 跳转，外部输入也可直接看详情。
@@ -97,7 +97,7 @@ M3 不要求先将 C4 独立 runtime profile 接入产品。现有 C3 Artifact �
 
 ### 4.2 标签和布局
 
-算子卡片显示标签、operator 和支持状态；概览按选定指标显示对应值或状态。Tensor 标签显示逻辑 shape 和 storage dtype 的短写，完整详情同时显示 stored shape、compute dtype、accumulation dtype 及未知原因。
+画布节点卡片仅显示标题和支持状态标记。悬停显示完整标签、ID 和所选指标，切换“悬停提示指标”只改变提示内容。详情保留算子、支持状态文字、各项指标和未知原因。分组概览显示层类型和计数。Tensor 标签显示逻辑 shape 和 storage dtype 的短写，完整详情同时显示 stored shape、compute dtype、accumulation dtype 及未知原因。
 
 长名称、shape 和多精度指标可缩略，但必须有可展开文本。shape 未知与标量 shape `[]` 区分；不得因 shape/dtype 已知就自动推算容量或每步流量。
 
