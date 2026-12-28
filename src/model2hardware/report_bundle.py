@@ -193,6 +193,12 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
 
 def build_bundle(artifact: Artifact, *, input_sha256: str) -> dict[str, bytes]:
     """Export existing normalized JSON/CSV bytes alongside a lazy presentation."""
+    return _build_bundle(artifact, input_sha256=input_sha256, comparison=None)
+
+
+def _build_bundle(
+    artifact: Artifact, *, input_sha256: str, comparison: dict[str, Any] | None
+) -> dict[str, bytes]:
     if len(input_sha256) != 64 or any(c not in "0123456789abcdef" for c in input_sha256):
         raise ValueError("input hash must be a lowercase SHA-256")
     files = {
@@ -220,6 +226,15 @@ def build_bundle(artifact: Artifact, *, input_sha256: str) -> dict[str, bytes]:
         "max_block_bytes": MAX_BLOCK_BYTES,
     }
     home = learning_home(artifact)
+    if comparison is not None:
+        if (
+            home is None
+            or comparison["plan"] != artifact.scenario.analysis_plan
+            or comparison["baseline_sha256"] != input_sha256
+            or sha256(files["analysis.json"]) != input_sha256
+        ):
+            raise ValueError("history comparison does not match the canonical baseline")
+        home["history_json"] = compact_json(comparison).decode("utf-8")
     if home is not None:
         bootstrap["learning_block"] = blocks.add(compact_json(home))
     script_hash = base64.b64encode(hashlib.sha256(SCRIPT.encode()).digest()).decode()

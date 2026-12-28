@@ -1,6 +1,7 @@
 """Fixed M3 B UI resources, embedded into the same offline and HTTP report."""
 
 from ._data_ui import DATA_CSS, DATA_HTML, DATA_SCRIPT
+from ._history_ui import HISTORY_CSS, HISTORY_HTML, HISTORY_SCRIPT
 from ._learning_ui import LEARN_CSS, LEARN_HTML, LEARN_SCRIPT, MODE_HTML
 from ._module_ui import MODULE_CSS, MODULE_HTML, MODULE_SCRIPT
 from ._node_lessons import NODE_CSS, NODE_HTML, NODE_SCRIPT
@@ -258,6 +259,7 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
     + MODULE_CSS
     + DATA_CSS
     + PLAY_CSS
+    + HISTORY_CSS
 )
 
 HTML_BODY = (
@@ -287,6 +289,7 @@ HTML_BODY = (
     + MODULE_HTML
     + DATA_HTML
     + PLAY_HTML
+    + HISTORY_HTML
     + """
 <div id="workspace">
 <aside id="navigation" class="panel" aria-label="层级与检索">
@@ -370,6 +373,7 @@ UI_SCRIPT = (
     + MODULE_SCRIPT
     + DATA_SCRIPT
     + PLAY_SCRIPT
+    + HISTORY_SCRIPT
     + LEARN_SCRIPT
     + r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
