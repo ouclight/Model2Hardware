@@ -100,7 +100,11 @@
 
 31 组历史配置的场景、JSON、CSV 与旧版原件逐字节一致。两案基准重复生成、往返和重复导出一致。六份报告通过 Chromium 和 Firefox 的加载与下载核验。每种浏览器每案基准核对 271 个详情样例，包含 30 个新增样例。验收记录见 `outputs/m2f09/expert-down/acceptance/acceptance.json`，复核命令为 `.venv/bin/python evals/m2/audit_f09_delivery.py outputs/m2f09 --version v19`。
 
-### 5.3 待人工审阅
+<a id="53-待人工审阅"></a>
+
+### 5.3 人工审阅（已通过）
+
+2026-12-28，用户确认过往待审内容均通过。v19 融合基准（SHA-256 前缀 `80f33e30`）与交付副本摘要一致。以下保留原审阅范围。
 
 本次只审阅 `outputs/m2f09/expert-down/acceptance/fused/baseline/report.html`，S=4096，单请求目标 20 token/s。此前 v18 的确认仅覆盖当时的报告。
 

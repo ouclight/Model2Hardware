@@ -53,6 +53,7 @@ from model2hardware.runtime_profile import (
     EXPERT_DOWN_SPEC,
     EXPERT_WORKSPACE_SPEC,
     FFN_SPEC,
+    FUSION_SPEC,
     HYBRID_SPEC,
     INTEGRATION_SPEC,
     KDA_INTEGRATION_SCOPE,
@@ -71,6 +72,7 @@ from model2hardware.runtime_profile import (
     ExpertDownProfile,
     ExpertWorkspaceProfile,
     FFNProfile,
+    FusionProfile,
     KDAProjectionProfile,
     KDARecurrenceProfile,
     MergeProfile,
@@ -460,6 +462,7 @@ def _build_kimi3_decode(
                 MLA_LINEAR_SPEC,
                 MLA_BMM_SPEC,
                 MLA_ATTENTION_SPEC,
+                FUSION_SPEC,
                 EXPERT_DOWN_SPEC,
                 KDA_RECURRENCE_SPEC,
                 KDA_PROJECTION_SPEC,
@@ -731,6 +734,12 @@ def _build_kimi3_decode(
                     proof = next(e for e in scenario.evidence if e.reference == EXPERT_DOWN_SPEC)
                     apply_expert_down(ir, analysis, phase, proof)
                     analysis.formula_version = "m2-resource-31-expert-down"
+                if isinstance(runtime_profile.activation, FusionProfile):
+                    from model2hardware.fusion_storage import apply_fusion
+
+                    proof = next(e for e in scenario.evidence if e.reference == FUSION_SPEC)
+                    apply_fusion(ir, analysis, phase, proof)
+                    analysis.formula_version = "m2-resource-32-fusion"
         else:
             apply_merge_storage(ir, analysis, phase, merge)
             analysis.formula_version = "m2-resource-22-merge-storage"

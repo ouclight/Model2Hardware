@@ -43,6 +43,7 @@ from model2hardware.runtime_profile import (
     ExpertDownProfile,
     ExpertWorkspaceProfile,
     FFNProfile,
+    FusionProfile,
     KDAProjectionProfile,
     KDARecurrenceProfile,
     MergeProfile,
@@ -330,6 +331,10 @@ def _make_kimi3_decode_scenario(
                     from model2hardware.expert_down_storage import expert_down_evidence
 
                     scenario.evidence.append(expert_down_evidence(sources_root, activation))
+                if isinstance(activation, FusionProfile):
+                    from model2hardware.fusion_storage import fusion_evidence
+
+                    scenario.evidence.append(fusion_evidence(sources_root, activation))
 
     return scenario
 

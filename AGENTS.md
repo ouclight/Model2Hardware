@@ -1,8 +1,8 @@
 # AGENTS.md
 
-- 2026-12-25 F09-M 独立核验见 `docs/M2_F09_FUSION_REVIEW.md`，结果在 `outputs/m2f09/fusion/verified/`。187 次 AttnRes、185 次 SiTU 的激活读写归各自 cast_back。保留 558 笔权重读取，勿将内部输出视为零开销。第 4 节 F09-M-D01～D05 待确认，未实施 v20。v19 图审仍待确认，M2 开放。
+- 2026-12-25 F09-M 独立核验见 `docs/M2_F09_FUSION_REVIEW.md`，结果在 `outputs/m2f09/fusion/verified/`。187 次 AttnRes、185 次 SiTU 的激活读写归各自 cast_back。保留 558 笔权重读取，勿将内部输出视为零开销。2026-12-28 用户整组采纳 F09-M-D01～D05，显式 v20 已接入 372 个出口和融合内部说明。仅 v20 融合基准 b07b61ea 待人工图审，入口见第 5 节。M2 开放。
 
-- 2026-12-25 F09-L 独立核验见 `docs/M2_F09_EXPERT_DOWN_REVIEW.md`，结果在 `outputs/m2f09/expert-down/verified/`。加权前 Down 仍无独立存储证据，weighted 的 114688 B 已归 down_proj 写入，combine 按 FP32 累加并写回 BF16。用户整组采纳 F09-L-D01～D05。显式 v19 已接入，保留原存储 ID 和计费。仅融合基准报告 80f33e30 待人工图审，入口见第 5 节。M2 保持开放。
+- 2026-12-25 F09-L 独立核验见 `docs/M2_F09_EXPERT_DOWN_REVIEW.md`，结果在 `outputs/m2f09/expert-down/verified/`。加权前 Down 仍无独立存储证据，weighted 的 114688 B 已归 down_proj 写入，combine 按 FP32 累加并写回 BF16。用户整组采纳 F09-L-D01～D05。显式 v19 已接入，保留原存储 ID 和计费。2026-12-28 用户确认融合基准报告 80f33e30 人工图审通过，入口见第 5 节。M2 保持开放。
 
 - 2026-12-25 用户确认过往待审内容均通过。M3-C A12（887352aa）与 F09-B～J 的 9 份融合基准（v9～v17）均已按各自规格中的报告摘要签核。旧条目的待审描述为历史记录。新报告仍需独立审阅，M2 仍开放。
 

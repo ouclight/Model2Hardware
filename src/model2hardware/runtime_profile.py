@@ -476,7 +476,32 @@ EXPERT_DOWN_PROFILES = {
         ),
     )
 }
+FUSION_SPEC = "docs/M2_F09_FUSION_REVIEW.md"
+FUSION_CASE = "k3_attnres_situ_boundary_v1"
+
+
+@dataclass(frozen=True)
+class FusionProfile(ExpertDownProfile):
+    @property
+    def profile_id(self) -> str:
+        return f"kimi3.decode.unsharded.fusion_{self.mode}.v20"
+
+    @property
+    def plan(self) -> str:
+        return f"kimi3.decode.vllm_0_34_0.latent_mla.fusion_{self.mode}_v20"
+
+
+FUSION_PROFILES = {
+    p.profile_id: p
+    for p in (
+        FusionProfile("fused", "f0474cd32ad81ac7c7106da1fea7ebc441125b9b33e84790daeb6d311ece4ffe"),
+        FusionProfile(
+            "materialized", "76fbbb2e0908a39cabdfcbf8068f24fa7a249713475993eb25ce903eab669d3b"
+        ),
+    )
+}
 ALL_ACTIVATIONS = {
+    **FUSION_PROFILES,
     **EXPERT_DOWN_PROFILES,
     **KDA_RECURRENCE_PROFILES,
     **MLA_ATTENTION_PROFILES,
@@ -525,6 +550,8 @@ def _validate_settings(profile_id: str, settings: Any) -> None:
             expected["kda_recurrence_case"] = KDA_RECURRENCE_CASE
         if isinstance(activation, ExpertDownProfile):
             expected["expert_down_case"] = EXPERT_DOWN_CASE
+        if isinstance(activation, FusionProfile):
+            expected["fusion_case"] = FUSION_CASE
     elif profile_id == HYBRID_PROFILE_ID:
         expected = HYBRID_SETTINGS
     elif profile_id == WEIGHTS_PROFILE_ID:

@@ -1,6 +1,6 @@
 # M2-F09-M · KIMI 3 Decode 融合区域的数据移动
 
-2026-12-25，基于显式 v19（`172da62`）的独立静态核验。**187 次 AttnRes 和 185 次 SiTU 的独立激活读写均已有计费归属。** 在本批的固定条件和唯一边界计费口径下，无需再追加读写。建议下一步在节点详情说明内部结果的用途和实际出口，保留无法核验的物理流量与峰值。
+2026-12-25，基于显式 v19（`172da62`）的独立静态核验。**187 次 AttnRes 和 185 次 SiTU 的独立激活读写均已有计费归属。** 在本批的固定条件和唯一边界计费口径下，无需再追加读写。显式 v20 在 Tensor 与存储详情说明内部结果的用途和实际出口，保留无法核验的物理流量与峰值。
 
 ## 1. 核验范围与依据
 
@@ -61,7 +61,7 @@
 | leaves.csv | `5df959a9aa2f1e3255b46c0d661812d367008bf2e5a1a50aef2b69638490f992` |
 | summary.json | `c68c0760c3aab89fb2856cac1e61ca99637336dd25dfb203d2404629d7f48085` |
 
-## 4. v20 接入建议（待确认）
+## 4. v20 接入决策（2026-12-28 已整组采纳）
 
 | 决策 | 建议 |
 |---|---|
@@ -70,3 +70,50 @@
 | F09-M-D03 | 185 个 SiTU 出口按 dense [1,33792]、共享 [1,6144]、选中 [16,3072] 标注条件 BF16 存储与有效容量，说明 Gate/Up 的单次计费及 workspace13 复用 |
 | F09-M-D04 | 内部计算与视图解释融合归属，沿用原有存储 ID、算术和访问指标。保留独立存储未知、partial、not_verified 和全局峰值未知，避免把内部结果逐项计入容量 |
 | F09-M-D05 | 核对 16 个新场景、33 组历史配置、重复生成、往返、导出和双浏览器下载。抽查第 0、12、92 层、末次 AttnRes 和三类 SiTU。融合基准独立图审 |
+
+## 5. 显式 v20 接入与验收
+
+### 5.1 复现与结果解释
+
+显式 v20 继承 v19 的全部条件，增加 `fusion_case=k3_attnres_situ_boundary_v1`，公式版本为 `m2-resource-32-fusion`。默认计划不变。使用固定来源在仓库根目录运行，复跑使用新目录。物化案改用 `kimi3_runtime_fusion_materialized.json`。
+
+```bash
+.venv/bin/python -m model2hardware build-kimi3 \
+  --runtime-profile evals/m2/kimi3_runtime_fusion_fused.json \
+  --history-tokens 4096 --target-tokens-per-second 20 \
+  --output outputs/replay-f09m/kimi3_decode.json \
+  --nodes-csv outputs/replay-f09m/kimi3_decode.nodes.csv
+.venv/bin/python scripts/export_m3.py outputs/replay-f09m/kimi3_decode.json \
+  --output-dir outputs/replay-f09m/report
+```
+
+`fusion_storage.py` 复用 AttnRes 调用顺序，核对 SiTU 数据依赖、Gate/Up 的共享视图与单次写入、Down 消费、558 笔权重读和出口的旧费用。全部通过后才更新 Tensor 和关联存储。保留存储 ID、算术和逻辑访问指标。
+
+| 条件 BF16 出口 | 个数 | 存储形状 | 每次有效容量 B | 规则 |
+|---|---:|---|---:|---|
+| AttnRes | 187 | [1,7168] | 14336 | F-C-ATTNRES-1 |
+| 首层 dense SiTU | 1 | [1,33792] | 67584 | F-C-SITU-1 |
+| 共享专家 SiTU | 92 | [1,6144] | 12288 | F-C-SITU-1 |
+| 选中专家 SiTU | 92 | [16,3072] | 98304 | F-C-SITU-1 |
+
+出口容量只描述返回值。一次 AttnRes 写入还可包含前缀和块槽更新。SiTU 的选中专家出口复用 workspace13。内部计算与视图指向所属的 cast_back，独立存储和内部重读仍未知。保留 partial、not_verified，未据此推断峰值或物理流量。
+
+### 5.2 数据对账
+
+`evals/m2/audit_f09_fusion_product.py` 使用第 3 节的独立清单和 v19 原件逐场景重建预期字段。每案覆盖 S=0、4096、5758～5761、8192（20 token/s）以及 S=4096（40 token/s）。每个场景核对 7438 个输出，存储总数保持 17033。16 个场景共 1574704 行指标与 v19 一致。CSV 只变更计划名与根节点证据引用。
+
+| 融合基准文件 | SHA-256 |
+|---|---|
+| analysis.json | `4a313e811bb98c7ba6660d9b641caa2add535278eacbd13b3399871c3cf6959b` |
+| nodes.csv | `44dc6be297b22193837f9d78d22bb8047d09c304ebe3760f132dc8194241c401` |
+| report.html | `b07b61ea0eee4514e303df745fd3b4ecdfb24cf080105525ba7e32e955f04103` |
+
+33 组历史配置的场景、JSON 和 CSV 与原件逐字节一致。两案基准重复生成、往返和重复导出一致。六份离线报告均通过 Chromium 和 Firefox 加载与下载核验。对两案基准另做交互测试，每种浏览器每案各核对 301 个详情样例。验收回执为 `outputs/m2f09/fusion/acceptance/acceptance.json`，可用 `.venv/bin/python evals/m2/audit_f09_delivery.py outputs/m2f09 --version v20` 复核。
+
+### 5.3 待人工审阅
+
+本次只审阅 `outputs/m2f09/fusion/acceptance/fused/baseline/report.html`，S=4096，单请求目标 20 token/s。v19 的审阅结论独立保留。
+
+1. 检索 Tensor `kimi3.decode.baseline.decode.layer.012.pre_attention.cast_back.out`。核对 BF16 [1,7168] 返回值 14336 B 与读写各 43008 B 的分解。同层 pre_ffn 显示引用替换，无额外复制。
+2. 查看同层 score_product 的权重读取，检查 weights_view 与 softmax.divide 共享存储。核对第 0 层首个前缀直通、第 92 层 residual.add 归最终调用及 final_attnres 的读写。
+3. 分别查看第 0 层 ffn.situ、第 12 层 ffn.shared.situ、第 92 层 ffn.selected_experts.situ 的 cast_back.out。按第 5.1 节核对容量和复用说明，确认内部乘法未增加独立写出。

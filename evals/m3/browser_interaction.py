@@ -246,7 +246,8 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 visits[-1]["edge_screenshot"] = filename
     result["visits"] = visits
     version = (artifact["analysis"] or {}).get("formula_version")
-    expert_down = version == "m2-resource-31-expert-down"
+    fusion = version == "m2-resource-32-fusion"
+    expert_down = fusion or version == "m2-resource-31-expert-down"
     kda_recurrence = expert_down or version == "m2-resource-30-kda-recurrence"
     mla_attention = kda_recurrence or version == "m2-resource-29-mla-attention"
     mla_bmm = mla_attention or version == "m2-resource-28-mla-bmm"
@@ -840,6 +841,43 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                         ("node", base + "combine", ["114688 B", "7168 B", "无 finalize 复制"]),
                     ]
                 )
+        fusion_shapes = {}
+        if fusion:
+            for suffix, terms, rows, width in [
+                ("layer.000.pre_attention", ["首层 native", "28672 B"], 1, 7168),
+                ("layer.012.pre_attention", ["1 个历史块", "43008 B"], 1, 7168),
+                ("layer.012.pre_ffn", ["前缀引用替换", "2 个历史块"], 1, 7168),
+                ("final_attnres", ["8 个历史块", "143360 B"], 1, 7168),
+                ("layer.000.ffn.situ", ["Gate/Up", "67584 B"], 1, 33792),
+                ("layer.012.ffn.shared.situ", ["Gate/Up", "12288 B"], 1, 6144),
+                ("layer.092.ffn.selected_experts.situ", ["复用 workspace13", "98304 B"], 16, 3072),
+            ]:
+                key = phase + "." + suffix + ".cast_back"
+                tid = key + ".out"
+                fusion_shapes[tid] = [rows, width]
+                amount = f"{2 * rows * width} B"
+                rule = "F-C-SITU-1" if suffix.endswith("situ") else "F-C-ATTNRES-1"
+                samples.extend(
+                    [
+                        ("tensor", tid, terms),
+                        ("storage", tid + ".storage", [amount, rule]),
+                        ("node", key, [amount]),
+                    ]
+                )
+            for suffix, term in [
+                ("layer.000.pre_attention.prefix_only", "融合内部视图"),
+                ("layer.012.pre_attention.score_product", "保留权重读取 14336 B"),
+                ("layer.012.pre_attention.weights_view", "融合内部视图"),
+                ("layer.012.attention_prefix.reset", "前缀引用替换"),
+                ("layer.012.block_write.copy", "保存更新后的前缀"),
+                ("layer.092.residual.add", "final_attnres.cast_back"),
+                ("layer.000.ffn.situ.gate_mul", "融合内部计算"),
+                ("layer.012.ffn.shared.situ.up_float", "融合内部计算"),
+                ("layer.092.ffn.selected_experts.situ.multiply", "融合内部计算"),
+            ]:
+                tid = phase + "." + suffix + ".out"
+                fusion_shapes[tid] = None
+                samples.append(("tensor", tid, [term, "激活读写归"]))
         for number, (kind, key, expected) in enumerate(samples):
             family = "kda" if number < kda_count else "mla"
             if number >= previous_count:
@@ -969,6 +1007,15 @@ def exercise(page, artifact, screenshot_dir, browser_name):
                 )
                 assert shown["compute_dtype"]["value"] == (None if combined else "BF16")
                 assert shown["accumulation_dtype"]["value"] == ("FP32" if combined else None)
+            elif kind == "tensor" and key in fusion_shapes:
+                shape = fusion_shapes[key]
+                if shape:
+                    assert shown["storage_dtype"]["value"] == "BF16"
+                    assert list(map(int, shown["stored_shape"]["value"])) == shape
+                else:
+                    assert shown["storage_dtype"]["value"] is shown["stored_shape"]["value"] is None
+                sid = key.replace(".weights_view.out", ".softmax.divide.out") + ".storage"
+                assert shown["storage_id"] == sid
             elif kind == "tensor" and family == "f09":
                 assert shown["storage_dtype"]["value"] == "BF16"
                 width = projection_widths.get(key, 7168)

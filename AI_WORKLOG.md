@@ -6572,3 +6572,29 @@ v19 产物在 `outputs/m2f09/v19/`，仅融合基准 80f33e30 待独立人工图
 
 本范围已计激活读写 37414912 / 15589376 B。558 笔权重读取另计，不能因输出留在融合区域内就抹去读取。weights_view 与 softmax.divide 共用存储。首层 native 打分权重预加载、内部重读、物理流量和峰值仍未知。
 ---
+
+### 2026-12-28 | F09-M v20 融合出口与访存归属接入
+
+**工具**：Codex
+**操作人**：未指定
+
+#### 做了什么
+
+登记用户确认 v19 融合基准 80f33e30 人工审阅通过。按已采纳的 F09-M-D01～D05，在显式 v20 两案标注 187 次 AttnRes 和 185 次 SiTU 的条件 BF16 出口容量，说明内部计算、视图与激活访问的归属。
+
+#### 改动的文件
+
+`src/model2hardware/{fusion_storage,kimi3,runtime_profile,scenarios}.py`、v20 双配置、`evals/m2/audit_f09_{fusion_product,delivery}.py`、`evals/m3/browser_interaction.py`、`tests/test_f09_fusion_product.py`、F09-L/M 审阅文档、M2 规格和项目进度说明。
+
+#### 当前状态
+
+产品结果见 `outputs/m2f09/v20/`，验收回执见 `outputs/m2f09/fusion/acceptance/acceptance.json`。仅本批融合基准 b07b61ea 待人工审阅，见 F09-M 第 5.3 节。M2 保持开放。
+
+#### 验收情况
+
+2500 项测试通过，含新增 13 项。格式、类型、311 份来源哈希与 695 项元数据检查通过。33 组历史配置逐字节一致。16 个场景共 1574704 行指标与 v19 一致。六份报告通过双浏览器核验，两案基准各在每种浏览器核对 301 个详情样例。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+出口容量不叠加到原有访问量。保留 558 笔权重读取与选中专家 workspace13 复用。内部重读、物理流量与全局峰值仍未知。
+---
