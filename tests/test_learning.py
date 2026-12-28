@@ -265,3 +265,19 @@ def test_unavailable_layer_preserves_decode_home(example):
     home = learning_home(example)
     assert home["layer_guide"] is None
     assert home["steps"][2]["node_ids"][1] == LAYER
+
+
+def test_projection_guide_references_verified_records_only(example):
+    from model2hardware.report_bundle import learning_home
+
+    home = learning_home(example)
+    assert set(home["projections"]) == {Q}
+    q = home["projections"][Q]
+    assert q["number"] == 2 and q["layer"] == LAYER
+    assert q["tensors"] == [t.id for t in example.ir.tensors]
+    assert q["metrics"] == [m.name for m in example.analysis.metrics]
+    assert not {"shape", "values", "stored_shape"} & q.keys()
+    example.ir.tensors[1].stored_shape.value = None
+    fallback = learning_home(example)
+    assert fallback["projections"] == {}
+    assert fallback["layer_guide"] == home["layer_guide"]

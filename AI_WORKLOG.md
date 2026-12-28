@@ -7046,3 +7046,32 @@ M3D-LEARN-02 与历史 HTTP 决策编号分开。D03 应分别检查全局及各
 
 第 92、93 层连续使用 MLA。共用页面和折叠不能合并参数、状态或计费。D05 再推进节点详情与 Tensor、数学公式讲解。
 ---
+
+### 2026-12-28 20:49 | M3-D05 算子详情与 KDA 查询投影
+
+**工具** Codex
+
+用户确认 D04 融合报告 b870acfa 审阅通过。Codex 实施 D05。
+
+#### 做了什么
+
+工程详情为 40 类算子补充用途与输入输出预览。学习层页和工程节点共用 KDA 查询投影讲解，包含点积练习、计算量推导、逻辑与存储形状、精度原因和共享读写归属。
+
+#### 改动的文件
+
+- src/model2hardware/ 下的 _learning_content.py、report_bundle.py、_layer_guide.py、_learning_ui.py、_report_ui.py 和 _node_lessons.py。
+- tests/test_learning.py、evals/m3/browser_nodes.py 和 docs/M3D05_NODE_LESSONS.md。
+
+#### 当前状态
+
+仅融合报告 027a1c3d 及样图待人工审阅。单独物化 a014013d 仅技术核验。未改分析数据、布局索引或 previews。
+
+#### 验收情况
+
+- 两案各 98422 项指标，JSON、CSV 与 v20 各自原始基准逐字节相同。两案各 16195 个算子的类型集合与说明表一致，69 组查询投影的三个张量及五项指标逐一核对。2614 项测试按文件分批通过，Ruff 和 mypy 通过。
+- 两案均在 Chromium 与 Firefox 验证首页、93 层、讲解入口、工程定位和窄屏。融合案另通过双浏览器冒烟和完整交互，各 301 项边界核验。回执在 outputs/m3d05/verified/。
+
+#### 重要决定 / 坑 / 下一个 AI 需要知道的事
+
+KDA 的讲解仅限已绑定节点，不能套到 MLA。驻留和逻辑访问均保留总量未知与原因。下一步 D06 推进专项讲解。
+---

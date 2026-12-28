@@ -1,6 +1,7 @@
 """Fixed M3 B UI resources, embedded into the same offline and HTTP report."""
 
 from ._learning_ui import LEARN_CSS, LEARN_HTML, LEARN_SCRIPT, MODE_HTML
+from ._node_lessons import NODE_CSS, NODE_HTML, NODE_SCRIPT
 
 CSS = (
     """
@@ -250,6 +251,7 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
 }
 """
     + LEARN_CSS
+    + NODE_CSS
 )
 
 HTML_BODY = (
@@ -275,6 +277,7 @@ HTML_BODY = (
 </header>
 """
     + LEARN_HTML
+    + NODE_HTML
     + """
 <div id="workspace">
 <aside id="navigation" class="panel" aria-label="层级与检索">
@@ -354,7 +357,8 @@ CSV 含来源文本，电子表格导入时请按文本处理。界面只读，�
 )
 
 UI_SCRIPT = (
-    LEARN_SCRIPT
+    NODE_SCRIPT
+    + LEARN_SCRIPT
     + r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;
   var zoom = 1, graphWidth = 600, graphHeight = 200, history = [], historyPosition = -1;
@@ -525,6 +529,7 @@ UI_SCRIPT = (
       var tensor = await record("tensor", id), row = element("div", undefined, "entry");
       row.appendChild(button(id, function () { return inspect("tensor", id); }));
       row.appendChild(element("p", "逻辑 shape " + prettyKnown(tensor.shape) +
+        " · 存储形状 " + prettyKnown(tensor.stored_shape) +
         " · 存储精度 " + prettyKnown(tensor.storage_dtype) + " · " + tensor.role, "muted"));
       list.appendChild(row);
     }, "无直接关联记录");
@@ -582,6 +587,7 @@ UI_SCRIPT = (
   }
   async function nodeDetails(parent, value) {
     parent.appendChild(nodeSummary(value));
+    await operatorGuide(parent, value);
     var node = value.node, identity = block(parent, "身份与语义");
     var path = await pathTo(node.id);
     fields(identity, [["ID", node.id], ["路径", path.map(function (item) { return item.label + " ["
@@ -1352,7 +1358,7 @@ UI_SCRIPT = (
       setFocusMode(!document.body.classList.contains("focus-mode"));
     });
     document.addEventListener("keydown", function (event) {
-      if (document.body.classList.contains("learning")) return;
+      if (el("q-lesson").open || document.body.classList.contains("learning")) return;
       var target = event.target;
       if (target && target.closest && target.closest("input, select, textarea")) return;
       if (event.key === "Escape") {

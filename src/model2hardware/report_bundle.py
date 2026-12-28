@@ -11,6 +11,7 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+from model2hardware._learning_content import OPERATOR_NOTES
 from model2hardware._report_assets import CSS, HTML_BODY, SCRIPT
 from model2hardware.cli import json_text
 from model2hardware.contracts import Artifact
@@ -129,6 +130,31 @@ def _layer_guide(lessons: dict[str, Any]) -> dict[str, Any] | None:
     return {"layers": layers, "types": descriptions}
 
 
+def _projections(lessons: dict[str, Any]) -> dict[str, Any]:
+    """Reference verified Q records. Values, shapes and reasons stay in the lazy catalog."""
+    chapters = lessons["chapters"]
+    projections = {}
+    for number, layer in enumerate(chapters["layers"]["steps"], start=1):
+        layer_id, attention = layer["node_ids"][:2]
+        key = attention + ".q_proj"
+        chapter = chapters.get(key)
+        if not chapter or chapter["status"] != "bound":
+            continue
+        q, product = chapter["steps"]
+        if q["node_ids"] != [key] or product["node_ids"] != [key]:
+            continue
+        projections[key] = {
+            "number": number,
+            "layer": layer_id,
+            "tensors": q["tensor_ids"],
+            "metrics": q["metric_names"],
+            "explanation": q["text"],
+            "product": product["text"],
+            "sources": [q["source"], product["source"]],
+        }
+    return projections
+
+
 def learning_home(artifact: Artifact) -> dict[str, Any] | None:
     """Ship the validated overview and optional layer guide without the full lesson tree."""
     lessons = build_lessons(artifact)
@@ -152,6 +178,8 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
         "labels": labels,
         "glossary": lessons["glossary"],
         "layer_guide": _layer_guide(lessons),
+        "operator_notes": dict(OPERATOR_NOTES),
+        "projections": _projections(lessons),
     }
 
 

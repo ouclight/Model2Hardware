@@ -100,6 +100,7 @@ LEARN_SCRIPT = (
     LAYER_SCRIPT
     + r"""
   function initLearning(home) {
+    lessonData = home;
     var stages = [
       ["embedding", "输入编号 → 查表", "Embedding · 词嵌入", "7,168 维特征",
         "编号只用来选取一行。取出的 7,168 个数构成当前 Token 的初始特征。"],

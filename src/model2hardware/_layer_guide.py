@@ -63,6 +63,7 @@ LAYER_HTML = """
 </div>
 <div class="actions"><button id="guide-prev">← 上一层</button>
 <button id="guide-next">下一层 →</button>
+<button id="guide-q" hidden>看 Q 投影怎么算</button>
 <button id="guide-jump">在工程图中查看</button></div>
 <details><summary>同一类层为什么还要重复计算？</summary>
 <p>结构相同，权重各自学习。前一层的输出会参与下一层计算；折叠只改变展示，
@@ -82,6 +83,11 @@ LAYER_SCRIPT = r"""
       currentIndex = i;
       var row = rows[i], kind = row.kind, info = types[kind];
       menu.value = row.id;
+      var projection = row.id + ".attention.q_proj";
+      el("guide-q").hidden = !lessonData.projections[projection];
+      el("guide-q").onclick = function () {
+        run(function () { return openProjection(projection, jump); });
+      };
       select(row.id);
       tiles.forEach(function (tile, n) { tile.setAttribute("aria-pressed", String(n === i)); });
       tabs.forEach(function (tab) {
