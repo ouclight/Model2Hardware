@@ -368,3 +368,26 @@ def test_data_guide_separates_usage_and_storage(role, suffix, category, op, expe
 
     t = Obj(id=LAYER + ".attention." + suffix, role=role, producer=None if not op else "producer")
     assert _classify(t, category, op) == expected
+
+
+def test_playback_keeps_only_operator_examples_in_bound_topics(example):
+    from model2hardware.report_bundle import learning_home
+
+    tracks = learning_home(example)["playback"]
+    # This fixture has one complete KDA chapter but lacks layer exits.
+    assert set(tracks) == {LAYER + ".KDA"}
+    steps = tracks[LAYER + ".KDA"]
+    assert len(steps) == 5
+    assert steps[0]["node_ids"] == [LAYER + ".attention." + p + "_proj" for p in "qkv"]
+    assert steps[1]["node_ids"] == [LAYER + ".attention.conv_history_write"]
+    assert steps[3]["node_ids"][2] == LAYER + ".attention.recurrence.update"
+    assert steps[4]["node_ids"][0] == LAYER + ".attention.recurrence.readout"
+    example.ir.nodes = [n for n in example.ir.nodes if not n.id.endswith("recurrence.update")]
+    assert learning_home(example)["playback"] == {}
+
+
+def test_missing_guide_has_no_playback(example):
+    from model2hardware.report_bundle import learning_home
+
+    example.ir.nodes = [n for n in example.ir.nodes if n.id != LAYER + ".residual"]
+    assert learning_home(example)["playback"] == {}

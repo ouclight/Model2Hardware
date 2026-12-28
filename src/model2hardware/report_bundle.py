@@ -14,6 +14,7 @@ from typing import Any
 from model2hardware._data_guide import data_guide
 from model2hardware._learning_content import OPERATOR_NOTES
 from model2hardware._module_lessons import module_lessons
+from model2hardware._playback import playback
 from model2hardware._report_assets import CSS, HTML_BODY, SCRIPT
 from model2hardware.cli import json_text
 from model2hardware.contracts import Artifact
@@ -175,7 +176,7 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
         for node in artifact.ir.nodes
         if node.id in targets
     }
-    return {
+    home = {
         "version": lessons["version"],
         "steps": steps,
         "labels": labels,
@@ -186,6 +187,8 @@ def learning_home(artifact: Artifact) -> dict[str, Any] | None:
         "projections": _projections(lessons),
         "modules": module_lessons(artifact, lessons),
     }
+    home["playback"] = playback(artifact, home)
+    return home
 
 
 def build_bundle(artifact: Artifact, *, input_sha256: str) -> dict[str, bytes]:

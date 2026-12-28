@@ -4,6 +4,7 @@ from ._data_ui import DATA_CSS, DATA_HTML, DATA_SCRIPT
 from ._learning_ui import LEARN_CSS, LEARN_HTML, LEARN_SCRIPT, MODE_HTML
 from ._module_ui import MODULE_CSS, MODULE_HTML, MODULE_SCRIPT
 from ._node_lessons import NODE_CSS, NODE_HTML, NODE_SCRIPT
+from ._playback_ui import PLAY_CSS, PLAY_HTML, PLAY_SCRIPT
 
 CSS = (
     """
@@ -256,6 +257,7 @@ body.focus-mode #canvas { height: calc(100vh - 150px); }
     + NODE_CSS
     + MODULE_CSS
     + DATA_CSS
+    + PLAY_CSS
 )
 
 HTML_BODY = (
@@ -284,6 +286,7 @@ HTML_BODY = (
     + NODE_HTML
     + MODULE_HTML
     + DATA_HTML
+    + PLAY_HTML
     + """
 <div id="workspace">
 <aside id="navigation" class="panel" aria-label="层级与检索">
@@ -366,6 +369,7 @@ UI_SCRIPT = (
     NODE_SCRIPT
     + MODULE_SCRIPT
     + DATA_SCRIPT
+    + PLAY_SCRIPT
     + LEARN_SCRIPT
     + r"""
   var currentView, visibleNodes = [], detailGeneration = 0, searchGeneration = 0;

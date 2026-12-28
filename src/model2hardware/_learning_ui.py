@@ -81,6 +81,7 @@ LEARN_HTML = (
 <p id="learn-text"></p><p id="learn-tip" class="tip"></p></div>
 <div class="actions"><button id="learn-prev">← 上一步</button>
 <button id="learn-next"></button></div>
+<button id="learn-play" hidden>播放 Decode 流程</button>
 <button id="learn-data">看单步数据</button>
 <div class="actions"><label for="learn-target">对应节点</label>
 <select id="learn-target"></select><button id="learn-jump">在工程图中查看 →</button></div>
@@ -214,6 +215,7 @@ LEARN_SCRIPT = (
       targets.value = id; chosen[1] = id;
     }, jump);
     setupDataGuide(home.data, mode);
+    setupPlayback(home, jump);
     showStep(0);
     el("mode-switch").hidden = false;
     mode(true);

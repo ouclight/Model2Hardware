@@ -5,6 +5,7 @@ MODULE_HTML = """
 <header><div><small id="module-layer"></small><h2 id="module-name"></h2></div>
 <button id="module-close" autofocus>关闭</button></header>
 <section><p id="module-why"></p>
+<button id="module-play" hidden>播放本节</button>
 <div class="module-grid">
 <div id="module-list" role="group" aria-label="讲解步骤"></div>
 <article><div aria-live="polite">
@@ -80,6 +81,8 @@ MODULE_SCRIPT = r"""
     };
     function open(name, steps) {
       var info = intro[name], menu = el("module-list"), dialog = el("module-lesson");
+      el("module-play").dataset.track = layer + "." + name;
+      el("module-play").hidden = !lessonData.playback[layer + "." + name];
       say("module-layer", "第 " + number + " 层 · " + name);
       say("module-name", info[0]); say("module-why", info[1]);
       say("module-question", "想一想 · " + info[2]); say("module-answer", info[3]);

@@ -64,6 +64,8 @@ LAYER_HTML = """
 <div id="guide-topics"></div>
 <div class="actions"><button id="guide-prev">← 上一层</button>
 <button id="guide-next">下一层 →</button>
+<button id="guide-play" hidden>播放本层</button>
+<button id="guide-sequence" hidden>从本层往后播放</button>
 <button id="guide-data">看本层数据</button>
 <button id="guide-q" hidden>看 Q 投影怎么算</button>
 <button id="guide-jump">在工程图中查看</button></div>
@@ -86,6 +88,7 @@ LAYER_SCRIPT = r"""
       var row = rows[i], kind = row.kind, info = types[kind];
       menu.value = row.id;
       moduleGuide(row.id, i+1, jump);
+      el("guide-play").hidden = !lessonData.playback[row.id];
       el("guide-data").hidden = !lessonData.data.layers[row.id].length;
       var projection = row.id + ".attention.q_proj";
       el("guide-q").hidden = !lessonData.projections[projection];
