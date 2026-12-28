@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>一个 Token 的旅程 · Kimi 3 Decode</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#152b40;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{max-width:1210px;margin:auto;padding:0 26px}header{background:#102c40;color:white}
+.bar,nav,.foot,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{min-height:68px;padding:12px 0}.brand{font-weight:750;letter-spacing:.4px}.mark{display:inline-block;color:#092f38;background:#66e0c4;padding:4px 9px;border-radius:7px;margin-right:9px;font:bold 16px monospace}
+.sub{color:#bdd1dc;font-size:14px}.push{margin-left:auto}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}button{border:1px solid #c8d6df;background:white;padding:7px 14px;border-radius:9px}
+button:hover,a:hover{border-color:#087c72;background:#e8f7f3;color:#105149}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #da7712;outline-offset:3px}
+header button{background:#20445b;color:white;border-color:#527389;font-size:14px}
+nav{gap:0;border-bottom:1px solid #cfdbe1;margin-bottom:22px}
+nav a{flex:1;padding:15px 8px;text-align:center;border-bottom:3px solid transparent;color:#4e6272}
+nav a[aria-current]{color:#00695f;border-color:#00897d;font-weight:bold;background:#e2f3ef}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(25px,3vw,34px);line-height:1.35;letter-spacing:-.8px}h2{font-size:21px}h3{font-size:17px}
+small,.muted{color:#516979;font-size:14px}.eyebrow{font:700 13px/2 monospace;color:#006e64;letter-spacing:1.4px}
+.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:20px;margin-top:20px;align-items:start}
+section,article,dialog{background:#fff;border-radius:16px;padding:22px;border:1px solid #d8e2e8;min-width:0}
+section{background:linear-gradient(130deg,#fff,#f9fcfd)}
+article{border-top:4px solid #008576}article h2{margin-top:6px}
+.stage{display:flex;align-items:center;text-align:left;gap:13px;width:100%;padding:10px 14px;border-radius:11px}
+.stage b{display:block}.stage small{display:block}.stage[aria-pressed=true],button[aria-pressed=true]{border-color:#008576;background:#e7f7f2;box-shadow:inset 3px 0 #008576;color:#064e49}
+.num{background:#e5edf3;border-radius:7px;width:30px;text-align:center;flex:none;font:bold 15px/30px monospace}
+[aria-pressed=true] .num,.primary{background:#00746b;color:white;border-color:#00746b}
+.flow{font:14px/25px monospace;color:#346584;padding-left:23px}
+.flow strong{font-size:18px;color:#007d72;margin-right:15px}
+code,.code{font-family:ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.note,.hint,.math{background:#ebf3fd;border-radius:10px;padding:13px 16px;margin:14px 0;color:#1d496b}
+.hint{background:#fff3dc;color:#784208}.math{background:#113449;color:#f4fbfe;font:16px/1.85 monospace;overflow-wrap:anywhere}
+.note b,.hint b{display:block}summary{cursor:pointer;color:#11695f;font-weight:600}details{border-top:1px solid #dae5ea;padding:12px 0}details p{margin:9px 0 0}
+.foot{justify-content:space-between;margin:18px 0}.foot a{padding:10px 14px;border-radius:10px}
+footer{border-top:1px solid #c8d7df;padding:14px 0 36px;font-size:14px;color:#49616f}
+.map{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;margin:14px 0}
+.map button{font:600 13px/34px monospace;border-radius:6px;padding:0;border:1px solid transparent}
+.A{background:#fbe5bd;color:#704514}.B{background:#ccefe7;color:#07544f}.C{background:#e0e2fc;color:#423e84}
+.map button[aria-pressed=true]{outline:2px solid #122f47;outline-offset:1px;background:#122f47;color:white}
+.legend{font-size:14px}.legend span{border-radius:6px;padding:4px 8px}
+.track{display:flex;align-items:center;gap:10px;margin:14px 0;flex-wrap:wrap}
+.track span{border-radius:8px;padding:7px 11px;background:#e2edf9;color:#1f4c73}
+.track .weight{background:#efe8fc;color:#56308d}.track .out{background:#dbf4ec;color:#07544f}
+table{width:100%;font-size:14px;border-collapse:collapse}td,th{border-bottom:1px solid #d8e2e8;padding:8px 3px;text-align:left}
+dialog{color:inherit;width:min(92%,600px);max-height:86vh}dialog::backdrop{background:#102c4099}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.wrap{padding:0 15px}section,article{padding:15px}nav a{flex:1 1 30%;padding:8px 2px;font-size:14px}.map{grid-template-columns:repeat(8,1fr)}.bar{gap:7px}.stage{padding:8px}.sub{width:100%;order:3}}
+@media(max-width:480px){.map{grid-template-columns:repeat(6,1fr)}.foot a{font-size:14px;padding:8px}.stage small{font-size:13px}.flow{padding-left:16px}.row{gap:7px}}
+</style>
+<header><div class="wrap"><div class="bar"><div class="brand"><span class="mark">M2H</span>Kimi 3</div>
+<span class="sub">Decode 单步 · 教学原型 / 01</span><button class="push" id="terms">术语速查</button><button id="source">数据依据</button></div></div></header>
+<div class="wrap"><nav aria-label="学习章节"></nav><main></main>
+<footer>仅作静态推理讲解 · v20 融合基准 · 部分分析 partial · 语义覆盖 not_verified<br>
+阅读顺序表示逻辑依赖。图中没有实测耗时，未知值不按 0 处理。</footer></div>
+<dialog aria-labelledby="dlg-title"><form method="dialog"><button class="push" style="float:right">关闭</button></form><div id="help"></div></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const names=['生成一个 Token','读懂 93 层','拆开典型层','进入 KDA','算一次 Q 投影'];
+const questions=['模型如何选出下一个 Token？','93 层都做同样的事吗？','第 2 层如何利用历史，再加工特征？','KDA 怎样记住之前的信息？','一次 Q 投影要算多少次乘加？'];
+const intros=[
+'一个 Token 是分词器划分的文本单位。假设之前的 4,096 个 Token 已经处理完，现在只送入 1 个新编号。点选下方步骤，看看编号如何变成下一个编号。',
+'从左往右、逐行阅读。每格代表一次独立的层计算。点选任意层，比较它使用的历史信息和前馈网络。',
+'第 2 层（Layer 1）是 68 个 KDA + MoE 层中的一个。注意力负责结合历史，前馈网络负责加工当前特征。',
+'这里沿第 2 层的注意力分支继续。KDA 同时保存最近几步的局部信息和不断更新的递推状态。',
+'跟随第 2 层的查询向量 Q。这里把单个 Token 展平为一行，矩阵的每个输出列都对应一个点积。'];
+const steps={
+0:[
+['输入编号 → 查表','Embedding · 词嵌入','1 × 7,168','从编号变成向量','Token ID 只是一个编号。用它在嵌入表中取出一行，得到 7,168 个数。后续各层逐步把上下文信息加入这行数。','这行数表示当前 Token 的特征。示意形状省略了长度为 1 的序列轴。'],
+['结合历史，更新特征','Transformer × 93','1 × 7,168','为什么只输入一个编号就能用上文？','前面的 Token 已经留下状态。69 层 KDA 读取并更新递推状态和短卷积历史，24 层 MLA 从压缩缓存中访问历史信息。每层都有自己的参数。','旁路输入和输出都很重要。旧状态 → 本步计算 → 更新后的状态，供下一个 Token 使用。'],
+['汇聚并调整特征','最终 AttnRes + RMSNorm','1 × 7,168','让最后的特征适合打分','模型汇聚已经形成的层块信息与当前累积特征。RMSNorm 根据这一行数的均方根调整尺度，再应用学到的缩放参数。','向量长度仍是 7,168。形状相同，里面的值已经改变。'],
+['为每个候选编号打分','LM Head · 输出投影与得分处理','163,840 个得分','从特征转换到词表','将最终向量与输出权重相乘。词表的每个候选编号都得到一个分数，称为 logit。','得分可以为负，也不要求加起来等于 1。当前场景按得分选取，不需要先把它们全部转成概率。'],
+['取最高分的编号','Greedy Argmax · 贪心选择','','生成一步，接着怎么办？','在当前基准中，选择得分最高的编号。例如三个候选的得分为 0.2、1.7、−0.4，就选择第二个。这里只用三个虚构得分示意。','若未遇到结束条件，把选中的编号和更新后的状态送给下一步。文本还原和服务排队在本图范围之外。']],
+2:[
+['为注意力汇聚特征','AttnRes · 第一次','注意力输入','先决定注意力要看什么','prefix 是当前层块中累积的特征。AttnRes 将可用层块信息和当前累积特征按权重组合，再经过归一化，交给注意力。','跨层信息来自同一步中的不同网络层，与跨 Token 保存的历史状态分开。'],
+['结合上文','KDA · 注意力','注意力增量','把历史信息带到当前步','利用当前向量产生查询、键和值，用短卷积处理局部信息，再更新递推状态并从中读出结果。','更新后的状态会保留到下一个 Token。注意力增量则交给本层的累加步骤。'],
+['累加注意力结果','Attention 后 prefix 更新','更新后的 prefix','保留原先的贡献','把注意力输出加回当前累积特征。这样后续模块仍可利用之前的信息。','示意等式为 prefix 新值 = prefix 原值 + 注意力增量。'],
+['为前馈网络再次汇聚','AttnRes · 第二次','前馈输入','为什么再汇聚一次？','第一次是为注意力准备输入。现在 prefix 已包含注意力带来的新信息，需要为前馈网络重新组合特征。','两次调用服务不同的子模块，输入和参数也可能不同。'],
+['选择专家，加工特征','LatentMoE + 共享专家','专家合并结果','896 个路由专家都计算吗？','路由器给 896 个专家打分并选择 16 个。路由分支将 7,168 维压到 3,584 维，经选中专家处理、加权汇总和归一化后升回 7,168 维。','另有两个共享专家对应的计算，不参加上述选择。两条分支的结果相加。存放所有专家的容量与每步选中部分的读取量要分开看。'],
+['累加前馈结果','FFN 后 prefix 更新','','把结果交给下一层','再把前馈增量加回 prefix，传给第 3 层。网络沿层号推进，当前 Decode 步还没有结束。','每过一层仍在处理同一个当前位置。直到末端选出下一个编号，才完成一次生成。']],
+3:[
+['产生 Q、K、V','三个投影，各 12,288 维','每路 96 头 × 128 维','同一个输入，为什么要投影三次？','Q 表示要查询的方向，K 为更新和预测提供线索，V 提供要写入的内容。三者由同一输入经过不同权重得到。','每一路的 12,288 个数可分为 96 组，每组 128 个。分组本身不改变元素数。'],
+['处理近邻信息','短卷积 + SiLU','局部处理后的 Q、K、V','利用最近几个位置','对各通道使用宽度为 4 的短卷积，把当前位置和最近的历史值结合，再经过非线性函数 SiLU。','短卷积需要保存近期数据。它和下一步的递推矩阵是两种不同的状态。'],
+['控制旧信息与新信息','Q/K 归一化、衰减与更新门','归一化向量与门控参数','留多少，写多少？','调整 Q、K 的长度并缩放 Q。由输入另外算出衰减和更新强度，分别控制旧状态的保留和新信息写入。','门控来自独立输入分支。这里按理解顺序分组，实际运算可融合或重叠。'],
+['用预测误差更新状态','Delta 递推','新状态供本步和后续使用','只写入需要修正的部分','先衰减旧状态，用 K 从中预测一个值。比较预测与当前 V，再利用 K 和门控后的差值修正状态。','历史状态 → 衰减 → 预测 → 误差修正 → 新状态。单序列固定模型下，递推矩阵的形状不会随历史长度增长。'],
+['读出并返回主路径','Q 读出、门控归一化、输出投影','','如何得到本层的注意力结果？','用 Q 从更新后的状态读出信息，按头归一化并门控。把各头结果合并，从 12,288 维投影回 7,168 维。','注意力增量返回 prefix 更新步骤。新状态留给下一次 Decode。']]
+};
+const quiz=[
+['每经过一层就生成一个新 Token 吗？','不会。93 层共同处理当前位置，输出端才选出下一个编号。'],
+['最后两层分别是什么类型？','第 92、93 层都是 MLA + MoE。最后一层是四层周期之外的额外 MLA 层。'],
+['每层每步只选择 16 个路由专家，能否只保存 16 个？','不同输入可能选中不同专家，完整路由专家参数仍须可用。共享专家另计。'],
+['历史变长时，KDA 和 MLA 保存的内容有何区别？','KDA 更新固定形状的递推状态及短卷积历史。MLA 保存随有效位置数增加的压缩 KV 数据。'],
+['把 12,288 个数分成 96 头，需要再乘一次 96 吗？','不需要。96 × 128 已经包含在输出列数里。']];
+const glossary=[
+['Token','分词器处理的一段文本单位，可能是字、词或词的一部分。ID 是它的编号。'],
+['Decode','给定当前编号和已有状态，预测下一个编号，并更新状态。这里仅看单步。'],
+['Tensor / Shape','张量是按多个轴组织的数据，形状列出每个轴的长度。例 [1,1,7168] 表示一个请求、一个当前位置、每个位置 7168 个特征。'],
+['权重 / 激活','权重是模型学习得到的参数。激活是输入经过计算后产生的中间数据。'],
+['AttnRes / prefix','跨层特征加权汇聚 / 当前层块的累积特征。这里的 prefix 不指文本前缀。'],
+['KDA / MLA','两种使用历史信息的注意力机制。KDA 递推更新状态，MLA 使用压缩的键值缓存。'],
+['FFN / Dense / MoE','前馈网络逐位置加工特征。Dense 使用固定网络，MoE 为不同输入选择专家。'],
+['BF16 / MAC / FLOPs','16 位浮点存储格式 / 乘加次数 / 浮点运算次数。本报告一次乘加按两次浮点操作计。']];
+let page=0,layer=2,active=[0,0,0,0,0];
+function type(n){return n===1?'A':n%4===0||n===93?'C':'B'}
+const types={A:'KDA + Dense',B:'KDA + MoE',C:'MLA + MoE'};
+function map(){
+ return '<section><h2>按执行顺序选一层</h2><div class="row legend"><span class="A">A · KDA + Dense × 1</span><span class="B">B · KDA + MoE × 68</span><span class="C">C · MLA + MoE × 24</span></div><div class="map">'+
+ Array.from({length:93},(_,i)=>{let n=i+1,t=type(n);return '<button class="'+t+'" title="'+types[t]+'" aria-label="第 '+n+' 层，'+types[t]+'" data-layer="'+n+'">'+t+n+'</button>'}).join('')+
+ '</div><small>字母标类型，数字标层号。第 1 层使用普通前馈网络。第 4、8、…、92 层及第 93 层使用 MLA。相同类型的层有独立参数。</small></section>'
+}
+function flow(){
+ return '<section><div class="row"><h2>选择一个步骤</h2><small class="push">按箭头从上往下读</small></div>'+
+ steps[page].map((s,i)=>'<button data-step="'+i+'" class="stage"><span class="num">'+(i+1)+'</span><span><b>'+s[0]+'</b><small>'+s[1]+'</small></span></button>'+
+ (s[2]?'<div class="flow"><strong>↓</strong>'+s[2]+'</div>':'')).join('')+'</section>'
+}
+function projection(){
+ return '<section><h2>输入 × 权重 → 查询向量</h2><div class="track"><span>X · 1 × 7168</span> × <span class="weight">W · 7168 × 12288</span> → <span class="out">Q · 1 × 12288</span></div>'+
+ '<div class="math">Q = X W<br>Q[j] = Σ X[i] × W[i, j]</div><p>固定一个输出列 j。让输入的 7,168 个数和这一列中对应的数分别相乘，再把乘积相加。</p>'+
+ '<div class="row">'+['看小例子','展开计算量','查看存储与访问'].map((s,i)=>'<button data-step="'+i+'">'+s+'</button>').join('')+'</div>'+
+ '<details style="margin-top:18px"><summary>为什么有时看到三个维度？</summary><p>逻辑输入 [1, 1, 7168] → 输出 [1, 1, 12288]。当前只有一个请求和一个位置，存储视图分别为 [1, 7168] 和 [1, 12288]。按头解释输出可写成 [1, 1, 96, 128]。</p><p>数学公式中的权重为 [7168, 12288]，基准记录的权重存储形状为 [12288, 7168]。轴顺序不同不能证明执行了额外复制。</p></details></section>'
+}
+const qPanels=[
+['先算一个输出数','<p>假设输入只有两个特征 [2, 3]，权重中的一列是 [4, 5]。</p><div class="math">2 × 4 + 3 × 5 = 23</div><p>这列得到 23。换另一列重复这个过程，就能拼成一整行输出。这里的数值仅用于练习。</p>'],
+['从一个点积到全部列','<p>实际每列按 7,168 次乘加计。96 个头各 128 维，一共 12,288 列。</p><div class="math">1 × 7,168 × 12,288<br>= 88,080,384 MAC<br>× 2 = 176,160,768 FLOPs</div><p>这里一次乘加计两次浮点运算。结果表示一个 Token 在这一层的 Q 投影工作量，未包含 K 和 V。每次只有一行输入，权重的复用机会较少。若每步都需从外部读取大量权重，带宽可能限制速度。</p>'],
+['为什么读写和计算不能混算？','<p>输入、权重和输出存储为 BF16。计算与累加精度仍未知，不能从存储类型推断。</p><table><tr><th>v20 归属到此节点</th><th>已知小计（B）</th></tr><tr><td>驻留容量</td><td>707,854,336</td></tr><tr><td>每步逻辑读</td><td>176,175,104</td></tr><tr><td>每步逻辑写</td><td>98,752</td></tr></table><div class="hint"><b>三项总量均未知 · incomplete</b>多个投影共用缓冲区。驻留含共享权重，读含一次共用输入，写含合并投影输出。内部访问与额外副本仍有未知项，不能把小计理解成 Q 独占或真实 HBM 流量。</div>']];
+function detail(){
+ const k=active[page],t=type(layer);
+ let title,body,tag;
+ if(page===1){
+ tag='第 '+layer+' 层 · 源码 Layer '+(layer-1);title=types[t];
+ body='<p>'+(t==='C'?'MLA 使用压缩键值缓存。查询可以利用历史和当前有效位置，缓存中的有效数据随上下文增长。':'KDA 读取并更新短卷积历史和递推状态。在固定单序列条件下，核心状态形状不随历史长度增长。')+'</p><div class="note"><b>前馈网络</b>'+
+ (t==='A'?'本层使用固定的 Dense 前馈网络，所有 Token 都经过同一组投影。':'MoE 依据当前位置从 896 个路由专家中选 16 个，另有共享专家参与。')+
+ '</div><div class="row">'+[1,2,4,93].map(n=>'<button data-layer="'+n+'">第 '+n+' 层</button>').join('')+'</div><p class="muted">后续章节固定用第 2 层举例，不会把所选层改成 KDA。</p>'
+ }else if(page===4){tag='Layer 1 · attention.q_proj';[title,body]=qPanels[k]}
+ else{
+ const s=steps[page][k];tag='步骤 '+(k+1)+' / '+steps[page].length;title=s[3];
+ body='<p>'+s[4]+'</p><div class="note">'+s[5]+'</div>';
+ if((page===0&&k===1)||(page===2&&k===1)||(page===3&&k===0))body+='<p><a style="color:#00695f;text-decoration:underline" href="#'+(page+2)+'">'+({0:'展开 93 层',2:'展开 KDA',3:'看 Q 投影怎么算'})[page]+' →</a></p>';
+ if(page===2&&k===4)body+='<div class="track"><span>路由分支</span> + <span>共享分支</span> → <span class="out">7,168 维</span></div>';
+ if(page===0&&k===4)body+='<button data-step="0">回看下一步的输入位置 ↺</button>';
+ }
+ $('#explain').innerHTML='<div class="eyebrow">'+tag+'</div><h2>'+title+'</h2>'+body+
+ '<details><summary>想一想 · '+quiz[page][0]+'</summary><p>'+quiz[page][1]+'</p></details>';
+ document.querySelectorAll('[data-step]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.step===k));
+ document.querySelectorAll('[data-layer]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.layer===layer));
+ if(page!==1){
+ const end=k===(page===4?qPanels:steps[page]).length-1;
+ $('#forward').textContent=end?(page===4?'回到起点 ↺':'下一章 →'):'下一步 →';
+ $('#back').disabled=page===0&&!k;
+ }
+}
+function render(){
+ page=Number(location.hash.slice(1))-1;
+ if(!Number.isInteger(page)||page<0||page>4)page=0;
+ $('nav').innerHTML=names.map((s,i)=>'<a href="#'+(i+1)+'" '+(page===i?'aria-current="page"':'')+'>0'+(i+1)+'　'+s+'</a>').join('');
+ $('main').innerHTML='<div class="eyebrow">KIMI 3　/　0'+(page+1)+' OF 05</div><h1 tabindex="-1">'+questions[page]+'</h1><p>'+intros[page]+'</p>'+
+ '<div class="grid">'+(page===1?map():page===4?projection():flow())+'<div><article id="explain" aria-live="polite"></article><div class="foot"><button id="back">'+(page===1?'上一章':'← 上一步')+'</button><button id="forward" class="primary">看第 2 层 →</button></div></div></div>';
+ detail();$('h1').focus({preventScroll:true});window.scrollTo(0,0)
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='terms'||b.id==='source'){
+ const source=b.id==='source';
+ $('#help').innerHTML='<h2 id="dlg-title">'+(source?'数据依据与边界':'术语速查')+'</h2>'+(source?
+ '<p>moonshotai/Kimi-K3 · c7945ea0<br>vLLM v0.34.0 · v20 融合案<br>单请求，历史 4,096，当前 1 Token，目标 20 Token/s，贪心选择。目标速度不代表实测。</p><p>本页是手工编写的教学样例，不执行模型。静态摘录取自 M0 基线与 v20 分析产物。</p><p class="code">kimi3.decode.baseline.decode.layer.001.attention.q_proj</p><p>analysis.json SHA-256</p><p class="code">4a313e811bb98c7ba6660d9b641caa2add535278eacbd13b3399871c3cf6959b</p>':
+ glossary.map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join(''));
+ $('dialog').showModal();return
+ }
+ if(b.hasAttribute('data-layer'))layer=+b.dataset.layer;
+ else if(b.hasAttribute('data-step'))active[page]=+b.dataset.step;
+ else if(b.id==='forward'||b.id==='back'){
+ const dir=b.id==='forward'?1:-1;
+ const next=active[page]+dir;
+ if(page===1||next<0||next>=(page===4?qPanels:steps[page]).length){
+ const dest=(page+dir+5)%5;
+ active[dest]=dir<0&&dest!==1?(steps[dest]||qPanels).length-1:0;
+ if(dest===0)layer=2;location.hash=dest+1;return
+ }
+ active[page]=next
+ }else return;
+ detail();
+ if(!b.isConnected)$('#explain button')?.focus({preventScroll:true});
+ if(matchMedia('(max-width:850px)').matches)$('#explain').scrollIntoView({block:'start'})
+});
+window.addEventListener('hashchange',render);render();
+</script></html>
