@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kimi 3 · D10 新手试用记录</title>
+<style>
+*{box-sizing:border-box}body{background:#eef3f6;color:#153349;font:16px/1.65 system-ui,sans-serif;margin:auto;max-width:900px;padding:20px}
+header,article,footer{border-radius:14px;background:white;padding:20px;margin:12px 0}
+header{background:#10384b;color:#fff}h1{font-size:25px;margin:4px 0}h2{font-size:18px;margin:0 0 10px}
+p{margin:8px 0}summary{color:#00675e;cursor:pointer}details{background:#eef7f6;padding:8px 12px;border-radius:8px}
+fieldset{border:0;padding:8px 0}label{display:inline-block;margin-right:18px}
+input{accent-color:#00776b}textarea{display:block;width:100%;font:inherit;border:1px solid #9bb2be;border-radius:6px;padding:6px}
+button{font:inherit;background:#00695f;color:white;border:0;padding:8px 14px;border-radius:8px;cursor:pointer}
+button:disabled{background:#566b76;cursor:default}footer{position:sticky;bottom:0;box-shadow:0 0 12px #1232;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+output{font-weight:bold}small{overflow-wrap:anywhere} :focus-visible{outline:3px solid #b85900}
+@media print{footer{position:static}button{display:none}article{break-inside:avoid}}
+</style>
+<header>
+<small>M3-D10　/　仅供主持人使用</small>
+<h1>Kimi 3 新手试用记录</h1>
+<p>请一位未参与项目、了解基础矩阵乘法的应届毕业生独立探索融合报告 30 分钟。开始前只提供报告，不展示此表。关闭报告后逐题口述，回答后再展开评分要点。</p>
+<p>每题说出核心含义得 1 分，接受等义表述。记录需要提示的位置和困惑，建议达到 8 分。每位试用者单独打开一份空表，不记录个人身份。</p>
+<small>报告 SHA-256　<span id="hash"></span></small>
+</header>
+<main id="questions"></main>
+<article>
+<h2>观察记录</h2>
+<p>可追问哪一步最难理解、如何区分已知小计与完整总量、播放器速度有何含义。追问不计分。</p>
+<textarea id="notes" rows="3" aria-label="整体观察记录"></textarea>
+<label><input id="done" type="checkbox">已完成独立探索和关页口述</label>
+<p>填写内容仅保存在当前页面。请在关闭前下载记录，刷新后可能丢失。试用结果与人工图审分开记录。</p>
+</article>
+<footer><output id="total" aria-live="polite"></output><button id="save" disabled>下载本次记录 JSON</button></footer>
+<script>
+"use strict";
+const hash="d054e1f17e6082a08a663377792e3dbcaa7bce0c9e9ca6b11e2c6d296c44e1d7";
+const items=[
+ ["一步 Decode 接收什么，产生什么？","当前编号和旧状态进入，产生下一编号和更新后的状态。"],
+ ["Embedding 对输入编号做了什么？","按编号查词嵌入表，取出对应的特征向量。"],
+ ["报告中的 7168 表示什么？","主特征向量的长度，也就是每个位置的隐藏维度。"],
+ ["93 层可以分为哪三种典型组合？","KDA 与 Dense、KDA 与 MoE、MLA 与 MoE。"],
+ ["KDA 和 MLA 各用什么保存上文？","KDA 保存短卷积历史和递推状态，MLA 保存压缩键值缓存。"],
+ ["同一层为什么两次使用 AttnRes？","第一次为注意力准备输入，第二次用更新后的特征为前馈网络准备输入。"],
+ ["一次生成会调用所有专家吗？请解释选择方式。","路由分支从 896 个专家中选 16 个，另有共享分支。"],
+ ["给出输入和权重的矩阵形状，怎样估算一次投影的 FLOPs？","输入 M×K、权重 K×N 时为 2×M×K×N。一次乘加计两次浮点操作。"],
+ ["权重、激活和历史状态分别起什么作用？","权重是学到的参数，激活是本步加工的中间数据，历史状态供后续步骤使用。"],
+ ["历史变长时，MLA 的容量和访问需求为什么会变？","要保存的有效位置增加，注意力能读取的历史记录也更多。"]
+];
+const byId=id=>document.getElementById(id);
+byId("hash").textContent=hash;
+function add(parent,tag,text){
+ const node=document.createElement(tag);node.textContent=text;parent.appendChild(node);return node;
+}
+const rows=items.map(([question,answer],i)=>{
+ const card=add(byId("questions"),"article","");
+ add(card,"h2",(i+1)+"　"+question);
+ const help=add(card,"details","");
+ add(help,"summary","评分要点");add(help,"p",answer);
+ const group=add(card,"fieldset","");
+ add(group,"legend","第 "+(i+1)+" 题评分");
+ for(const n of [1,0]){
+  const label=add(group,"label",n+" 分");
+  const input=document.createElement("input");
+  input.type="radio";input.name="q"+i;input.value=String(n);label.prepend(input);
+ }
+ const note=add(card,"textarea","");note.rows=2;
+ note.placeholder="记录回答要点、困惑或提示位置";note.setAttribute("aria-label","第 "+(i+1)+" 题记录");
+ return {group,note,question};
+});
+function collect(){
+ const results=rows.map(({group,note,question})=>{
+  const input=group.querySelector("input:checked");
+  return {question,score:input?Number(input.value):null,observation:note.value};
+ });
+ const scored=results.filter(r=>r.score!==null);
+ const complete=scored.length===items.length&&byId("done").checked;
+ const score=complete?scored.reduce((n,r)=>n+r.score,0):null;
+ byId("total").textContent=complete?score+" / 10　"+(score>=8?"达到建议线":"未达到建议线"):
+   "已评分 "+scored.length+" / 10　待完成试用";
+ byId("save").disabled=!complete;
+ return {report_sha256:hash,complete,score,suggested_threshold:8,results,notes:byId("notes").value};
+}
+document.addEventListener("change",collect);collect();
+byId("save").onclick=()=>{
+ const result=collect();if(!result.complete)return;
+ const file=new Blob([JSON.stringify(result,null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(file);
+ a.download="M3-D10-trial.json";document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+</script>
+</html>
